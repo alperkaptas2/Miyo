@@ -39,17 +39,23 @@ if (!fs.existsSync(androidAppDir)) {
   process.exit(1);
 }
 
-// 1. Apply MİYO dark navy & amber gold theme colors
+// 1. Apply MİYO dark navy & amber gold theme colors (keep ic_launcher_background in its own file to avoid aapt2 duplicate resource errors)
 ensureDir(valuesDir);
 const colorsXml = `<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="colorPrimary">#0F172A</color>
     <color name="colorPrimaryDark">#0F172A</color>
     <color name="colorAccent">#F59E0B</color>
-    <color name="ic_launcher_background">#0F172A</color>
 </resources>
 `;
 fs.writeFileSync(path.join(valuesDir, 'colors.xml'), colorsXml, 'utf8');
+
+const launcherBgXml = `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#0F172A</color>
+</resources>
+`;
+fs.writeFileSync(path.join(valuesDir, 'ic_launcher_background.xml'), launcherBgXml, 'utf8');
 
 // 2. Ensure dark status bar, navigation bar, and launch background (no white flash)
 const stylesXml = `<?xml version="1.0" encoding="utf-8"?>
