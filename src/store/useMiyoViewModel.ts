@@ -43,9 +43,11 @@ function createInitialProgress(): UserProgress {
       5: createInitialLevelProgress(),
       6: createInitialLevelProgress(),
       7: createInitialLevelProgress(),
+      8: createInitialLevelProgress(),
     },
     categories: {
       basic_intervals: { attempts: 0, correct: 0 },
+      perfect_intervals: { attempts: 0, correct: 0 },
       wide_intervals: { attempts: 0, correct: 0 },
       multi_note: { attempts: 0, correct: 0 },
       chords: { attempts: 0, correct: 0 },
@@ -73,9 +75,11 @@ function loadProgress(): UserProgress {
         5: { ...base.levels[5], ...(parsed.levels?.[5] ?? {}) },
         6: { ...base.levels[6], ...(parsed.levels?.[6] ?? {}) },
         7: { ...base.levels[7], ...(parsed.levels?.[7] ?? {}) },
+        8: { ...base.levels[8], ...(parsed.levels?.[8] ?? {}) },
       },
       categories: {
         basic_intervals: { ...base.categories.basic_intervals, ...(parsed.categories?.basic_intervals ?? {}) },
+        perfect_intervals: { ...base.categories.perfect_intervals, ...(parsed.categories?.perfect_intervals ?? {}) },
         wide_intervals: { ...base.categories.wide_intervals, ...(parsed.categories?.wide_intervals ?? {}) },
         multi_note: { ...base.categories.multi_note, ...(parsed.categories?.multi_note ?? {}) },
         chords: { ...base.categories.chords, ...(parsed.categories?.chords ?? {}) },
@@ -586,14 +590,14 @@ export function useMiyoViewModel() {
       const passed = score / total >= levelDef.examPassThreshold;
 
       let newlyUnlockedLevel: LevelId | null = null;
-      if (passed && activeLevelId < 5 && progress.unlockedLevel === activeLevelId) {
+      if (passed && activeLevelId < 6 && progress.unlockedLevel === activeLevelId) {
         newlyUnlockedLevel = (activeLevelId + 1) as LevelId;
       }
 
       setProgress((old) => {
         const oldLvl = old.levels[activeLevelId];
         const nextUnlocked =
-          passed && activeLevelId < 5
+          passed && activeLevelId < 6
             ? (Math.max(old.unlockedLevel, activeLevelId + 1) as LevelId)
             : old.unlockedLevel;
 

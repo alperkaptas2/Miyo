@@ -14,7 +14,7 @@ export interface IntervalSpec {
   label: string;
   shortLabel: string;
   characterTip: string;
-  level: 1 | 2;
+  level: 1 | 2 | 3;
 }
 
 export interface ChordSpec {
@@ -57,24 +57,42 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
   {
     id: 2,
     numberLabel: 'Seviye 02',
-    title: 'Tam ve Geniş Aralıklar',
-    subtitle: "4'lü, Triton, 5'li, 6'lı, 7'li ve Oktav aralıklarını ayırt etme",
-    category: 'wide_intervals',
+    title: "4'lü ve 5'li Aralıklar",
+    subtitle: "2'li ve 3'lülere ek olarak Tam 4'lü, Triton (A4/e5) ve Tam 5'li aralıkları",
+    category: 'perfect_intervals',
     questionKind: 'interval',
-    topics: ["Tam 4'lü", 'Artık 4’lü (Triton)', "Tam 5'li", "6'lılar", "7'liler", 'Oktav'],
-    miyoIntroTitle: 'Geniş Ufuklar: Tam ve Geniş Aralıklar',
+    topics: ["Tam 4'lü", "Artık 4'lü (Triton)", "Tam 5'li", "2'li & 3'lü Ayrımı"],
+    miyoIntroTitle: "Güçlü Temeller: 4'lü ve 5'li Aralıklar",
     miyoIntroLines: [
-      "Harika ilerliyorsun! Şimdi aralık mesafelerini genişletip konservatuvarın temel taşlarına geçiyoruz.",
-      "Tam 4'lü marş gibi kararlı, Tam 5'li boş ve güçlü, Triton ise gizemli bir gerilim taşır.",
-      "6'lılar sıcak ve lirik duyulurken 7'liler çözülmek isteyen güçlü bir çekim yaratır; Oktav ise iki sesin tek gövdede birleşmesi gibidir."
+      "Harika ilerliyorsun! Şimdi 2'li ve 3'lülere ek olarak 4'lü, Triton ve 5'li aralıkları kulağımıza yerleştiriyoruz.",
+      "Tam 4'lü marş gibi kararlı, Tam 5'li boş ve güçlü, Artık 4'lü (Triton) ise gizemli bir gerilim taşır.",
+      "Önceki 2'li ve 3'lü aralıklar da karşılaştırma için arada karşına çıkacak; özellikle Büyük 3'lü ile Tam 4'lü farkına dikkat et."
     ],
-    miyoFocusTip: "Geniş aralıkları ayırt ederken 'Yavaş/Melodik Çal' tuşuyla ilk sesten ikinci sese zihninde yürüyerek mesafeyi ölçebilirsin.",
+    miyoFocusTip: "Tam 4'lü ile Tam 5'liyi ayırırken 'Yavaş/Melodik Çal' tuşuyla ilk sesten ikinci sese zihninde yürüyerek mesafeyi ölçebilirsin.",
     examQuestionCount: 10,
     examPassThreshold: 0.8,
   },
   {
     id: 3,
     numberLabel: 'Seviye 03',
+    title: "Geniş Aralıklar (6'lı, 7'li, 8'li)",
+    subtitle: "12 tonda Küçük/Büyük 6'lı, Küçük/Büyük 7'li ve Oktav (8'li) aralıkları",
+    category: 'wide_intervals',
+    questionKind: 'interval',
+    topics: ["Küçük 6'lı", "Büyük 6'lı", "Küçük 7'li", "Büyük 7'li", "Oktav (8'li)"],
+    miyoIntroTitle: "Geniş Ufuklar: 6'lı, 7'li ve Oktav",
+    miyoIntroLines: [
+      "Şimdi aralık mesafelerini iyice genişletiyoruz! Bu bölümde 6'lılar, 7'liler ve Oktav (8'li) üzerine odaklanacağız.",
+      "6'lı aralıklar sıcak ve şarkısal tınlarken, 7'liler oktava çözülmek isteyen güçlü bir çekim yaratır.",
+      "Oktav (8'li) ise aynı notanın bir üst perdede kusursuz ve pürüzsüz biçimde kaynaşmasıdır."
+    ],
+    miyoFocusTip: "Büyük 7'li oktava sadece yarım ton uzaktadır; tiz sesin oktava ne kadar yakın gerilim taşıdığını dinle.",
+    examQuestionCount: 10,
+    examPassThreshold: 0.8,
+  },
+  {
+    id: 4,
+    numberLabel: 'Seviye 04',
     title: 'Çoklu Ses İşitme',
     subtitle: 'Konservatuvar hazırlık: Aynı anda çalınan 2 ve 3 sesi piyano ve dizekte bulma',
     category: 'multi_note',
@@ -91,8 +109,8 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
     examPassThreshold: 0.8,
   },
   {
-    id: 4,
-    numberLabel: 'Seviye 04',
+    id: 5,
+    numberLabel: 'Seviye 05',
     title: 'Akor Tanıma ve Çevrimler',
     subtitle: 'Kök durum ve çevrimlerde Majör, Minör, Eksik, Artık ve Yedili akorlar',
     category: 'chords',
@@ -109,8 +127,8 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
     examPassThreshold: 0.8,
   },
   {
-    id: 5,
-    numberLabel: 'Seviye 05',
+    id: 6,
+    numberLabel: 'Seviye 06',
     title: 'Kadanslar ve İleri İşitme',
     subtitle: 'I–IV–V–I yürüyüşleriyle Tam, Yarım, Plagal ve Kırık Kadans çözümleme',
     category: 'cadences',
@@ -118,7 +136,7 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
     topics: ['Tam Kadans (V–I)', 'Yarım Kadans (x–V)', 'Plagal Kadans (IV–I)', 'Kırık Kadans (V–vi)'],
     miyoIntroTitle: 'Büyük Final: Armonik Kadanslar',
     miyoIntroLines: [
-      "Son seviyeye hoş geldin! Kadanslar, müziğin cümle sonlarındaki noktalama işaretleridir.",
+      "İşitme yolunun son kademesine hoş geldin! Kadanslar, müziğin cümle sonlarındaki noktalama işaretleridir.",
       "Tam Kadans kesin bir nokta koyar, Yarım Kadans virgül gibi havada kalır, Plagal Kadans yumuşak bir kapanış sunar.",
       "Kırık Kadans ise tam eve dönecekken bizi şaşırtıp ilgili minöre (vi) sürpriz bir dönüş yapar."
     ],
@@ -127,8 +145,8 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
     examPassThreshold: 0.8,
   },
   {
-    id: 6,
-    numberLabel: 'Seviye 06',
+    id: 7,
+    numberLabel: 'Seviye 07',
     title: 'Ezgi Diktesi (Dizeğe Yazma)',
     subtitle: 'Duyduğun melodik cümleyi etkileşimli Sol Anahtarlı Dizek üzerine tek tek işaretle',
     category: 'dictation',
@@ -146,8 +164,8 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
     examPassThreshold: 0.8,
   },
   {
-    id: 7,
-    numberLabel: 'Seviye 07',
+    id: 8,
+    numberLabel: 'Seviye 08',
     title: 'Ritim Tekrarı ve Tartım',
     subtitle: '2/4, 3/4 ve 4/4 tartım kalıplarını metronom eşliğinde vuruşla tekrarlama',
     category: 'rhythm',
@@ -200,7 +218,7 @@ export const INTERVAL_LIBRARY: IntervalSpec[] = [
     characterTip: 'Parlak, açık ve majör akorun neşeli kalbini oluşturan aralık.',
     level: 1,
   },
-  // Level 2: Perfect & Wide Intervals
+  // Level 2: 4ths, Triton & 5ths
   {
     id: 'P4',
     semitones: 5,
@@ -225,13 +243,14 @@ export const INTERVAL_LIBRARY: IntervalSpec[] = [
     characterTip: 'Son derece dengeli, açık ve güçlü rezonanslı aralık.',
     level: 2,
   },
+  // Level 3: Wide Intervals (6ths, 7ths & Octave)
   {
     id: 'm6',
     semitones: 8,
     label: "Küçük 6'lı",
     shortLabel: 'k6 (8 yt)',
     characterTip: 'Romantik, hafif dramatik ve geniş bir minör yükseliş hissi.',
-    level: 2,
+    level: 3,
   },
   {
     id: 'M6',
@@ -239,7 +258,7 @@ export const INTERVAL_LIBRARY: IntervalSpec[] = [
     label: "Büyük 6'lı",
     shortLabel: 'B6 (9 yt)',
     characterTip: 'Sıcak, aydınlık ve şarkısal bir genişlik taşır.',
-    level: 2,
+    level: 3,
   },
   {
     id: 'm7',
@@ -247,7 +266,7 @@ export const INTERVAL_LIBRARY: IntervalSpec[] = [
     label: "Küçük 7'li",
     shortLabel: 'k7 (10 yt)',
     characterTip: 'Caz ve dominant tınısını anımsatan yumuşak çekimli geniş aralık.',
-    level: 2,
+    level: 3,
   },
   {
     id: 'M7',
@@ -255,7 +274,7 @@ export const INTERVAL_LIBRARY: IntervalSpec[] = [
     label: "Büyük 7'li",
     shortLabel: 'B7 (11 yt)',
     characterTip: 'Oktava yarım ses kala bekleyen parlak, kristal gerilim.',
-    level: 2,
+    level: 3,
   },
   {
     id: 'P8',
@@ -263,7 +282,7 @@ export const INTERVAL_LIBRARY: IntervalSpec[] = [
     label: "Oktav (8'li)",
     shortLabel: 'T8 (12 yt)',
     characterTip: 'Aynı notanın bir üst perdede kusursuz kaynaşması.',
-    level: 2,
+    level: 3,
   },
 ];
 
@@ -546,22 +565,40 @@ export class CurriculumRepository {
       case 2:
         return this.generateIntervalQuestion(2, previousAnswerId);
       case 3:
-        return this.generateMultiNoteQuestion(questionIndex);
+        return this.generateIntervalQuestion(3, previousAnswerId);
       case 4:
-        return this.generateChordQuestion(previousAnswerId);
+        return this.generateMultiNoteQuestion(questionIndex);
       case 5:
-        return this.generateCadenceQuestion(previousAnswerId);
+        return this.generateChordQuestion(previousAnswerId);
       case 6:
-        return this.generateDictationQuestion(questionIndex);
+        return this.generateCadenceQuestion(previousAnswerId);
       case 7:
+        return this.generateDictationQuestion(questionIndex);
+      case 8:
         return this.generateRhythmQuestion(previousAnswerId);
     }
   }
 
-  private generateIntervalQuestion(levelId: 1 | 2, previousAnswerId?: string): EarQuestion {
-    const pool = INTERVAL_LIBRARY.filter((i) => i.level === levelId);
-    const filtered = previousAnswerId ? pool.filter((i) => i.id !== previousAnswerId) : pool;
-    const spec = pickRandom(filtered.length > 0 ? filtered : pool);
+  private generateIntervalQuestion(levelId: 1 | 2 | 3, previousAnswerId?: string): EarQuestion {
+    // Level 1: 2nds & 3rds
+    // Level 2: Cumulative 2nds & 3rds + 4ths, Triton & 5ths (weighted ~68% toward 4ths & 5ths)
+    // Level 3: Wide intervals (6ths, 7ths & Octave)
+    const optionPool =
+      levelId === 2
+        ? INTERVAL_LIBRARY.filter((i) => i.level === 1 || i.level === 2)
+        : INTERVAL_LIBRARY.filter((i) => i.level === levelId);
+
+    let samplingPool = optionPool;
+    if (levelId === 2) {
+      const focusPool = INTERVAL_LIBRARY.filter((i) => i.level === 2);
+      const reviewPool = INTERVAL_LIBRARY.filter((i) => i.level === 1);
+      samplingPool = Math.random() < 0.68 ? focusPool : reviewPool;
+    }
+
+    const filtered = previousAnswerId
+      ? samplingPool.filter((i) => i.id !== previousAnswerId)
+      : samplingPool;
+    const spec = pickRandom(filtered.length > 0 ? filtered : samplingPool);
 
     // Cover all 12 chromatic root pitch classes (C4=60 through B4=71)
     const rootMidi = randomInt(60, 71);
@@ -587,19 +624,25 @@ export class CurriculumRepository {
       presentationBadge = 'Armonik (Aynı Anda)';
     }
 
-    const options: AnswerOption[] = pool.map((item) => ({
+    const options: AnswerOption[] = optionPool.map((item) => ({
       id: item.id,
       label: item.label,
       sublabel: item.shortLabel,
     }));
 
     const noteNames = `${midiToSolfege(notes[0])} – ${midiToSolfege(notes[1])}`;
+    const category =
+      levelId === 1
+        ? 'basic_intervals'
+        : levelId === 2
+          ? 'perfect_intervals'
+          : 'wide_intervals';
 
     return {
       id: `q-l${levelId}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       levelId,
       kind: 'interval',
-      category: levelId === 1 ? 'basic_intervals' : 'wide_intervals',
+      category,
       prompt: 'Duyduğun aralığı seç',
       notes,
       defaultPlayback,
@@ -652,8 +695,8 @@ export class CurriculumRepository {
     const solfegeList = notes.map((n) => midiToSolfege(n)).join(' – ');
 
     return {
-      id: `q-l3-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      levelId: 3,
+      id: `q-l4-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      levelId: 4,
       kind: 'multi_note',
       category: 'multi_note',
       prompt: `Aynı anda basılan ${targetNoteCount} sesi piyano tuşlarından bul`,
@@ -707,8 +750,8 @@ export class CurriculumRepository {
     const invLabel = inversionLabels[inversionIndex];
 
     return {
-      id: `q-l4-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      levelId: 4,
+      id: `q-l5-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      levelId: 5,
       kind: 'chord',
       category: 'chords',
       prompt: 'Duyduğun akorun türünü seç',
@@ -744,8 +787,8 @@ export class CurriculumRepository {
     const tonalityName = `${midiToSolfege(tonicMidi, false)} Majör`;
 
     return {
-      id: `q-l5-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      levelId: 5,
+      id: `q-l6-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      levelId: 6,
       kind: 'cadence',
       category: 'cadences',
       prompt: 'Akor yürüyüşünün sonundaki kadans türünü belirle',
@@ -796,8 +839,8 @@ export class CurriculumRepository {
     const solfegeSeq = notes.map((m) => midiToSolfege(m)).join(' – ');
 
     return {
-      id: `q-l6-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      levelId: 6,
+      id: `q-l7-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      levelId: 7,
       kind: 'dictation',
       category: 'dictation',
       prompt: `Duyduğun ${noteCount} notalık ezgiyi dizek üzerine sırayla işaretle`,
@@ -820,8 +863,8 @@ export class CurriculumRepository {
     const spec = pickRandom(filtered.length > 0 ? filtered : RHYTHM_LIBRARY);
 
     return {
-      id: `q-l7-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      levelId: 7,
+      id: `q-l8-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      levelId: 8,
       kind: 'rhythm',
       category: 'rhythm',
       prompt: `${spec.timeSignature} ölçüsündeki tartımı dinle ve vuruş pediyle tekrarla`,

@@ -177,7 +177,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         <div className="grid grid-cols-2 gap-3">
           {studioLevels.map((level) => {
             const lp = progress.levels[level.id];
-            const isDictation = level.id === 6;
+            const isDictation = level.questionKind === 'dictation';
             const Icon = isDictation ? PenLine : Drum;
             return (
               <button
@@ -225,7 +225,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             İşitme Yolu
           </h2>
           <span className="text-xs font-mono tabular-nums text-[#94A3B8]">
-            {passedLevelsCount} / 7 tamamlandı
+            {passedLevelsCount} / {levels.length} tamamlandı
           </span>
         </div>
 

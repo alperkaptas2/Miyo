@@ -4,7 +4,7 @@ export type AppTab = 'home' | 'exercise' | 'piano' | 'stats';
 
 export type ExerciseMode = 'practice' | 'exam';
 
-export type LevelId = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+export type LevelId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 
 export type QuestionKind = 'interval' | 'multi_note' | 'chord' | 'cadence' | 'dictation' | 'rhythm';
 
@@ -12,6 +12,7 @@ export type PlaybackStyle = 'melodic' | 'harmonic' | 'progression' | 'rhythm';
 
 export type SkillCategory =
   | 'basic_intervals'
+  | 'perfect_intervals'
   | 'wide_intervals'
   | 'multi_note'
   | 'chords'

@@ -11,7 +11,8 @@ interface StatsScreenProps {
 
 const CATEGORY_LABELS: Record<SkillCategory, string> = {
   basic_intervals: "Temel Aralıklar (2'li & 3'lü)",
-  wide_intervals: "Tam ve Geniş Aralıklar (4'lü – Oktav)",
+  perfect_intervals: "4'lü ve 5'li Aralıklar",
+  wide_intervals: "Geniş Aralıklar (6'lı, 7'li & 8'li)",
   multi_note: 'Çoklu Ses İşitme (2 ve 3 Ses)',
   chords: 'Akor Tanıma ve Çevrimler',
   cadences: 'Armonik Kadanslar',
@@ -85,7 +86,7 @@ export const StatsScreen: React.FC<StatsScreenProps> = ({
           <div className="text-[11px] text-[#94A3B8]">Tamamlanan</div>
           <div className="mt-1.5 text-2xl sm:text-3xl font-semibold font-mono tabular-nums text-[#F8F6F1]">
             {passedCount}
-            <span className="text-sm text-[#64748B] font-normal"> / 7</span>
+            <span className="text-sm text-[#64748B] font-normal"> / {levels.length}</span>
           </div>
           <div className="text-[11px] text-[#64748B] mt-0.5 font-mono tabular-nums">
             {progress.currentStreakDays} günlük seri
