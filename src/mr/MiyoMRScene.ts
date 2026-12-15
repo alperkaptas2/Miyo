@@ -296,7 +296,7 @@ export class MiyoMRScene {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.12;
-    this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
+    this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2.5));
     this.renderer.setSize(width, height);
     this.renderer.shadowMap.enabled = !this.isSoftwareGl;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -764,11 +764,17 @@ export class MiyoMRScene {
         depthWrite: false,
       })
     );
+    // Dynamic Treble / Bass Clef Plane:
+    // Exact height = 16 diatonic steps centered on Line 3 (step = 4) so:
+    //  - Bass Clef dot sits dead-on Line 4 (step 6) with twin dots in Space 4 (step 7) & Space 3 (step 5)
+    //  - Treble Clef spiral wraps Line 2 (step 2) with full unclipped top loop inside the easel board!
+    const clefPlaneHeight = STAFF_LINE_STEP_Y * 16; // 0.2048m (steps -4 .. +12)
+    const clefPlaneWidth = clefPlaneHeight * 0.5; // matches 512x1024 aspect ratio (0.1024m)
     const clefPlane = new THREE.Mesh(
-      this.trackGeo(new THREE.PlaneGeometry(0.088, 0.176)),
+      this.trackGeo(new THREE.PlaneGeometry(clefPlaneWidth, clefPlaneHeight)),
       this.clefPlaneMat
     );
-    clefPlane.position.set(-0.195, this.stepToLocalY(3.6), 0.01);
+    clefPlane.position.set(-0.186, this.stepToLocalY(4), 0.011);
     this.staffFrame.add(clefPlane);
 
     // 4 Vertical Slot Guides (shown in Dictation & Free Sandbox)
@@ -1569,6 +1575,20 @@ export class MiyoMRScene {
       });
 
       this.renderer.xr.setReferenceSpaceType('local-floor');
+
+      // Boost WebXR clarity on Meta Quest 3S: use native supersampled framebuffer scale
+      // and near-zero foveation so staff lines, clefs, and 3D text stay razor-sharp edge-to-edge.
+      const nativeScale =
+        typeof XRWebGLLayer !== 'undefined' &&
+        typeof XRWebGLLayer.getNativeFramebufferScaleFactor === 'function'
+          ? XRWebGLLayer.getNativeFramebufferScaleFactor(session)
+          : 1.35;
+      const targetScale = THREE.MathUtils.clamp(nativeScale, 1.25, 1.5);
+      this.renderer.xr.setFramebufferScaleFactor(targetScale);
+      if (typeof this.renderer.xr.setFoveation === 'function') {
+        this.renderer.xr.setFoveation(0.15);
+      }
+
       await this.renderer.xr.setSession(session);
       this.emitSnapshot();
       return true;

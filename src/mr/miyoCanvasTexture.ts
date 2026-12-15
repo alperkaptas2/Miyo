@@ -17,8 +17,8 @@ export class MiyoAvatarTexture {
 
   constructor(maxAnisotropy = 4) {
     this.canvas = document.createElement('canvas');
-    this.canvas.width = 512;
-    this.canvas.height = 600;
+    this.canvas.width = 768;
+    this.canvas.height = 900;
     const ctx = this.canvas.getContext('2d');
     if (!ctx) {
       throw new Error('Could not initialize 2D context for MiyoAvatarTexture');
@@ -26,7 +26,9 @@ export class MiyoAvatarTexture {
     this.ctx = ctx;
     this.texture = new THREE.CanvasTexture(this.canvas);
     this.texture.colorSpace = THREE.SRGBColorSpace;
-    this.texture.anisotropy = Math.min(8, maxAnisotropy);
+    this.texture.minFilter = THREE.LinearMipmapLinearFilter;
+    this.texture.magFilter = THREE.LinearFilter;
+    this.texture.anisotropy = Math.min(16, maxAnisotropy);
     this.draw(0);
   }
 
@@ -52,8 +54,9 @@ export class MiyoAvatarTexture {
 
   private draw(t: number): void {
     const ctx = this.ctx;
-    const w = this.canvas.width;
-    const h = this.canvas.height;
+    const w = 512;
+    const h = 600;
+    ctx.setTransform(1.5, 0, 0, 1.5, 0, 0);
     ctx.clearRect(0, 0, w, h);
 
     // Organic blink timing
@@ -384,8 +387,8 @@ export class MiyoSpeechBubbleTexture {
 
   constructor(maxAnisotropy = 4) {
     this.canvas = document.createElement('canvas');
-    this.canvas.width = 768;
-    this.canvas.height = 300;
+    this.canvas.width = 1536;
+    this.canvas.height = 600;
     const ctx = this.canvas.getContext('2d');
     if (!ctx) {
       throw new Error('Could not initialize 2D context for MiyoSpeechBubbleTexture');
@@ -393,13 +396,16 @@ export class MiyoSpeechBubbleTexture {
     this.ctx = ctx;
     this.texture = new THREE.CanvasTexture(this.canvas);
     this.texture.colorSpace = THREE.SRGBColorSpace;
-    this.texture.anisotropy = Math.min(8, maxAnisotropy);
+    this.texture.minFilter = THREE.LinearMipmapLinearFilter;
+    this.texture.magFilter = THREE.LinearFilter;
+    this.texture.anisotropy = Math.min(16, maxAnisotropy);
   }
 
   public setText(text: string, mood: MiyoMood): void {
     const ctx = this.ctx;
-    const w = this.canvas.width;
-    const h = this.canvas.height;
+    const w = 768;
+    const h = 300;
+    ctx.setTransform(2, 0, 0, 2, 0, 0);
     ctx.clearRect(0, 0, w, h);
 
     const borderColor =
@@ -488,11 +494,13 @@ export function createBadgeCanvasTexture(
   height = 112,
   maxAnisotropy = 4
 ): THREE.CanvasTexture {
+  const dpr = 2;
   const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
+  canvas.width = width * dpr;
+  canvas.height = height * dpr;
   const ctx = canvas.getContext('2d');
   if (ctx) {
+    ctx.scale(dpr, dpr);
     ctx.fillStyle = bgColor;
     ctx.strokeStyle = borderColor;
     ctx.lineWidth = 6;
@@ -511,64 +519,155 @@ export function createBadgeCanvasTexture(
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = Math.min(8, maxAnisotropy);
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = Math.min(16, maxAnisotropy);
   return tex;
 }
 
 /**
- * Crisp Treble (Sol) or vector-drawn Bass (Fa) clef texture for the 3D Staff Easel.
- * Bass clef is drawn with pure vector curves so it never depends on Unicode music font glyphs.
+ * High-DPI (512x1024) pure-vector Treble (Sol) & Bass (Fa) clef textures mapped directly
+ * to exact staff-step coordinates so there is ZERO font clipping on Meta Quest / Android:
+ *
+ * Plane height = 16 diatonic steps centered on Line 3 (step = 4, canvas Y = 512):
+ *   stepToY(step) = 512 - (step - 4) * 64
+ *   - Line 5 (step 8) = 256px
+ *   - Space 4 (step 7) = 320px  <-- Bass Clef upper dot!
+ *   - Line 4 (step 6) = 384px   <-- Bass Clef head dot (Fa3)!
+ *   - Space 3 (step 5) = 448px  <-- Bass Clef lower dot!
+ *   - Line 3 (step 4) = 512px   <-- Staff center
+ *   - Line 2 (step 2) = 640px   <-- Treble Clef spiral center (Sol4)!
+ *   - Line 1 (step 0) = 768px
  */
 export function createClefCanvasTexture(
   clef: 'treble' | 'bass',
   maxAnisotropy = 4
 ): THREE.CanvasTexture {
+  const W = 512;
+  const H = 1024;
   const canvas = document.createElement('canvas');
-  canvas.width = 192;
-  canvas.height = 384;
+  canvas.width = W;
+  canvas.height = H;
   const ctx = canvas.getContext('2d');
+
+  const stepToY = (step: number) => 512 - (step - 4) * 64;
+
   if (ctx) {
-    ctx.clearRect(0, 0, 192, 384);
+    ctx.clearRect(0, 0, W, H);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    const goldGrad = ctx.createLinearGradient(0, 120, 0, 900);
+    goldGrad.addColorStop(0, '#FEF08A');
+    goldGrad.addColorStop(0.5, '#FCD34D');
+    goldGrad.addColorStop(1, '#F59E0B');
+
     if (clef === 'treble') {
-      ctx.fillStyle = '#FCD34D';
-      ctx.font = 'bold 256px Georgia, serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('𝄞', 96, 198);
-    } else {
-      // Mathematical vector Bass Clef (Fa Anahtarı) centered around the F-line
-      ctx.save();
-      ctx.translate(22, 92);
-      ctx.scale(2.2, 2.2);
+      // Pure vector calligraphic Sol Anahtarı (Treble Clef):
+      // Top loop peaks at step 10.6 (y=90, never clipped!), spiral wraps Line 2 (step=2, y=640),
+      // bottom J-hook & finial ball rests cleanly below Line 1 (step=-2.1, y=902).
+      const cx = 252;
+      const yTop = stepToY(10.6); // 89.6px
+      const yL5 = stepToY(8); // 256px
+      const yL4 = stepToY(6); // 384px
+      const yL3 = stepToY(4); // 512px
+      const yL2 = stepToY(2); // 640px (Sol / G4 center!)
+      const yL1 = stepToY(0); // 768px
+      const yTail = stepToY(-2.0); // 896px
 
-      // Anchor dot on Line 4 (Fa3)
-      ctx.fillStyle = '#FCD34D';
-      ctx.beginPath();
-      ctx.arc(22, 28, 7.2, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.strokeStyle = goldGrad;
+      ctx.fillStyle = goldGrad;
 
-      // Sweeping golden C-hook curve
-      ctx.strokeStyle = '#FCD34D';
-      ctx.lineWidth = 7.5;
-      ctx.lineCap = 'round';
+      // 1. Central spine + graceful upper teardrop loop (from bottom tail up to top loop & back)
+      ctx.lineWidth = 22;
       ctx.beginPath();
-      ctx.moveTo(22, 28);
-      ctx.bezierCurveTo(18, 12, 38, 6, 48, 18);
-      ctx.bezierCurveTo(59, 32, 50, 56, 20, 74);
+      // Start at bottom tail hook left of spine
+      ctx.moveTo(cx - 58, yTail - 16);
+      ctx.bezierCurveTo(cx - 46, yTail + 36, cx + 22, yTail + 34, cx + 26, yTail - 22);
+      // Rise straight/gently slanted up the central stem to the top finial
+      ctx.bezierCurveTo(cx + 32, yL1 - 40, cx - 22, yL4 + 20, cx - 24, yL5 - 12);
+      // Upper slender loop curving cleanly over step 10.6 (plenty of top padding!)
+      ctx.bezierCurveTo(cx - 26, yTop + 12, cx + 18, yTop - 6, cx + 44, yTop + 28);
+      ctx.bezierCurveTo(cx + 76, yTop + 72, cx + 48, yL5 + 48, cx - 32, yL4 + 28);
+      // Sweep down left into the generous lower belly resting on Line 1
+      ctx.bezierCurveTo(cx - 128, yL3 + 12, cx - 142, yL1 - 12, cx - 34, yL1 + 14);
+      // Curve smoothly right and up around Line 2 (Sol4!)
+      ctx.bezierCurveTo(cx + 88, yL1 + 32, cx + 132, yL2 - 18, cx + 92, yL3 - 8);
+      // Spiral inward over Line 3 down around Line 2 center
+      ctx.bezierCurveTo(cx + 54, yL3 - 56, cx - 42, yL3 - 10, cx - 48, yL2 + 4);
+      ctx.bezierCurveTo(cx - 54, yL2 + 52, cx - 6, yL2 + 78, cx + 30, yL2 + 44);
       ctx.stroke();
 
-      // Twin dots framing Line 4
-      ctx.fillStyle = '#FCD34D';
+      // Calligraphic weight accents on the sweeping belly & upper right shoulder
+      ctx.lineWidth = 30;
       ctx.beginPath();
-      ctx.arc(63, 21, 4.4, 0, Math.PI * 2);
-      ctx.arc(63, 36, 4.4, 0, Math.PI * 2);
+      ctx.moveTo(cx + 46, yTop + 34);
+      ctx.bezierCurveTo(cx + 72, yTop + 74, cx + 46, yL5 + 42, cx - 28, yL4 + 24);
+      ctx.stroke();
+
+      ctx.lineWidth = 28;
+      ctx.beginPath();
+      ctx.moveTo(cx - 112, yL2 - 10);
+      ctx.bezierCurveTo(cx - 112, yL1 - 2, cx - 40, yL1 + 18, cx + 30, yL1 + 12);
+      ctx.stroke();
+
+      // Classic round teardrop finial dot at bottom left tail
+      ctx.beginPath();
+      ctx.arc(cx - 56, yTail - 20, 24, 0, Math.PI * 2);
       ctx.fill();
-      ctx.restore();
+    } else {
+      // Pure vector calligraphic Fa Anahtarı (Bass Clef):
+      // - Solid head dot centered EXACTLY on Line 4 (step = 6, y = 384px = Fa3!)
+      // - Upper arch rises cleanly to touch Line 5 (step = 8, y = 256px)
+      // - Sweeping curve tapers down smoothly to Space 1 / Line 1 (y = 720px)
+      // - Twin colon dots centered EXACTLY in Space 4 (step = 7, y = 320px) and
+      //   Space 3 (step = 5, y = 448px), framing Line 4 (Fa)!
+      const yL5 = stepToY(8); // 256px
+      const yS4 = stepToY(7); // 320px (upper dot!)
+      const yL4 = stepToY(6); // 384px (Fa3 anchor dot!)
+      const yS3 = stepToY(5); // 448px (lower dot!)
+      const yL2 = stepToY(2); // 640px
+      const yL1 = stepToY(0); // 768px
+
+      ctx.fillStyle = goldGrad;
+      ctx.strokeStyle = goldGrad;
+
+      // 1. Anchor head dot squarely on Line 4 (Fa3)
+      const headX = 148;
+      ctx.beginPath();
+      ctx.arc(headX, yL4, 34, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 2. Calligraphic C-hook sweeping up to Line 5 and down toward Line 1
+      ctx.lineWidth = 34;
+      ctx.beginPath();
+      ctx.moveTo(headX - 8, yL4 - 16);
+      ctx.bezierCurveTo(headX - 10, yL5 + 6, headX + 80, yL5 - 10, headX + 148, yL5 + 40);
+      ctx.bezierCurveTo(headX + 204, yL4 - 6, headX + 196, yS3 + 68, headX + 120, yL2 + 12);
+      ctx.stroke();
+
+      // Tapered elegant lower tail finishing cleanly near Line 1
+      ctx.lineWidth = 22;
+      ctx.beginPath();
+      ctx.moveTo(headX + 136, yL2 - 14);
+      ctx.bezierCurveTo(headX + 94, yL2 + 54, headX + 22, yL1 - 46, headX - 42, yL1 - 22);
+      ctx.stroke();
+
+      // 3. Twin reference dots strictly straddling Line 4 (Space 4 above, Space 3 below!)
+      const dotX = 398;
+      const dotR = 23;
+      ctx.beginPath();
+      ctx.arc(dotX, yS4, dotR, 0, Math.PI * 2);
+      ctx.arc(dotX, yS3, dotR, 0, Math.PI * 2);
+      ctx.fill();
     }
   }
+
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = Math.min(8, maxAnisotropy);
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = Math.min(16, maxAnisotropy);
   return tex;
 }
 
@@ -580,10 +679,11 @@ export function createAccidentalCanvasTexture(
   maxAnisotropy = 4
 ): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 128;
-  canvas.height = 160;
+  canvas.width = 256;
+  canvas.height = 320;
   const ctx = canvas.getContext('2d');
   if (ctx) {
+    ctx.scale(2, 2);
     ctx.clearRect(0, 0, 128, 160);
     ctx.fillStyle = '#FEF08A';
     ctx.font = '700 108px Georgia, "Times New Roman", serif';
@@ -594,7 +694,9 @@ export function createAccidentalCanvasTexture(
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = Math.min(8, maxAnisotropy);
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = Math.min(16, maxAnisotropy);
   return tex;
 }
 
@@ -611,11 +713,13 @@ export function createChoicePadTexture(
   width = 320,
   height = 124
 ): THREE.CanvasTexture {
+  const dpr = 2;
   const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
+  canvas.width = width * dpr;
+  canvas.height = height * dpr;
   const ctx = canvas.getContext('2d');
   if (ctx) {
+    ctx.scale(dpr, dpr);
     const bg =
       state === 'correct'
         ? '#065F46'
@@ -682,7 +786,9 @@ export function createChoicePadTexture(
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = Math.min(8, maxAnisotropy);
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = Math.min(16, maxAnisotropy);
   return tex;
 }
 
@@ -696,10 +802,11 @@ export function createEaselHeaderTexture(
   maxAnisotropy = 4
 ): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 768;
-  canvas.height = 128;
+  canvas.width = 1536;
+  canvas.height = 256;
   const ctx = canvas.getContext('2d');
   if (ctx) {
+    ctx.scale(2, 2);
     ctx.fillStyle = 'rgba(13, 22, 40, 0.94)';
     ctx.strokeStyle = '#F59E0B';
     ctx.lineWidth = 4;
@@ -726,7 +833,9 @@ export function createEaselHeaderTexture(
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = Math.min(8, maxAnisotropy);
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = Math.min(16, maxAnisotropy);
   return tex;
 }
 
