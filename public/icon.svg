@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bgGrad" cx="50%" cy="38%" r="72%">
+      <stop offset="0%" stop-color="#1A2742" />
+      <stop offset="100%" stop-color="#0F172A" />
+    </radialGradient>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FDE68A" />
+      <stop offset="50%" stop-color="#F59E0B" />
+      <stop offset="100%" stop-color="#B45309" />
+    </linearGradient>
+    <radialGradient id="catFur" cx="46%" cy="38%" r="62%">
+      <stop offset="0%" stop-color="#B4C0D0" />
+      <stop offset="68%" stop-color="#8A99AC" />
+      <stop offset="100%" stop-color="#64748B" />
+    </radialGradient>
+  </defs>
+
+  <!-- Full-bleed luxury night navy background -->
+  <rect width="512" height="512" rx="112" fill="url(#bgGrad)" />
+  <circle cx="256" cy="256" r="204" fill="none" stroke="url(#goldGrad)" stroke-width="5" stroke-opacity="0.45" />
+
+  <!-- Scottish Fold Miyo Emblem centered in safe zone -->
+  <g transform="translate(256, 232)">
+    <!-- Folded Ears -->
+    <path d="M-112 -26 C-128 -78, -98 -114, -46 -94 C-66 -70, -82 -44, -96 -14 Z" fill="#6E7D92" />
+    <path d="M112 -26 C128 -78, 98 -114, 46 -94 C66 -70, 82 -44, 96 -14 Z" fill="#6E7D92" />
+
+    <!-- Plush Round Head -->
+    <ellipse cx="0" cy="4" rx="118" ry="100" fill="url(#catFur)" />
+
+    <!-- Forehead Stripes -->
+    <path d="M0 -88 L0 -60 M-22 -84 L-17 -58 M22 -84 L17 -58" stroke="#516075" stroke-width="7" stroke-linecap="round" opacity="0.6" />
+
+    <!-- Luminous Amber Eyes -->
+    <circle cx="-48" cy="-2" r="24" fill="#0F172A" />
+    <circle cx="-48" cy="-2" r="20" fill="url(#goldGrad)" />
+    <circle cx="-48" cy="-2" r="11" fill="#0F172A" />
+    <circle cx="-55" cy="-9" r="5.5" fill="#F8FAFC" />
+
+    <circle cx="48" cy="-2" r="24" fill="#0F172A" />
+    <circle cx="48" cy="-2" r="20" fill="url(#goldGrad)" />
+    <circle cx="48" cy="-2" r="11" fill="#0F172A" />
+    <circle cx="41" cy="-9" r="5.5" fill="#F8FAFC" />
+
+    <!-- Nose & Smile -->
+    <path d="M-10 26 C-5 22, 5 22, 10 26 C11 30, 4 37, 0 37 C-4 37, -11 30, -10 26 Z" fill="#334155" />
+    <path d="M-20 44 Q-10 55 0 44 Q10 55 20 44" stroke="#334155" stroke-width="5.5" stroke-linecap="round" fill="none" />
+
+    <!-- Golden Collar & Treble Clef Medallion -->
+    <path d="M-76 92 Q0 124 76 92" stroke="#1E293B" stroke-width="18" stroke-linecap="round" fill="none" />
+    <path d="M-72 92 Q0 122 72 92" stroke="url(#goldGrad)" stroke-width="4" stroke-linecap="round" fill="none" />
+
+    <g transform="translate(0, 128)">
+      <circle cx="0" cy="0" r="40" fill="#0F172A" stroke="url(#goldGrad)" stroke-width="5" />
+      <path
+        d="M3 -22 C11 -22, 13 -11, 6 -4 C-4 5, -15 8, -15 18 C-15 26, -7 31, 2 30 C11 29, 16 22, 14 15 C13 9, 8 6, 2 7 C-4 8, -6 13, -4 18 C-2 21, 2 22, 5 20"
+        stroke="url(#goldGrad)"
+        stroke-width="5"
+        stroke-linecap="round"
+        fill="none"
+      />
+      <path d="M2 -25 L-2 36 C-3 41, -8 42, -11 39" stroke="url(#goldGrad)" stroke-width="4.5" stroke-linecap="round" fill="none" />
+    </g>
+  </g>
+</svg>

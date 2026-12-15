@@ -1,0 +1,447 @@
+import React, { useState } from 'react';
+import { Play, Trash2 } from 'lucide-react';
+import { pianoSynth } from '../audio/PianoSynthEngine';
+import {
+  diatonicStepToMidi,
+  midiToSolfege,
+  midiToStaffPosition,
+} from '../types/music';
+
+interface InteractiveDictationStaffProps {
+  slotCount: number;
+  placedNotes: Array<number | null>;
+  targetNotes: number[];
+  evaluated: boolean;
+  playingNotes?: number[];
+  onPlaceNote: (slotIndex: number, midi: number) => void;
+  onClearAll: () => void;
+  onPlayUserMelody: () => void;
+}
+
+// Clickable treble staff pitch steps from Do4 (-2) up to Sol5 (+9)
+const CLICKABLE_STEPS = [9, 8, 7, 6, 5, 4, 3, 2, 1, 0, -1, -2];
+const STEP_Y = 8.5; // Generous 8.5px per diatonic step (17px between staff lines) for effortless clicking
+const E4_Y = 132;
+const STAFF_LINE_STEPS = [8, 6, 4, 2, 0]; // F5, D5, B4, G4, E4
+
+export const InteractiveDictationStaff: React.FC<InteractiveDictationStaffProps> = ({
+  slotCount,
+  placedNotes,
+  targetNotes,
+  evaluated,
+  playingNotes = [],
+  onPlaceNote,
+  onClearAll,
+  onPlayUserMelody,
+}) => {
+  const [accidental, setAccidental] = useState<'natural' | 'sharp' | 'flat'>('natural');
+  const [hoverCell, setHoverCell] = useState<{ slot: number; step: number } | null>(null);
+
+  const svgWidth = 520;
+  const svgHeight = 182;
+  const startX = 112;
+  const endX = 480;
+  const slotWidth = (endX - startX) / slotCount;
+
+  const getSlotCenterX = (idx: number) => startX + slotWidth * idx + slotWidth / 2;
+  const getStepY = (step: number) => E4_Y - step * STEP_Y;
+
+  const filledCount = placedNotes.filter((n) => n !== null).length;
+
+  const handleCellClick = (slotIdx: number, step: number) => {
+    if (evaluated) return;
+    const midi = diatonicStepToMidi(step, accidental);
+    pianoSynth.playNote(midi, 0.9, 0, 0.68);
+    onPlaceNote(slotIdx, midi);
+  };
+
+  const hoverMidi =
+    hoverCell !== null ? diatonicStepToMidi(hoverCell.step, accidental) : null;
+
+  return (
+    <div className="space-y-4">
+      {/* Accidental Selector & Live Hover Pitch Indicator */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="segment-rail flex items-center gap-1 p-1 rounded-xl">
+          {(
+            [
+              { id: 'natural', label: '♮ Doğal' },
+              { id: 'sharp', label: '♯ Diyez' },
+              { id: 'flat', label: '♭ Bemol' },
+            ] as const
+          ).map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              disabled={evaluated}
+              onClick={() => setAccidental(item.id)}
+              className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all whitespace-nowrap ${
+                accidental === item.id
+                  ? 'btn-gold !shadow-none'
+                  : 'text-[#94A3B8] hover:text-[#F8F6F1]'
+              } disabled:opacity-50`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="text-xs font-mono tabular-nums text-[#CBD5E1]">
+          {hoverMidi !== null && !evaluated ? (
+            <span>
+              İşaretlenecek ses: <strong className="text-[#FBBF24]">{midiToSolfege(hoverMidi)}</strong>
+            </span>
+          ) : (
+            <span className="text-[#94A3B8]">
+              Dizekteki çizgi veya aralıklara dokun · {filledCount}/{slotCount} nota
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Interactive SVG Staff Canvas */}
+      <div className="w-full overflow-x-auto">
+        <div className="min-w-[460px] card-recessed rounded-2xl px-3 py-2">
+          <svg
+            viewBox={`0 0 ${svgWidth} ${svgHeight}`}
+            className="w-full h-[210px] sm:h-[228px] select-none touch-manipulation"
+            role="img"
+            aria-label="Etkileşimli ezgi diktesi dizeği"
+            onMouseLeave={() => setHoverCell(null)}
+          >
+            {/* Column Slot Backgrounds & Number Labels */}
+            {Array.from({ length: slotCount }).map((_, slotIdx) => {
+              const colX = startX + slotIdx * slotWidth;
+              const isHoveredCol = hoverCell?.slot === slotIdx && !evaluated;
+              const isCorrectSlot =
+                evaluated && placedNotes[slotIdx] === targetNotes[slotIdx];
+
+              return (
+                <g key={`col-${slotIdx}`}>
+                  <rect
+                    x={colX + 4}
+                    y={24}
+                    width={slotWidth - 8}
+                    height={146}
+                    rx={12}
+                    fill={
+                      evaluated
+                        ? isCorrectSlot
+                          ? 'rgba(16, 185, 129, 0.07)'
+                          : 'rgba(244, 63, 94, 0.07)'
+                        : isHoveredCol
+                          ? 'rgba(245, 158, 11, 0.07)'
+                          : 'rgba(248, 250, 252, 0.02)'
+                    }
+                    stroke={
+                      isHoveredCol
+                        ? 'rgba(245, 158, 11, 0.28)'
+                        : 'rgba(248, 250, 252, 0.05)'
+                    }
+                    strokeWidth="1"
+                  />
+                  <text
+                    x={getSlotCenterX(slotIdx)}
+                    y={18}
+                    textAnchor="middle"
+                    fontSize="11"
+                    fill="#94A3B8"
+                    fontFamily="JetBrains Mono, monospace"
+                  >
+                    {slotIdx + 1}. Nota
+                  </text>
+                </g>
+              );
+            })}
+
+            {/* 5 Crisp Ivory Treble Staff Lines */}
+            {STAFF_LINE_STEPS.map((step) => {
+              const y = getStepY(step);
+              return (
+                <line
+                  key={`line-${step}`}
+                  x1="20"
+                  y1={y}
+                  x2={svgWidth - 18}
+                  y2={y}
+                  stroke="#F8FAFC"
+                  strokeOpacity="0.28"
+                  strokeWidth="1.35"
+                />
+              );
+            })}
+
+            {/* Left & Right Barlines */}
+            <line
+              x1="20"
+              y1={getStepY(8)}
+              x2="20"
+              y2={getStepY(0)}
+              stroke="#F8FAFC"
+              strokeOpacity="0.4"
+              strokeWidth="1.8"
+            />
+            <line
+              x1={svgWidth - 23}
+              y1={getStepY(8)}
+              x2={svgWidth - 23}
+              y2={getStepY(0)}
+              stroke="#F8FAFC"
+              strokeOpacity="0.3"
+              strokeWidth="1.3"
+            />
+            <line
+              x1={svgWidth - 18}
+              y1={getStepY(8)}
+              x2={svgWidth - 18}
+              y2={getStepY(0)}
+              stroke="#F8FAFC"
+              strokeOpacity="0.5"
+              strokeWidth="2.6"
+            />
+
+            {/* Treble Clef */}
+            <text
+              x="34"
+              y={getStepY(0) + 5}
+              fontSize="94"
+              fill="#F59E0B"
+              fillOpacity="0.9"
+              fontFamily="Georgia, 'Times New Roman', serif"
+            >
+              𝄞
+            </text>
+
+            {/* Ghost Hover Preview Note */}
+            {hoverCell && !evaluated && (
+              <g pointerEvents="none" opacity="0.55">
+                {hoverCell.step === -2 && (
+                  <line
+                    x1={getSlotCenterX(hoverCell.slot) - 16}
+                    y1={getStepY(-2)}
+                    x2={getSlotCenterX(hoverCell.slot) + 16}
+                    y2={getStepY(-2)}
+                    stroke="#FBBF24"
+                    strokeWidth="1.5"
+                  />
+                )}
+                {accidental !== 'natural' && (
+                  <text
+                    x={getSlotCenterX(hoverCell.slot) - 20}
+                    y={getStepY(hoverCell.step) + 5}
+                    textAnchor="middle"
+                    fontSize="16"
+                    fontWeight="600"
+                    fill="#FBBF24"
+                  >
+                    {accidental === 'sharp' ? '♯' : '♭'}
+                  </text>
+                )}
+                <ellipse
+                  cx={getSlotCenterX(hoverCell.slot)}
+                  cy={getStepY(hoverCell.step)}
+                  rx="8.5"
+                  ry="6.2"
+                  transform={`rotate(-18 ${getSlotCenterX(hoverCell.slot)} ${getStepY(hoverCell.step)})`}
+                  fill="#F59E0B"
+                />
+              </g>
+            )}
+
+            {/* Placed User Notes + Post-Evaluation True Target Comparison */}
+            {Array.from({ length: slotCount }).map((_, slotIdx) => {
+              const userMidi = placedNotes[slotIdx];
+              const targetMidi = targetNotes[slotIdx];
+              const cx = getSlotCenterX(slotIdx);
+
+              const userPos = userMidi !== null ? midiToStaffPosition(userMidi) : null;
+              const targetPos = evaluated && targetMidi !== undefined ? midiToStaffPosition(targetMidi) : null;
+              const isMatch = evaluated && userMidi === targetMidi;
+
+              const userColor = evaluated
+                ? isMatch
+                  ? '#10B981'
+                  : '#F43F5E'
+                : userMidi !== null && playingNotes.includes(userMidi)
+                  ? '#FDE68A'
+                  : '#F59E0B';
+
+              return (
+                <g key={`notes-${slotIdx}`} pointerEvents="none">
+                  {/* Show true target note in amber outline beside missed user note */}
+                  {evaluated && !isMatch && targetPos && (
+                    <g>
+                      {targetPos.diatonicStep <= -2 && (
+                        <line
+                          x1={cx + 12 - 14}
+                          y1={getStepY(-2)}
+                          x2={cx + 12 + 14}
+                          y2={getStepY(-2)}
+                          stroke="#FBBF24"
+                          strokeWidth="1.5"
+                        />
+                      )}
+                      {targetPos.accidental && (
+                        <text
+                          x={cx + 12 - 17}
+                          y={getStepY(targetPos.diatonicStep) + 5}
+                          textAnchor="middle"
+                          fontSize="14"
+                          fontWeight="700"
+                          fill="#FBBF24"
+                        >
+                          {targetPos.accidental === 'sharp' ? '♯' : '♭'}
+                        </text>
+                      )}
+                      <ellipse
+                        cx={cx + 12}
+                        cy={getStepY(targetPos.diatonicStep)}
+                        rx="8"
+                        ry="5.8"
+                        transform={`rotate(-18 ${cx + 12} ${getStepY(targetPos.diatonicStep)})`}
+                        fill="rgba(245, 158, 11, 0.22)"
+                        stroke="#FBBF24"
+                        strokeWidth="2"
+                      />
+                    </g>
+                  )}
+
+                  {/* User's placed note */}
+                  {userPos && (
+                    <g>
+                      {userPos.diatonicStep <= -2 && (
+                        <line
+                          x1={cx - (evaluated && !isMatch ? 10 : 0) - 15}
+                          y1={getStepY(-2)}
+                          x2={cx - (evaluated && !isMatch ? 10 : 0) + 15}
+                          y2={getStepY(-2)}
+                          stroke="#F8FAFC"
+                          strokeOpacity="0.6"
+                          strokeWidth="1.5"
+                        />
+                      )}
+                      {userPos.accidental && (
+                        <text
+                          x={cx - (evaluated && !isMatch ? 10 : 0) - 20}
+                          y={getStepY(userPos.diatonicStep) + 5}
+                          textAnchor="middle"
+                          fontSize="16"
+                          fontWeight="700"
+                          fill={userColor}
+                        >
+                          {userPos.accidental === 'sharp' ? '♯' : '♭'}
+                        </text>
+                      )}
+                      <ellipse
+                        cx={cx - (evaluated && !isMatch ? 10 : 0)}
+                        cy={getStepY(userPos.diatonicStep)}
+                        rx="8.5"
+                        ry="6.2"
+                        transform={`rotate(-18 ${cx - (evaluated && !isMatch ? 10 : 0)} ${getStepY(userPos.diatonicStep)})`}
+                        fill={userColor}
+                      />
+                      {/* Stem */}
+                      {userPos.diatonicStep < 4 ? (
+                        <line
+                          x1={cx - (evaluated && !isMatch ? 10 : 0) + 7.5}
+                          y1={getStepY(userPos.diatonicStep) - 1}
+                          x2={cx - (evaluated && !isMatch ? 10 : 0) + 7.5}
+                          y2={getStepY(userPos.diatonicStep) - 34}
+                          stroke={userColor}
+                          strokeWidth="1.8"
+                        />
+                      ) : (
+                        <line
+                          x1={cx - (evaluated && !isMatch ? 10 : 0) - 7.5}
+                          y1={getStepY(userPos.diatonicStep) + 1}
+                          x2={cx - (evaluated && !isMatch ? 10 : 0) - 7.5}
+                          y2={getStepY(userPos.diatonicStep) + 34}
+                          stroke={userColor}
+                          strokeWidth="1.8"
+                        />
+                      )}
+                    </g>
+                  )}
+
+                  {/* Bottom Solfège Readout per Slot */}
+                  <text
+                    x={cx}
+                    y={166}
+                    textAnchor="middle"
+                    fontSize="11"
+                    fontWeight="600"
+                    fill={
+                      evaluated
+                        ? isMatch
+                          ? '#34D399'
+                          : '#FBBF24'
+                        : userPos
+                          ? '#FBBF24'
+                          : '#475569'
+                    }
+                    fontFamily="JetBrains Mono, monospace"
+                  >
+                    {evaluated && targetPos
+                      ? isMatch
+                        ? userPos?.fullName
+                        : `${userPos?.fullName ?? '—'} → ${targetPos.fullName}`
+                      : userPos
+                        ? userPos.fullName
+                        : 'Dokun'}
+                  </text>
+                </g>
+              );
+            })}
+
+            {/* Invisible High-Precision Interactive Hit Bands per Slot & Pitch */}
+            {!evaluated &&
+              Array.from({ length: slotCount }).map((_, slotIdx) =>
+                CLICKABLE_STEPS.map((step) => {
+                  const colX = startX + slotIdx * slotWidth;
+                  const cy = getStepY(step);
+                  return (
+                    <rect
+                      key={`hit-${slotIdx}-${step}`}
+                      x={colX + 4}
+                      y={cy - STEP_Y / 2}
+                      width={slotWidth - 8}
+                      height={STEP_Y}
+                      fill="transparent"
+                      className="cursor-pointer"
+                      onMouseEnter={() => setHoverCell({ slot: slotIdx, step })}
+                      onClick={() => handleCellClick(slotIdx, step)}
+                    />
+                  );
+                })
+              )}
+          </svg>
+        </div>
+      </div>
+
+      {/* Helper Controls Below Staff */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <button
+          type="button"
+          disabled={filledCount === 0}
+          onClick={onPlayUserMelody}
+          className="btn-surface min-h-[42px] px-4 py-2 rounded-xl text-xs sm:text-sm inline-flex items-center gap-2 whitespace-nowrap"
+        >
+          <Play className="w-3.5 h-3.5 text-[#F59E0B] fill-current" />
+          <span>Yazdığımı Dinle</span>
+        </button>
+
+        {!evaluated && (
+          <button
+            type="button"
+            disabled={filledCount === 0}
+            onClick={onClearAll}
+            className="btn-surface min-h-[42px] px-3.5 py-2 rounded-xl text-xs text-[#94A3B8] hover:text-[#F8F6F1] inline-flex items-center gap-1.5 whitespace-nowrap"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>Dizeği Temizle</span>
+          </button>
+        )}
+      </div>
+    </div>
+  );
+};

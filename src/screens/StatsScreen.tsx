@@ -1,0 +1,243 @@
+import React, { useState } from 'react';
+import { Award, CheckCircle2, Lock, RotateCcw } from 'lucide-react';
+import { MiyoCatMascot } from '../components/MiyoCatMascot';
+import { LevelDefinition, SkillCategory, UserProgress } from '../types/music';
+
+interface StatsScreenProps {
+  levels: LevelDefinition[];
+  progress: UserProgress;
+  onResetProgress: () => void;
+}
+
+const CATEGORY_LABELS: Record<SkillCategory, string> = {
+  basic_intervals: "Temel Aralıklar (2'li & 3'lü)",
+  wide_intervals: "Tam ve Geniş Aralıklar (4'lü – Oktav)",
+  multi_note: 'Çoklu Ses İşitme (2 ve 3 Ses)',
+  chords: 'Akor Tanıma ve Çevrimler',
+  cadences: 'Armonik Kadanslar',
+  dictation: 'Ezgi Diktesi (Dizeğe Yazma)',
+  rhythm: 'Ritim Tekrarı ve Tartım',
+};
+
+export const StatsScreen: React.FC<StatsScreenProps> = ({
+  levels,
+  progress,
+  onResetProgress,
+}) => {
+  const [confirmingReset, setConfirmingReset] = useState(false);
+
+  const accuracy =
+    progress.totalAnswered > 0
+      ? Math.round((progress.totalCorrect / progress.totalAnswered) * 100)
+      : 0;
+
+  const passedCount = Object.values(progress.levels).filter((l) => l.examPassed).length;
+
+  const miyoSummarySpeech =
+    progress.totalAnswered === 0
+      ? 'Henüz çözülmüş soru bulunmuyor. İlk egzersizini tamamladığında tüm işitsel gelişimini burada takip edeceğiz.'
+      : accuracy >= 85
+        ? `Şu ana kadar ${progress.totalAnswered} soruda %${accuracy} doğruluk yakaladın! Kulağın harika bir dengeye ulaşıyor.`
+        : `Toplam ${progress.totalAnswered} soru çözdün ve %${accuracy} doğruluktayız. Düzenli kısa pratiklerle her gün daha net duyacaksın.`;
+
+  return (
+    <div className="space-y-5">
+      {/* Compact Miyo Coach Summary */}
+      <section className="card-atelier rounded-[26px] p-4 sm:p-6">
+        <MiyoCatMascot
+          mood={accuracy >= 80 && progress.totalAnswered > 0 ? 'happy' : 'idle'}
+          speech={miyoSummarySpeech}
+          size="sm"
+          layout="horizontal"
+          accentLabel="Gelişim Özeti"
+        />
+      </section>
+
+      {/* Native Android 2x2 / 4-Col Metric Cards */}
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="card-atelier rounded-[22px] p-4">
+          <div className="text-[11px] text-[#94A3B8]">Toplam Soru</div>
+          <div className="mt-1.5 text-2xl sm:text-3xl font-semibold font-mono tabular-nums text-[#F8F6F1]">
+            {progress.totalAnswered}
+          </div>
+          <div className="text-[11px] text-[#64748B] mt-0.5 font-mono tabular-nums">
+            {progress.totalCorrect} doğru
+          </div>
+        </div>
+
+        <div className="card-atelier rounded-[22px] p-4">
+          <div className="text-[11px] text-[#94A3B8]">Genel Doğruluk</div>
+          <div className="mt-1.5 text-2xl sm:text-3xl font-semibold font-mono tabular-nums text-[#FBBF24]">
+            {progress.totalAnswered > 0 ? `%${accuracy}` : '—'}
+          </div>
+          <div className="text-[11px] text-[#64748B] mt-0.5">Tüm seviyeler</div>
+        </div>
+
+        <div className="card-atelier rounded-[22px] p-4">
+          <div className="text-[11px] text-[#94A3B8]">En Uzun Seri</div>
+          <div className="mt-1.5 text-2xl sm:text-3xl font-semibold font-mono tabular-nums text-[#F8F6F1]">
+            {progress.bestAnswerStreak}
+          </div>
+          <div className="text-[11px] text-[#64748B] mt-0.5">Arka arkaya doğru</div>
+        </div>
+
+        <div className="card-atelier rounded-[22px] p-4">
+          <div className="text-[11px] text-[#94A3B8]">Tamamlanan</div>
+          <div className="mt-1.5 text-2xl sm:text-3xl font-semibold font-mono tabular-nums text-[#F8F6F1]">
+            {passedCount}
+            <span className="text-sm text-[#64748B] font-normal"> / 7</span>
+          </div>
+          <div className="text-[11px] text-[#64748B] mt-0.5 font-mono tabular-nums">
+            {progress.currentStreakDays} günlük seri
+          </div>
+        </div>
+      </section>
+
+      {/* Two-Column Breakdown: Category Mastery + Level Exam Table */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <section className="lg:col-span-6 card-atelier rounded-3xl p-6 space-y-5">
+          <div>
+            <h2 className="font-editorial text-xl font-semibold text-[#F8F6F1]">
+              Konu Bazlı Hakimiyet
+            </h2>
+            <p className="text-xs text-[#94A3B8] mt-1">
+              Her kulak eğitimi disiplinindeki doğruluk oranların
+            </p>
+          </div>
+
+          <div className="space-y-4">
+            {(Object.keys(CATEGORY_LABELS) as SkillCategory[]).map((cat) => {
+              const stat = progress.categories[cat];
+              const pct = stat.attempts > 0 ? Math.round((stat.correct / stat.attempts) * 100) : 0;
+              return (
+                <div key={cat} className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2 text-xs sm:text-sm">
+                    <span className="text-[#F8F6F1] font-medium">{CATEGORY_LABELS[cat]}</span>
+                    <span className="font-mono tabular-nums text-[#CBD5E1]">
+                      {stat.attempts > 0 ? `%${pct} · ${stat.correct}/${stat.attempts}` : 'Henüz yok'}
+                    </span>
+                  </div>
+                  <div className="h-2 w-full rounded-full bg-[#090F1E] overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all duration-300 ${
+                        pct >= 80
+                          ? 'bg-gradient-to-r from-[#10B981] to-[#34D399]'
+                          : 'bg-gradient-to-r from-[#D97706] to-[#FBBF24]'
+                      }`}
+                      style={{ width: `${stat.attempts > 0 ? Math.max(4, pct) : 0}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="lg:col-span-6 card-atelier rounded-3xl p-6 space-y-5">
+          <div>
+            <h2 className="font-editorial text-xl font-semibold text-[#F8F6F1]">
+              Bölüm Sonu Testi Karnesi
+            </h2>
+            <p className="text-xs text-[#94A3B8] mt-1">
+              Seviye geçişi için gereken baraj: 8/10 (%80)
+            </p>
+          </div>
+
+          <div className="divide-y divide-[#F8F6F1]/8">
+            {levels.map((lvl) => {
+              const lp = progress.levels[lvl.id];
+              const isUnlocked = Boolean(lvl.alwaysUnlocked) || lvl.id <= progress.unlockedLevel;
+              return (
+                <div
+                  key={lvl.id}
+                  className="py-3.5 first:pt-1 last:pb-1 flex items-center justify-between gap-4"
+                >
+                  <div>
+                    <div className="flex items-center gap-2 text-xs text-[#94A3B8]">
+                      <span className="font-mono text-[#F59E0B]">{lvl.numberLabel}</span>
+                      <span aria-hidden="true" className="text-[#475569]">
+                        ·
+                      </span>
+                      <span>{lp.practicedCount} pratik</span>
+                    </div>
+                    <div className="text-sm font-medium text-[#F8F6F1] mt-0.5">{lvl.title}</div>
+                  </div>
+
+                  <div className="text-right shrink-0">
+                    {lp.examPassed ? (
+                      <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#34D399]">
+                        <CheckCircle2 className="w-4 h-4" />
+                        <span className="font-mono tabular-nums">
+                          {lp.bestExamScore}/{lvl.examQuestionCount} Geçti
+                        </span>
+                      </div>
+                    ) : isUnlocked ? (
+                      <div className="inline-flex items-center gap-1.5 text-xs font-mono tabular-nums text-[#CBD5E1]">
+                        {lp.examAttempts > 0 ? (
+                          <>
+                            <Award className="w-3.5 h-3.5 text-[#F59E0B]" />
+                            <span>
+                              En iyi: {lp.bestExamScore}/{lvl.examQuestionCount}
+                            </span>
+                          </>
+                        ) : (
+                          <span className="text-[#94A3B8]">Sınava hazır</span>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="inline-flex items-center gap-1.5 text-xs text-[#64748B]">
+                        <Lock className="w-3.5 h-3.5" />
+                        <span>Kilitli</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      </div>
+
+      {/* Safe Two-Step Local Progress Reset */}
+      <div className="divider-hairline" />
+
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="text-xs text-[#94A3B8]">
+          Tüm ilerleme ve sınav skorların yalnızca bu cihazda güvenle saklanır.
+        </div>
+
+        {!confirmingReset ? (
+          <button
+            type="button"
+            onClick={() => setConfirmingReset(true)}
+            className="btn-surface min-h-[40px] px-4 py-2 rounded-xl hover:!border-[#F43F5E]/45 text-xs text-[#94A3B8] hover:text-[#FB7185] inline-flex items-center gap-1.5"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>İlerlemeyi Sıfırla</span>
+          </button>
+        ) : (
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-[#FB7185]">Emin misiniz?</span>
+            <button
+              type="button"
+              onClick={() => {
+                onResetProgress();
+                setConfirmingReset(false);
+              }}
+              className="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-[#F43F5E] hover:bg-[#E11D48] text-white text-xs font-semibold transition-colors"
+            >
+              Evet, Sıfırla
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmingReset(false)}
+              className="btn-surface min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs text-[#CBD5E1]"
+            >
+              Vazgeç
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};

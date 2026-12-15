@@ -1,0 +1,430 @@
+import React, { useState } from 'react';
+import {
+  Award,
+  Check,
+  ChevronRight,
+  Drum,
+  GraduationCap,
+  Lock,
+  PenLine,
+  Play,
+  X,
+} from 'lucide-react';
+import { MiyoCatMascot } from '../components/MiyoCatMascot';
+import { PWAInstallButton } from '../components/PWAInstallButton';
+import {
+  ExerciseMode,
+  LevelDefinition,
+  LevelId,
+  MiyoMood,
+  UserProgress,
+} from '../types/music';
+
+interface HomeScreenProps {
+  levels: LevelDefinition[];
+  progress: UserProgress;
+  miyoMood: MiyoMood;
+  miyoSpeech: string;
+  onStartLevel: (levelId: LevelId, mode: ExerciseMode, skipIntro?: boolean) => void;
+}
+
+const CircularNodeRing: React.FC<{
+  percent: number;
+  label: string;
+  passed: boolean;
+  locked: boolean;
+  active: boolean;
+}> = ({ percent, label, passed, locked, active }) => {
+  const r = 21;
+  const circ = 2 * Math.PI * r;
+  const dashOffset = circ * (1 - Math.max(0, Math.min(100, percent)) / 100);
+
+  return (
+    <div className="relative w-12 h-12 shrink-0 flex items-center justify-center">
+      <svg viewBox="0 0 48 48" className="w-12 h-12 -rotate-90">
+        <circle
+          cx="24"
+          cy="24"
+          r={r}
+          fill="none"
+          stroke={locked ? 'rgba(148,163,184,0.12)' : 'rgba(248,246,241,0.12)'}
+          strokeWidth="3.2"
+        />
+        {!locked && percent > 0 && (
+          <circle
+            cx="24"
+            cy="24"
+            r={r}
+            fill="none"
+            stroke={passed ? '#34D399' : '#F59E0B'}
+            strokeWidth="3.2"
+            strokeLinecap="round"
+            strokeDasharray={circ}
+            strokeDashoffset={dashOffset}
+          />
+        )}
+      </svg>
+
+      <div
+        className={`absolute inset-[6px] rounded-full flex items-center justify-center ${
+          passed
+            ? 'bg-[#10B981]/18 text-[#34D399]'
+            : active
+              ? 'bg-[#F59E0B]/18 text-[#FCD34D]'
+              : locked
+                ? 'bg-[#0B1221] text-[#475569]'
+                : 'bg-[#131D33] text-[#CBD5E1]'
+        }`}
+      >
+        {passed ? (
+          <Check className="w-4 h-4 stroke-[2.6]" />
+        ) : locked ? (
+          <Lock className="w-3.5 h-3.5" />
+        ) : (
+          <span className="font-mono text-xs font-semibold tabular-nums">{label}</span>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export const HomeScreen: React.FC<HomeScreenProps> = ({
+  levels,
+  progress,
+  miyoMood,
+  miyoSpeech,
+  onStartLevel,
+}) => {
+  const [sheetLevel, setSheetLevel] = useState<LevelDefinition | null>(null);
+
+  const passedLevelsCount = Object.values(progress.levels).filter((l) => l.examPassed).length;
+  const sequentialLevels = levels.filter((l) => !l.alwaysUnlocked);
+  const studioLevels = levels.filter((l) => l.alwaysUnlocked);
+  const activeRecommendedLevel =
+    sequentialLevels.find((l) => l.id === progress.unlockedLevel) ?? sequentialLevels[0];
+
+  const activeLvlProgress = progress.levels[activeRecommendedLevel.id];
+  const activeProgressPct =
+    activeLvlProgress.bestExamScore > 0
+      ? Math.round((activeLvlProgress.bestExamScore / activeRecommendedLevel.examQuestionCount) * 100)
+      : Math.min(80, activeLvlProgress.practicedCount * 10);
+
+  const handleOpenLevel = (level: LevelDefinition) => {
+    const isUnlocked = Boolean(level.alwaysUnlocked) || level.id <= progress.unlockedLevel;
+    if (!isUnlocked) return;
+    setSheetLevel(level);
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Top Native App Section: Miyo Coach + Continue Active Module */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        {/* Compact Miyo Coach Greeting Card */}
+        <section className="lg:col-span-7 card-atelier rounded-[26px] p-4 sm:p-5 flex items-center">
+          <MiyoCatMascot
+            mood={miyoMood}
+            speech={miyoSpeech}
+            size="sm"
+            layout="horizontal"
+            accentLabel="Konservatuvar Rehberi"
+            className="w-full"
+          />
+        </section>
+
+        {/* Active Continue Card (One-Tap Thumb Resume) */}
+        <section className="lg:col-span-5 card-atelier-active rounded-[26px] p-5 flex flex-col justify-between gap-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="space-y-1 min-w-0">
+              <div className="text-[11px] font-mono uppercase tracking-[0.12em] text-[#F59E0B] font-semibold">
+                Sıradaki Kademe · {activeRecommendedLevel.numberLabel}
+              </div>
+              <h1 className="font-editorial text-xl sm:text-2xl font-semibold text-[#F8F6F1] leading-snug truncate">
+                {activeRecommendedLevel.title}
+              </h1>
+              <p className="text-xs text-[#CBD5E1] line-clamp-1">
+                {activeRecommendedLevel.subtitle}
+              </p>
+            </div>
+            <CircularNodeRing
+              percent={activeProgressPct}
+              label={`0${activeRecommendedLevel.id}`}
+              passed={activeLvlProgress.examPassed}
+              locked={false}
+              active
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onStartLevel(activeRecommendedLevel.id, 'practice')}
+            className="btn-gold w-full min-h-[48px] rounded-2xl text-sm flex items-center justify-center gap-2"
+          >
+            <Play className="w-4 h-4 fill-current" />
+            <span>Derse Devam Et</span>
+          </button>
+        </section>
+      </div>
+
+      {/* Quick-Launch Workshop Tiles (2-Col Native App Grid even on mobile) */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between px-1">
+          <h2 className="text-sm font-semibold text-[#CBD5E1] tracking-wide uppercase">
+            Hızlı Atölyeler
+          </h2>
+          <span className="text-[11px] font-mono text-[#F59E0B]">Doğrudan Açık</span>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          {studioLevels.map((level) => {
+            const lp = progress.levels[level.id];
+            const isDictation = level.id === 6;
+            const Icon = isDictation ? PenLine : Drum;
+            return (
+              <button
+                key={level.id}
+                type="button"
+                onClick={() => handleOpenLevel(level)}
+                className="m3-card-press card-atelier hover:border-[#F59E0B]/40 rounded-[22px] p-4 sm:p-5 text-left flex flex-col justify-between gap-3.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="w-11 h-11 rounded-2xl bg-[#F59E0B]/14 border border-[#F59E0B]/30 flex items-center justify-center text-[#FCD34D]">
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  {lp.examPassed ? (
+                    <span className="w-6 h-6 rounded-full bg-[#10B981]/20 text-[#34D399] flex items-center justify-center">
+                      <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                    </span>
+                  ) : (
+                    <ChevronRight className="w-4 h-4 text-[#64748B]" />
+                  )}
+                </div>
+
+                <div>
+                  <div className="text-[11px] font-mono text-[#F59E0B]">{level.numberLabel}</div>
+                  <div className="font-editorial text-base sm:text-lg font-semibold text-[#F8F6F1] leading-snug mt-0.5">
+                    {isDictation ? 'Ezgi Diktesi' : 'Ritim Tekrarı'}
+                  </div>
+                  <div className="text-[11px] text-[#94A3B8] mt-1 line-clamp-1">
+                    {lp.bestExamScore > 0
+                      ? `En iyi test: ${lp.bestExamScore}/${level.examQuestionCount}`
+                      : isDictation
+                        ? 'Dizeğe nota yaz'
+                        : 'Canlı vuruş tekrarı'}
+                  </div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Android Learning Path: Progressive 5-Level Ear Training Map */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between px-1">
+          <h2 className="text-sm font-semibold text-[#CBD5E1] tracking-wide uppercase">
+            İşitme Yolu
+          </h2>
+          <span className="text-xs font-mono tabular-nums text-[#94A3B8]">
+            {passedLevelsCount} / 7 tamamlandı
+          </span>
+        </div>
+
+        <div className="relative space-y-3">
+          {/* Vertical Path Connector Spine */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute left-[39px] top-10 bottom-10 w-[2px] bg-gradient-to-b from-[#F59E0B]/40 via-[#334155]/45 to-[#1E293B]/30"
+          />
+
+          {sequentialLevels.map((level) => {
+            const isUnlocked = level.id <= progress.unlockedLevel;
+            const lp = progress.levels[level.id];
+            const isPassed = lp.examPassed;
+            const isCurrent = level.id === progress.unlockedLevel && !isPassed;
+            const practiceAcc =
+              lp.practicedCount > 0
+                ? Math.round((lp.practiceCorrect / lp.practicedCount) * 100)
+                : null;
+            const ringPercent =
+              lp.bestExamScore > 0
+                ? Math.round((lp.bestExamScore / level.examQuestionCount) * 100)
+                : practiceAcc ?? 0;
+
+            return (
+              <button
+                key={level.id}
+                type="button"
+                disabled={!isUnlocked}
+                onClick={() => handleOpenLevel(level)}
+                className={`relative w-full text-left rounded-[22px] p-4 flex items-center gap-3.5 sm:gap-4 ${
+                  isCurrent
+                    ? 'm3-card-press card-atelier-active'
+                    : isUnlocked
+                      ? 'm3-card-press card-atelier hover:border-[#F59E0B]/30'
+                      : 'card-recessed opacity-65 cursor-not-allowed'
+                }`}
+              >
+                <CircularNodeRing
+                  percent={ringPercent}
+                  label={`0${level.id}`}
+                  passed={isPassed}
+                  locked={!isUnlocked}
+                  active={isCurrent}
+                />
+
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-1.5 text-[11px] font-mono">
+                    <span className={isUnlocked ? 'text-[#F59E0B] font-semibold' : 'text-[#64748B]'}>
+                      {level.numberLabel}
+                    </span>
+                    <span aria-hidden="true" className="text-[#475569]">
+                      ·
+                    </span>
+                    {isPassed ? (
+                      <span className="text-[#34D399] font-sans font-medium">
+                        Geçildi ({lp.bestExamScore}/{level.examQuestionCount})
+                      </span>
+                    ) : isCurrent ? (
+                      <span className="text-[#FCD34D] font-sans font-medium">Aktif Kademe</span>
+                    ) : isUnlocked ? (
+                      <span className="text-[#94A3B8] font-sans">Açık</span>
+                    ) : (
+                      <span className="text-[#64748B] font-sans">
+                        Seviye 0{level.id - 1} Testi (%80)
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="font-editorial text-[17px] sm:text-lg font-semibold text-[#F8F6F1] leading-snug mt-0.5 truncate">
+                    {level.title}
+                  </div>
+                  <div className="text-xs text-[#94A3B8] truncate mt-0.5">{level.subtitle}</div>
+                </div>
+
+                <div className="shrink-0 flex items-center gap-2">
+                  {lp.bestExamScore > 0 && !isPassed && (
+                    <span className="text-xs font-mono tabular-nums text-[#CBD5E1]">
+                      {lp.bestExamScore}/{level.examQuestionCount}
+                    </span>
+                  )}
+                  {isUnlocked ? (
+                    <ChevronRight className="w-5 h-5 text-[#94A3B8]" />
+                  ) : (
+                    <Lock className="w-4 h-4 text-[#475569]" />
+                  )}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Mobile PWA Install Action (only renders when installable / mobile) */}
+      <div className="sm:hidden flex justify-center pt-1">
+        <PWAInstallButton />
+      </div>
+
+      {/* Native Android Material 3 Bottom Sheet for Level Launch */}
+      {sheetLevel && (
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#040812]/72 backdrop-blur-sm sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="level-sheet-title"
+          onClick={() => setSheetLevel(null)}
+        >
+          <div
+            className="animate-sheet-up w-full sm:max-w-md bg-[#121C32] border-t sm:border border-[#F8F6F1]/14 rounded-t-[28px] sm:rounded-[28px] p-5 sm:p-6 pb-safe shadow-[0_-18px_48px_rgba(2,6,23,0.9)] space-y-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Material 3 Drag Handle */}
+            <div className="w-10 h-1.5 rounded-full bg-[#475569]/65 mx-auto sm:hidden" />
+
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2 text-xs font-mono text-[#F59E0B] font-semibold">
+                  <span>{sheetLevel.numberLabel}</span>
+                  {progress.levels[sheetLevel.id].bestExamScore > 0 && (
+                    <>
+                      <span aria-hidden="true" className="text-[#475569]">
+                        ·
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-[#CBD5E1] font-normal">
+                        <Award className="w-3.5 h-3.5 text-[#F59E0B]" />
+                        En İyi: {progress.levels[sheetLevel.id].bestExamScore}/
+                        {sheetLevel.examQuestionCount}
+                      </span>
+                    </>
+                  )}
+                </div>
+                <h3
+                  id="level-sheet-title"
+                  className="font-editorial text-2xl font-semibold text-[#F8F6F1] mt-1"
+                >
+                  {sheetLevel.title}
+                </h3>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setSheetLevel(null)}
+                aria-label="Kapat"
+                className="min-h-[40px] min-w-[40px] rounded-full bg-[#1B2845] text-[#CBD5E1] flex items-center justify-center active:scale-90 transition-transform"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="text-sm text-[#CBD5E1] leading-relaxed">{sheetLevel.miyoFocusTip}</p>
+
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#94A3B8]">
+              {sheetLevel.topics.map((topic, idx) => (
+                <React.Fragment key={topic}>
+                  {idx > 0 && (
+                    <span aria-hidden="true" className="text-[#475569]">
+                      ·
+                    </span>
+                  )}
+                  <span>{topic}</span>
+                </React.Fragment>
+              ))}
+            </div>
+
+            {/* Thumb-Zone Full-Width Action Stack */}
+            <div className="space-y-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const id = sheetLevel.id;
+                  setSheetLevel(null);
+                  onStartLevel(id, 'practice');
+                }}
+                className="btn-gold w-full min-h-[52px] rounded-2xl text-sm flex items-center justify-center gap-2"
+              >
+                <Play className="w-4 h-4 fill-current" />
+                <span>Pratik Yap (Sınırsız)</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const id = sheetLevel.id;
+                  setSheetLevel(null);
+                  onStartLevel(id, 'exam');
+                }}
+                className="btn-gold-ghost w-full min-h-[50px] rounded-2xl text-sm flex items-center justify-center gap-2"
+              >
+                <GraduationCap className="w-4 h-4" />
+                <span>
+                  {progress.levels[sheetLevel.id].examPassed
+                    ? 'Bölüm Testini Tekrarla (10 Soru)'
+                    : 'Bölüm Sonu Testi (10 Soru · %80 Baraj)'}
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

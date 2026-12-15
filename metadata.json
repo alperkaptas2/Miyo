@@ -1,0 +1,6 @@
+{
+  "name": "MİYO — Müzikal İşitme, Yazma ve Okuma",
+  "description": "12 tonun tamamını kapsayan 5 kademeli konservatuvar kulak eğitimi programı ve animasyonlu Scottish Fold kedi rehber Miyo.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

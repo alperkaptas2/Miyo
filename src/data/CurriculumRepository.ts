@@ -1,0 +1,841 @@
+import {
+  AnswerOption,
+  EarQuestion,
+  LevelDefinition,
+  LevelId,
+  midiToSolfege,
+  PlaybackStyle,
+  RhythmPatternData,
+} from '../types/music';
+
+export interface IntervalSpec {
+  id: string;
+  semitones: number;
+  label: string;
+  shortLabel: string;
+  characterTip: string;
+  level: 1 | 2;
+}
+
+export interface ChordSpec {
+  id: string;
+  label: string;
+  shortLabel: string;
+  intervals: number[]; // semitones from root in root position
+  characterTip: string;
+}
+
+export interface CadenceSpec {
+  id: string;
+  label: string;
+  shortLabel: string;
+  romanLabels: string[];
+  /** Scale degree offsets from tonic (in semitones) and chord quality */
+  steps: Array<{ degreeOffset: number; quality: 'maj' | 'min' | 'dom7' }>;
+  characterTip: string;
+}
+
+export const LEVEL_DEFINITIONS: LevelDefinition[] = [
+  {
+    id: 1,
+    numberLabel: 'Seviye 01',
+    title: 'Temel Aralıklar',
+    subtitle: "12 tonda Büyük/Küçük 2'li ve 3'lü aralıkları melodik ve armonik tanıma",
+    category: 'basic_intervals',
+    questionKind: 'interval',
+    topics: ["Küçük 2'li", "Büyük 2'li", "Küçük 3'lü", "Büyük 3'lü", '12 Kromatik Kök'],
+    miyoIntroTitle: 'Miyo ile İlk Adım: İkililer ve Üçlüler',
+    miyoIntroLines: [
+      "Merhaba! Ben Miyo. Boynumdaki altın sol anahtarıyla senin kulak eğitimi yolculuğuna eşlik edeceğim.",
+      "İlk seviyede 12 kromatik sesin tamamı üzerinden Küçük/Büyük 2'li ve Küçük/Büyük 3'lü aralıkları tanıyacağız.",
+      "Küçük 2'li gergin ve çok yakın, Büyük 3'lü parlak ve neşeli, Küçük 3'lü ise daha hüzünlü tınlar."
+    ],
+    miyoFocusTip: "Armonik (aynı anda) duyduğunda iki sesin sürtünmesine dikkat et; 2'liler birbirine yaslanır, 3'lüler daha sıcak kaynaşır.",
+    examQuestionCount: 10,
+    examPassThreshold: 0.8,
+  },
+  {
+    id: 2,
+    numberLabel: 'Seviye 02',
+    title: 'Tam ve Geniş Aralıklar',
+    subtitle: "4'lü, Triton, 5'li, 6'lı, 7'li ve Oktav aralıklarını ayırt etme",
+    category: 'wide_intervals',
+    questionKind: 'interval',
+    topics: ["Tam 4'lü", 'Artık 4’lü (Triton)', "Tam 5'li", "6'lılar", "7'liler", 'Oktav'],
+    miyoIntroTitle: 'Geniş Ufuklar: Tam ve Geniş Aralıklar',
+    miyoIntroLines: [
+      "Harika ilerliyorsun! Şimdi aralık mesafelerini genişletip konservatuvarın temel taşlarına geçiyoruz.",
+      "Tam 4'lü marş gibi kararlı, Tam 5'li boş ve güçlü, Triton ise gizemli bir gerilim taşır.",
+      "6'lılar sıcak ve lirik duyulurken 7'liler çözülmek isteyen güçlü bir çekim yaratır; Oktav ise iki sesin tek gövdede birleşmesi gibidir."
+    ],
+    miyoFocusTip: "Geniş aralıkları ayırt ederken 'Yavaş/Melodik Çal' tuşuyla ilk sesten ikinci sese zihninde yürüyerek mesafeyi ölçebilirsin.",
+    examQuestionCount: 10,
+    examPassThreshold: 0.8,
+  },
+  {
+    id: 3,
+    numberLabel: 'Seviye 03',
+    title: 'Çoklu Ses İşitme',
+    subtitle: 'Konservatuvar hazırlık: Aynı anda çalınan 2 ve 3 sesi piyano ve dizekte bulma',
+    category: 'multi_note',
+    questionKind: 'multi_note',
+    topics: ['Çift Ses Çözümleme', 'Üç Ses Çözümleme', 'Sol Anahtarlı Dizek', 'Referans La 440 Hz'],
+    miyoIntroTitle: 'Konservatuvar Sahnesi: Çoklu Ses Çözümleme',
+    miyoIntroLines: [
+      "Artık gerçek bir konservatuvar kulak sınavı provasına hazırsın! Aynı anda basılan 2 veya 3 sesi tek tek ayıracağız.",
+      "Önce en üstteki (en tiz) ve en alttaki (en pes) sesi duymaya çalış; üç sesli sorularda ortadaki ses aradaki rengi belirler.",
+      "Referans Do4 veya La4 sesini dinleyip duyduğun notaları piyano tuşlarından seç; dizekte anında yerleşecekler."
+    ],
+    miyoFocusTip: "Zorlandığında 'Yavaş/Melodik Çal' düğmesiyle sesleri tek tek dinleyip bas ve tiz sesleri ayrı ayrı yakala.",
+    examQuestionCount: 10,
+    examPassThreshold: 0.8,
+  },
+  {
+    id: 4,
+    numberLabel: 'Seviye 04',
+    title: 'Akor Tanıma ve Çevrimler',
+    subtitle: 'Kök durum ve çevrimlerde Majör, Minör, Eksik, Artık ve Yedili akorlar',
+    category: 'chords',
+    questionKind: 'chord',
+    topics: ['Majör & Minör', 'Eksik & Artık', 'Maj7 · Min7 · Dom7', 'Kök ve Çevrimler'],
+    miyoIntroTitle: 'Armonik Renkler: Akorlar ve Çevrimler',
+    miyoIntroLines: [
+      "Şimdi seslerin bir araya gelerek oluşturduğu armonik duyguları, yani akorları renklerinden tanıyacağız.",
+      "Kök durumda olduğu kadar 1. ve 2. çevrimlerde de akorun karakterini koruduğunu fark edeceksin.",
+      "Eksik akor dar ve gerilimli, Artık akor rüyamsı ve askıda, Dominant 7'li ise güçlü bir çözülme arzusu taşır."
+    ],
+    miyoFocusTip: "Akoru önce bütün (Armonik) dinle, rengini hisset; emin olamazsan 'Yavaş/Melodik Çal' ile arpej seslerini incele.",
+    examQuestionCount: 10,
+    examPassThreshold: 0.8,
+  },
+  {
+    id: 5,
+    numberLabel: 'Seviye 05',
+    title: 'Kadanslar ve İleri İşitme',
+    subtitle: 'I–IV–V–I yürüyüşleriyle Tam, Yarım, Plagal ve Kırık Kadans çözümleme',
+    category: 'cadences',
+    questionKind: 'cadence',
+    topics: ['Tam Kadans (V–I)', 'Yarım Kadans (x–V)', 'Plagal Kadans (IV–I)', 'Kırık Kadans (V–vi)'],
+    miyoIntroTitle: 'Büyük Final: Armonik Kadanslar',
+    miyoIntroLines: [
+      "Son seviyeye hoş geldin! Kadanslar, müziğin cümle sonlarındaki noktalama işaretleridir.",
+      "Tam Kadans kesin bir nokta koyar, Yarım Kadans virgül gibi havada kalır, Plagal Kadans yumuşak bir kapanış sunar.",
+      "Kırık Kadans ise tam eve dönecekken bizi şaşırtıp ilgili minöre (vi) sürpriz bir dönüş yapar."
+    ],
+    miyoFocusTip: "Yürüyüşün özellikle son iki akoruna ve bas sesinin hareketine odaklan; bitiş duygusu sana cevabı fısıldayacaktır.",
+    examQuestionCount: 10,
+    examPassThreshold: 0.8,
+  },
+  {
+    id: 6,
+    numberLabel: 'Seviye 06',
+    title: 'Ezgi Diktesi (Dizeğe Yazma)',
+    subtitle: 'Duyduğun melodik cümleyi etkileşimli Sol Anahtarlı Dizek üzerine tek tek işaretle',
+    category: 'dictation',
+    questionKind: 'dictation',
+    alwaysUnlocked: true,
+    topics: ['Etkileşimli Dizek', '3–4 Notalık Ezgi', 'Diyez & Bemol Yazımı', 'Yazdığını Dinle'],
+    miyoIntroTitle: 'Yazma Atölyesi: Duyduğunu Dizeğe İşaretle',
+    miyoIntroLines: [
+      "MİYO’nun ‘Yazma’ kalbine hoş geldin! Bu bölümde duyduğun kısa melodik cümleleri doğrudan Sol Anahtarlı Dizek üzerine yerleştireceksin.",
+      "Önce ilk referans sesi dinle, ardından seslerin yukarı mı yoksa aşağı mı hareket ettiğini takip ederek çizgi ve aralıklara dokun.",
+      "Kontrol etmeden önce ‘Yazdığımı Dinle’ düğmesine basıp kendi notalarını orijinal ezgiyle karşılaştırabilirsin."
+    ],
+    miyoFocusTip: "Notaları yerleştirirken her adımda bir önceki sesle arasındaki mesafeyi (yanaşık adım mı, atlama mı) dinle.",
+    examQuestionCount: 10,
+    examPassThreshold: 0.8,
+  },
+  {
+    id: 7,
+    numberLabel: 'Seviye 07',
+    title: 'Ritim Tekrarı ve Tartım',
+    subtitle: '2/4, 3/4 ve 4/4 tartım kalıplarını metronom eşliğinde vuruşla tekrarlama',
+    category: 'rhythm',
+    questionKind: 'rhythm',
+    alwaysUnlocked: true,
+    topics: ['2/4 · 3/4 · 4/4 Ölçü', 'İzmir & Ankara Tartımları', 'Senkop & Esler', 'Canlı Vuruş Pedi'],
+    miyoIntroTitle: 'Ritim Atölyesi: Tartımı Yakala ve Tekrarla',
+    miyoIntroLines: [
+      "Konservatuvar sınavlarının vazgeçilmezi ritim tekrarına hazır mısın? Önce bir ölçülük metronom sayımı, ardından tahta blok tartımı çalacak.",
+      "Tartımı dinledikten sonra ‘Tekrarla’ya bas; sayım bittiği anda büyük vuruş pedine (veya Boşluk tuşuna) aynı zamanlamayla dokun.",
+      "Acele etme: ‘Yavaş Çal’ ile tartımı ağırlaştırıp dörtlük, sekizlik ve onaltılık bölmeleri netçe hissedebilirsin."
+    ],
+    miyoFocusTip: "Vuruşları sayarken içinden ‘1 - 2 - 3 - 4’ nabzını sabit tut; sekizlikler vuruşun tam ortasına, onaltılıklar çeyrek bölmelere düşer.",
+    examQuestionCount: 10,
+    examPassThreshold: 0.8,
+  },
+];
+
+export const INTERVAL_LIBRARY: IntervalSpec[] = [
+  // Level 1: Basic Intervals
+  {
+    id: 'm2',
+    semitones: 1,
+    label: "Küçük 2'li",
+    shortLabel: 'k2 (1 yt)',
+    characterTip: 'Çok yakın, gerilimli ve yarım tonluk sürtünmeli bir aralık.',
+    level: 1,
+  },
+  {
+    id: 'M2',
+    semitones: 2,
+    label: "Büyük 2'li",
+    shortLabel: 'B2 (2 yt)',
+    characterTip: 'Doğal bir tam ses adımı; gam yürüyüşünün ilk basamağı gibi.',
+    level: 1,
+  },
+  {
+    id: 'm3',
+    semitones: 3,
+    label: "Küçük 3'lü",
+    shortLabel: 'k3 (3 yt)',
+    characterTip: 'İçli, yumuşak ve minör karaktere sahip hüzünlü aralık.',
+    level: 1,
+  },
+  {
+    id: 'M3',
+    semitones: 4,
+    label: "Büyük 3'lü",
+    shortLabel: 'B3 (4 yt)',
+    characterTip: 'Parlak, açık ve majör akorun neşeli kalbini oluşturan aralık.',
+    level: 1,
+  },
+  // Level 2: Perfect & Wide Intervals
+  {
+    id: 'P4',
+    semitones: 5,
+    label: "Tam 4'lü",
+    shortLabel: 'T4 (5 yt)',
+    characterTip: 'Kararlı, dik ve marş açılışlarını andıran berrak tını.',
+    level: 2,
+  },
+  {
+    id: 'TT',
+    semitones: 6,
+    label: "Artık 4'lü (Triton)",
+    shortLabel: 'A4 / e5 (6 yt)',
+    characterTip: 'Oktavı tam ortadan bölen gizemli ve yüksek gerilimli aralık.',
+    level: 2,
+  },
+  {
+    id: 'P5',
+    semitones: 7,
+    label: "Tam 5'li",
+    shortLabel: 'T5 (7 yt)',
+    characterTip: 'Son derece dengeli, açık ve güçlü rezonanslı aralık.',
+    level: 2,
+  },
+  {
+    id: 'm6',
+    semitones: 8,
+    label: "Küçük 6'lı",
+    shortLabel: 'k6 (8 yt)',
+    characterTip: 'Romantik, hafif dramatik ve geniş bir minör yükseliş hissi.',
+    level: 2,
+  },
+  {
+    id: 'M6',
+    semitones: 9,
+    label: "Büyük 6'lı",
+    shortLabel: 'B6 (9 yt)',
+    characterTip: 'Sıcak, aydınlık ve şarkısal bir genişlik taşır.',
+    level: 2,
+  },
+  {
+    id: 'm7',
+    semitones: 10,
+    label: "Küçük 7'li",
+    shortLabel: 'k7 (10 yt)',
+    characterTip: 'Caz ve dominant tınısını anımsatan yumuşak çekimli geniş aralık.',
+    level: 2,
+  },
+  {
+    id: 'M7',
+    semitones: 11,
+    label: "Büyük 7'li",
+    shortLabel: 'B7 (11 yt)',
+    characterTip: 'Oktava yarım ses kala bekleyen parlak, kristal gerilim.',
+    level: 2,
+  },
+  {
+    id: 'P8',
+    semitones: 12,
+    label: "Oktav (8'li)",
+    shortLabel: 'T8 (12 yt)',
+    characterTip: 'Aynı notanın bir üst perdede kusursuz kaynaşması.',
+    level: 2,
+  },
+];
+
+export const CHORD_LIBRARY: ChordSpec[] = [
+  {
+    id: 'maj',
+    label: 'Majör',
+    shortLabel: 'Maj',
+    intervals: [0, 4, 7],
+    characterTip: 'Aydınlık, dengeli ve kararlı (Büyük 3’lü + Küçük 3’lü).',
+  },
+  {
+    id: 'min',
+    label: 'Minör',
+    shortLabel: 'Min',
+    intervals: [0, 3, 7],
+    characterTip: 'Duygusal, dingin ve derin (Küçük 3’lü + Büyük 3’lü).',
+  },
+  {
+    id: 'dim',
+    label: 'Eksik (Dim)',
+    shortLabel: 'Dim',
+    intervals: [0, 3, 6],
+    characterTip: 'Daralmış, gergin ve triton içeren dramatik yapı.',
+  },
+  {
+    id: 'aug',
+    label: 'Artık (Aug)',
+    shortLabel: 'Aug',
+    intervals: [0, 4, 8],
+    characterTip: 'Genişlemiş, simetrik ve rüyamsı/askıda kalan renk.',
+  },
+  {
+    id: 'maj7',
+    label: "Majör 7'li",
+    shortLabel: 'Maj7',
+    intervals: [0, 4, 7, 11],
+    characterTip: 'Sıcak, zarif ve nostaljik bir akşam tınısı.',
+  },
+  {
+    id: 'min7',
+    label: "Minör 7'li",
+    shortLabel: 'Min7',
+    intervals: [0, 3, 7, 10],
+    characterTip: 'Yumuşak, kadifemsi ve akıcı minör dörtlü ses.',
+  },
+  {
+    id: 'dom7',
+    label: "Dominant 7'li",
+    shortLabel: 'Dom7',
+    intervals: [0, 4, 7, 10],
+    characterTip: 'Majör üçlü ile küçük yedili arasındaki güçlü çözülme çekimi.',
+  },
+];
+
+export const CADENCE_LIBRARY: CadenceSpec[] = [
+  {
+    id: 'authentic',
+    label: 'Tam Kadans',
+    shortLabel: 'I – IV – V – I',
+    romanLabels: ['I', 'IV', 'V', 'I'],
+    steps: [
+      { degreeOffset: 0, quality: 'maj' },
+      { degreeOffset: 5, quality: 'maj' },
+      { degreeOffset: 7, quality: 'dom7' },
+      { degreeOffset: 0, quality: 'maj' },
+    ],
+    characterTip: 'Çeken (V) akorunun karar (I) akoruna kesin ve tatmin edici çözülümü.',
+  },
+  {
+    id: 'half',
+    label: 'Yarım Kadans',
+    shortLabel: 'I – IV – I – V',
+    romanLabels: ['I', 'IV', 'I', 'V'],
+    steps: [
+      { degreeOffset: 0, quality: 'maj' },
+      { degreeOffset: 5, quality: 'maj' },
+      { degreeOffset: 0, quality: 'maj' },
+      { degreeOffset: 7, quality: 'maj' },
+    ],
+    characterTip: 'Cümle çeken (V) akorunda durur; devamı gelecekmiş gibi askıda kalır.',
+  },
+  {
+    id: 'plagal',
+    label: 'Plagal Kadans',
+    shortLabel: 'I – V – IV – I',
+    romanLabels: ['I', 'V', 'IV', 'I'],
+    steps: [
+      { degreeOffset: 0, quality: 'maj' },
+      { degreeOffset: 7, quality: 'maj' },
+      { degreeOffset: 5, quality: 'maj' },
+      { degreeOffset: 0, quality: 'maj' },
+    ],
+    characterTip: 'Alt çeken (IV) akorundan karara (I) yumuşak ve dingin dönüş.',
+  },
+  {
+    id: 'deceptive',
+    label: 'Kırık Kadans',
+    shortLabel: 'I – IV – V – vi',
+    romanLabels: ['I', 'IV', 'V', 'vi'],
+    steps: [
+      { degreeOffset: 0, quality: 'maj' },
+      { degreeOffset: 5, quality: 'maj' },
+      { degreeOffset: 7, quality: 'dom7' },
+      { degreeOffset: 9, quality: 'min' },
+    ],
+    characterTip: 'Çeken (V) sonrası beklenen karar (I) yerine ilgili minöre (vi) sürpriz yöneliş.',
+  },
+];
+
+export const RHYTHM_LIBRARY: RhythmPatternData[] = [
+  {
+    id: 'r_basic_44',
+    name: 'Temel Dörtlük ve İkilik',
+    timeSignature: '4/4',
+    beatsPerMeasure: 4,
+    bpm: 84,
+    hitBeats: [0, 1, 2],
+    notationSymbols: ['♩', '♩', '𝅗𝅥'],
+    syllableGuide: 'Van – Van – Vaaan',
+    characterTip: 'İlk iki vuruş eşit dörtlük, üçüncü vuruş iki zaman süren uzun ikilik.',
+  },
+  {
+    id: 'r_izmir_24',
+    name: 'İzmir – Van Tartımı',
+    timeSignature: '2/4',
+    beatsPerMeasure: 2,
+    bpm: 80,
+    hitBeats: [0, 0.5, 1],
+    notationSymbols: ['♪', '♪', '♩'],
+    syllableGuide: 'İz-mir – Van',
+    characterTip: 'İlk vuruşta iki eşit sekizlik, ikinci vuruşta tek dörtlük.',
+  },
+  {
+    id: 'r_van_izmir_44',
+    name: 'Dörtlük ve Sekizlik Dengesi',
+    timeSignature: '4/4',
+    beatsPerMeasure: 4,
+    bpm: 84,
+    hitBeats: [0, 1, 1.5, 2, 3],
+    notationSymbols: ['♩', '♪', '♪', '♩', '♩'],
+    syllableGuide: 'Van – İz-mir – Van – Van',
+    characterTip: 'İkinci vuruş iki sekizliğe bölünür, diğer vuruşlar kararlı dörtlüktür.',
+  },
+  {
+    id: 'r_ankara_24',
+    name: 'Ankara Tartımı',
+    timeSignature: '2/4',
+    beatsPerMeasure: 2,
+    bpm: 76,
+    hitBeats: [0, 0.5, 0.75, 1],
+    notationSymbols: ['♪', '♬', '♩'],
+    syllableGuide: 'An – ka-ra – Van',
+    characterTip: 'İlk vuruşta bir sekizlik ve ardından hızlanan iki onaltılık (An-ka-ra).',
+  },
+  {
+    id: 'r_karaman_24',
+    name: 'Karaman Tartımı',
+    timeSignature: '2/4',
+    beatsPerMeasure: 2,
+    bpm: 76,
+    hitBeats: [0, 0.25, 0.5, 1],
+    notationSymbols: ['♬', '♪', '♩'],
+    syllableGuide: 'Ka-ra – man – Van',
+    characterTip: 'İki hızlı onaltılıkla başlar, yarım vuruşta sekizliğe oturur.',
+  },
+  {
+    id: 'r_gelibolu_44',
+    name: 'Gelibolu Tartımı',
+    timeSignature: '4/4',
+    beatsPerMeasure: 4,
+    bpm: 74,
+    hitBeats: [0, 1, 1.25, 1.5, 1.75, 2, 3],
+    notationSymbols: ['♩', '♬♬', '♩', '♩'],
+    syllableGuide: 'Van – Ge-li-bo-lu – Van – Van',
+    characterTip: 'İkinci vuruş dört eşit onaltılığa bölünerek akıcı bir koşu yaratır.',
+  },
+  {
+    id: 'r_dotted_44',
+    name: 'Noktalı Dörtlük Tartımı',
+    timeSignature: '4/4',
+    beatsPerMeasure: 4,
+    bpm: 82,
+    hitBeats: [0, 1.5, 2, 3],
+    notationSymbols: ['♩.', '♪', '♩', '♩'],
+    syllableGuide: 'Vaa-an – da – Van – Van',
+    characterTip: 'İlk ses 1.5 vuruş uzar, ikinci ses 2. vuruşun yarısında (1.5) gelir.',
+  },
+  {
+    id: 'r_syncopation_44',
+    name: 'Senkop (Terazili Tartım)',
+    timeSignature: '4/4',
+    beatsPerMeasure: 4,
+    bpm: 80,
+    hitBeats: [0, 0.5, 1.5, 2, 3],
+    notationSymbols: ['♪', '♩', '♪', '♩', '♩'],
+    syllableGuide: 'Te – raa – zi – Van – Van',
+    characterTip: 'İkinci ses zayıf yarımda başlayıp güçlü vuruşu aşarak senkop oluşturur.',
+  },
+  {
+    id: 'r_waltz_34',
+    name: '3/4 Vals Tartımı',
+    timeSignature: '3/4',
+    beatsPerMeasure: 3,
+    bpm: 86,
+    hitBeats: [0, 1, 2, 2.5],
+    notationSymbols: ['♩', '♩', '♪', '♪'],
+    syllableGuide: 'Bir – İki – Üç-ve',
+    characterTip: 'Üç zamanlı ölçüde son vuruş iki sekizlikle bir sonraki ölçüye bağlanır.',
+  },
+  {
+    id: 'r_rest_44',
+    name: 'Esli Tartım (2. Vuruşta Es)',
+    timeSignature: '4/4',
+    beatsPerMeasure: 4,
+    bpm: 82,
+    hitBeats: [0, 2, 2.5, 3],
+    notationSymbols: ['♩', '𝄽', '♪', '♪', '♩'],
+    syllableGuide: 'Van – (Es) – İz-mir – Van',
+    characterTip: 'İkinci vuruşta sessiz kal (dörtlük es), üçüncü vuruşta sekizliklerle gir.',
+  },
+];
+
+function randomInt(min: number, max: number): number {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+function pickRandom<T>(items: readonly T[]): T {
+  return items[Math.floor(Math.random() * items.length)];
+}
+
+/**
+ * Builds smooth 4-part voice-led chords for a cadence in any of the 12 chromatic keys.
+ */
+export function buildCadenceProgression(tonicMidi: number, spec: CadenceSpec): number[][] {
+  return spec.steps.map((step) => {
+    const bass = tonicMidi - 12 + step.degreeOffset;
+    const adjustedBass = bass < 45 ? bass + 12 : bass > 57 ? bass - 12 : bass;
+    const rootUpper = tonicMidi + step.degreeOffset;
+
+    const qualityIntervals =
+      step.quality === 'maj'
+        ? [0, 4, 7]
+        : step.quality === 'min'
+          ? [0, 3, 7]
+          : [0, 4, 7, 10];
+
+    // Keep upper voices compact around middle register (C4–G5 / MIDI 60–79)
+    const upperNotes = qualityIntervals.map((iv) => {
+      let n = rootUpper + iv;
+      while (n > 77) n -= 12;
+      while (n < 60) n += 12;
+      return n;
+    });
+
+    // Deduplicate and sort ascending with bass underneath
+    const uniqueUpper = Array.from(new Set(upperNotes)).sort((a, b) => a - b);
+    return [adjustedBass, ...uniqueUpper];
+  });
+}
+
+/**
+ * CurriculumRepository
+ * Generates conservatory-calibrated ear training questions across all 5 levels
+ * covering all 12 chromatic pitch classes.
+ */
+export class CurriculumRepository {
+  public getLevels(): LevelDefinition[] {
+    return LEVEL_DEFINITIONS;
+  }
+
+  public getLevel(levelId: LevelId): LevelDefinition {
+    return LEVEL_DEFINITIONS.find((l) => l.id === levelId) ?? LEVEL_DEFINITIONS[0];
+  }
+
+  public generateQuestion(levelId: LevelId, questionIndex = 0, previousAnswerId?: string): EarQuestion {
+    switch (levelId) {
+      case 1:
+        return this.generateIntervalQuestion(1, previousAnswerId);
+      case 2:
+        return this.generateIntervalQuestion(2, previousAnswerId);
+      case 3:
+        return this.generateMultiNoteQuestion(questionIndex);
+      case 4:
+        return this.generateChordQuestion(previousAnswerId);
+      case 5:
+        return this.generateCadenceQuestion(previousAnswerId);
+      case 6:
+        return this.generateDictationQuestion(questionIndex);
+      case 7:
+        return this.generateRhythmQuestion(previousAnswerId);
+    }
+  }
+
+  private generateIntervalQuestion(levelId: 1 | 2, previousAnswerId?: string): EarQuestion {
+    const pool = INTERVAL_LIBRARY.filter((i) => i.level === levelId);
+    const filtered = previousAnswerId ? pool.filter((i) => i.id !== previousAnswerId) : pool;
+    const spec = pickRandom(filtered.length > 0 ? filtered : pool);
+
+    // Cover all 12 chromatic root pitch classes (C4=60 through B4=71)
+    const rootMidi = randomInt(60, 71);
+    const upperMidi = rootMidi + spec.semitones;
+
+    // Mix melodic ascending, melodic descending, and harmonic playback
+    const modeRoll = Math.random();
+    let defaultPlayback: PlaybackStyle = 'melodic';
+    let notes = [rootMidi, upperMidi];
+    let presentationBadge = 'Melodik Çıkıcı';
+
+    if (modeRoll < 0.42) {
+      defaultPlayback = 'melodic';
+      notes = [rootMidi, upperMidi];
+      presentationBadge = 'Melodik Çıkıcı';
+    } else if (modeRoll < 0.65) {
+      defaultPlayback = 'melodic';
+      notes = [upperMidi, rootMidi];
+      presentationBadge = 'Melodik İnici';
+    } else {
+      defaultPlayback = 'harmonic';
+      notes = [rootMidi, upperMidi];
+      presentationBadge = 'Armonik (Aynı Anda)';
+    }
+
+    const options: AnswerOption[] = pool.map((item) => ({
+      id: item.id,
+      label: item.label,
+      sublabel: item.shortLabel,
+    }));
+
+    const noteNames = `${midiToSolfege(notes[0])} – ${midiToSolfege(notes[1])}`;
+
+    return {
+      id: `q-l${levelId}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      levelId,
+      kind: 'interval',
+      category: levelId === 1 ? 'basic_intervals' : 'wide_intervals',
+      prompt: 'Duyduğun aralığı seç',
+      notes,
+      defaultPlayback,
+      options,
+      correctOptionId: spec.id,
+      answerTitle: spec.label,
+      theoryDetail: `${noteNames} · ${spec.semitones} yarım ton · ${presentationBadge}`,
+      miyoHintText: `Bu aralık ${spec.label} idi (${noteNames}). ${spec.characterTip}`,
+      rootLabel: midiToSolfege(rootMidi),
+      presentationBadge,
+    };
+  }
+
+  private generateMultiNoteQuestion(questionIndex: number): EarQuestion {
+    // Progressive 2-note dyads first, then 3-note structures (Konservatuvar Hazırlık)
+    // In exams: Q1-Q5 are 2-note, Q6-Q10 are 3-note. In practice: alternating progressively.
+    const isThreeNote = questionIndex >= 5 || (questionIndex >= 2 && questionIndex % 2 === 1);
+    const targetNoteCount = isThreeNote ? 3 : 2;
+
+    // Keep all notes cleanly inside treble staff & 2-octave playable piano (C4=60 to A5=81)
+    let notes: number[] = [];
+
+    if (targetNoteCount === 2) {
+      const rootMidi = randomInt(60, 71); // All 12 chromatic roots
+      const allowedSpans = [2, 3, 4, 5, 6, 7, 8, 9, 10, 12];
+      const span = pickRandom(allowedSpans);
+      notes = [rootMidi, rootMidi + span];
+    } else {
+      // Conservatory 3-note structures: major, minor, diminished, augmented, sus4, quartal
+      const rootMidi = randomInt(60, 71);
+      const shapes = [
+        [0, 4, 7],
+        [0, 3, 7],
+        [0, 3, 6],
+        [0, 4, 8],
+        [0, 5, 7],
+        [0, 3, 8],
+        [0, 4, 9],
+        [0, 5, 9],
+      ];
+      const shape = pickRandom(shapes);
+      notes = shape.map((s) => rootMidi + s);
+      // Keep highest note <= C6 (84)
+      if (notes[notes.length - 1] > 84) {
+        notes = notes.map((n) => n - 12);
+      }
+    }
+
+    notes.sort((a, b) => a - b);
+    const solfegeList = notes.map((n) => midiToSolfege(n)).join(' – ');
+
+    return {
+      id: `q-l3-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      levelId: 3,
+      kind: 'multi_note',
+      category: 'multi_note',
+      prompt: `Aynı anda basılan ${targetNoteCount} sesi piyano tuşlarından bul`,
+      notes,
+      defaultPlayback: 'harmonic',
+      targetNoteCount,
+      referenceMidi: 60, // Do4 reference pitch
+      answerTitle: solfegeList,
+      theoryDetail: `${targetNoteCount} sesli yapı · Bas: ${midiToSolfege(notes[0])} · Tiz: ${midiToSolfege(notes[notes.length - 1])}`,
+      miyoHintText: `Doğru sesler ${solfegeList}. Önce en pes ses ${midiToSolfege(notes[0])}'i, sonra üst sesleri tek tek dinle.`,
+      rootLabel: midiToSolfege(notes[0]),
+      presentationBadge: targetNoteCount === 2 ? 'İki Ses (Çift Ses)' : 'Üç Ses (Konservatuvar)',
+    };
+  }
+
+  private generateChordQuestion(previousAnswerId?: string): EarQuestion {
+    const filtered = previousAnswerId
+      ? CHORD_LIBRARY.filter((c) => c.id !== previousAnswerId)
+      : CHORD_LIBRARY;
+    const spec = pickRandom(filtered.length > 0 ? filtered : CHORD_LIBRARY);
+
+    // All 12 chromatic roots centered comfortably (F3=53 to E4=64)
+    const rootMidi = randomInt(56, 67);
+    const inversionIndex = pickRandom([0, 0, 1, 2]); // Root position + 1st & 2nd inversions
+    const inversionLabels = ['Kök Durum', '1. Çevrim', '2. Çevrim'];
+
+    const notes = spec.intervals.map((iv) => rootMidi + iv);
+    for (let i = 0; i < inversionIndex; i++) {
+      const lowest = notes.shift();
+      if (lowest !== undefined) {
+        notes.push(lowest + 12);
+      }
+    }
+    notes.sort((a, b) => a - b);
+
+    // Keep chord inside pleasant piano & treble clef register (C4=60..C6=84 or G3=55..G5=79)
+    while (notes[notes.length - 1] > 81) {
+      for (let i = 0; i < notes.length; i++) notes[i] -= 12;
+    }
+    while (notes[0] < 57) {
+      for (let i = 0; i < notes.length; i++) notes[i] += 12;
+    }
+
+    const options: AnswerOption[] = CHORD_LIBRARY.map((c) => ({
+      id: c.id,
+      label: c.label,
+      sublabel: c.shortLabel,
+    }));
+
+    const solfegeNotes = notes.map((n) => midiToSolfege(n, false)).join(' – ');
+    const invLabel = inversionLabels[inversionIndex];
+
+    return {
+      id: `q-l4-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      levelId: 4,
+      kind: 'chord',
+      category: 'chords',
+      prompt: 'Duyduğun akorun türünü seç',
+      notes,
+      defaultPlayback: 'harmonic',
+      options,
+      correctOptionId: spec.id,
+      answerTitle: `${midiToSolfege(rootMidi, false)} ${spec.label}`,
+      theoryDetail: `${invLabel} · Sesler: ${solfegeNotes}`,
+      miyoHintText: `Bu akor ${midiToSolfege(rootMidi, false)} ${spec.label} (${invLabel}) idi. ${spec.characterTip}`,
+      rootLabel: midiToSolfege(rootMidi, false),
+      presentationBadge: invLabel,
+    };
+  }
+
+  private generateCadenceQuestion(previousAnswerId?: string): EarQuestion {
+    const filtered = previousAnswerId
+      ? CADENCE_LIBRARY.filter((c) => c.id !== previousAnswerId)
+      : CADENCE_LIBRARY;
+    const spec = pickRandom(filtered.length > 0 ? filtered : CADENCE_LIBRARY);
+
+    // All 12 chromatic major tonalities (C4=60 to B4=71)
+    const tonicMidi = randomInt(60, 71);
+    const progression = buildCadenceProgression(tonicMidi, spec);
+    const finalChord = progression[progression.length - 1];
+
+    const options: AnswerOption[] = CADENCE_LIBRARY.map((c) => ({
+      id: c.id,
+      label: c.label,
+      sublabel: c.shortLabel,
+    }));
+
+    const tonalityName = `${midiToSolfege(tonicMidi, false)} Majör`;
+
+    return {
+      id: `q-l5-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      levelId: 5,
+      kind: 'cadence',
+      category: 'cadences',
+      prompt: 'Akor yürüyüşünün sonundaki kadans türünü belirle',
+      notes: finalChord,
+      progression,
+      progressionLabels: spec.romanLabels,
+      defaultPlayback: 'progression',
+      options,
+      correctOptionId: spec.id,
+      answerTitle: spec.label,
+      theoryDetail: `${tonalityName} · Yürüyüş: ${spec.shortLabel}`,
+      miyoHintText: `Bu yürüyüş ${spec.label} (${spec.shortLabel}) ile bitti. ${spec.characterTip}`,
+      rootLabel: tonalityName,
+      presentationBadge: tonalityName,
+    };
+  }
+
+  private generateDictationQuestion(questionIndex: number): EarQuestion {
+    // Musical conservatory dictation scales within treble staff sweet spot (C4=60 to G5=79)
+    const tonalities: Array<{ name: string; tonic: number; scale: number[] }> = [
+      { name: 'Do Majör', tonic: 60, scale: [60, 62, 64, 65, 67, 69, 71, 72] },
+      { name: 'Sol Majör', tonic: 67, scale: [64, 66, 67, 69, 71, 72, 74, 76] },
+      { name: 'Fa Majör', tonic: 65, scale: [60, 62, 64, 65, 67, 69, 70, 72, 74] },
+      { name: 'La Minör', tonic: 69, scale: [64, 65, 67, 69, 71, 72, 74, 76] },
+      { name: 'Re Minör', tonic: 62, scale: [62, 64, 65, 67, 69, 70, 72, 74] },
+    ];
+
+    const key = pickRandom(tonalities);
+    // Start with 3 notes for early questions, expand to 4 notes progressively
+    const noteCount = questionIndex >= 4 || questionIndex % 2 === 1 ? 4 : 3;
+
+    // Build a singable melodic contour starting on tonic or dominant, avoiding awkward leaps
+    const startCandidates = key.scale.filter((m) => m === key.tonic || m === key.tonic + 7);
+    const firstNote = pickRandom(startCandidates.length > 0 ? startCandidates : [key.tonic]);
+    const notes: number[] = [firstNote];
+
+    for (let i = 1; i < noteCount; i++) {
+      const prev = notes[i - 1];
+      const prevIdx = key.scale.indexOf(prev);
+      const validNext = key.scale.filter((candidate, idx) => {
+        if (candidate === prev) return false;
+        const stepDist = Math.abs(idx - prevIdx);
+        return stepDist >= 1 && stepDist <= 3; // stepwise or musical 3rd/4th leap
+      });
+      notes.push(pickRandom(validNext.length > 0 ? validNext : key.scale));
+    }
+
+    const solfegeSeq = notes.map((m) => midiToSolfege(m)).join(' – ');
+
+    return {
+      id: `q-l6-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      levelId: 6,
+      kind: 'dictation',
+      category: 'dictation',
+      prompt: `Duyduğun ${noteCount} notalık ezgiyi dizek üzerine sırayla işaretle`,
+      notes,
+      defaultPlayback: 'melodic',
+      targetNoteCount: noteCount,
+      referenceMidi: notes[0],
+      answerTitle: solfegeSeq,
+      theoryDetail: `${key.name} · İlk ses: ${midiToSolfege(notes[0])} · ${noteCount} nota`,
+      miyoHintText: `Doğru ezgi ${solfegeSeq} idi. İlk ses ${midiToSolfege(notes[0])}’dan başlayarak adım adım tekrar dinleyelim.`,
+      rootLabel: key.name,
+      presentationBadge: `${key.name} · ${noteCount} Nota`,
+    };
+  }
+
+  private generateRhythmQuestion(previousAnswerId?: string): EarQuestion {
+    const filtered = previousAnswerId
+      ? RHYTHM_LIBRARY.filter((r) => r.id !== previousAnswerId)
+      : RHYTHM_LIBRARY;
+    const spec = pickRandom(filtered.length > 0 ? filtered : RHYTHM_LIBRARY);
+
+    return {
+      id: `q-l7-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      levelId: 7,
+      kind: 'rhythm',
+      category: 'rhythm',
+      prompt: `${spec.timeSignature} ölçüsündeki tartımı dinle ve vuruş pediyle tekrarla`,
+      notes: [],
+      rhythm: spec,
+      defaultPlayback: 'rhythm',
+      correctOptionId: spec.id,
+      answerTitle: `${spec.name} (${spec.timeSignature})`,
+      theoryDetail: `${spec.notationSymbols.join('  ')} · Tartım: ${spec.syllableGuide}`,
+      miyoHintText: `Bu kalıp ${spec.name} idi (${spec.syllableGuide}). ${spec.characterTip}`,
+      rootLabel: spec.timeSignature,
+      presentationBadge: `${spec.timeSignature} · ${spec.bpm} BPM`,
+    };
+  }
+}
+
+export const curriculumRepository = new CurriculumRepository();

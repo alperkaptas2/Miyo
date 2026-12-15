@@ -1,0 +1,563 @@
+import { midiToFrequency } from '../types/music';
+
+interface ActiveVoice {
+  stop: (fadeTime?: number) => void;
+}
+
+/**
+ * PianoSynthEngine
+ * Real-time 12-TET (A4 = 440 Hz) acoustic piano synthesizer powered purely by Web Audio API.
+ * Produces a warm, conservatory-grade piano timbre with multi-harmonic additive synthesis,
+ * subtle felt hammer transient, dynamic low-pass filtering, ADSR envelope, and gentle room tail.
+ */
+export class PianoSynthEngine {
+  private ctx: AudioContext | null = null;
+  private masterGain: GainNode | null = null;
+  private compressor: DynamicsCompressorNode | null = null;
+  private roomDelay: DelayNode | null = null;
+  private roomFeedback: GainNode | null = null;
+  private activeVoices: Set<ActiveVoice> = new Set();
+  private scheduledTimers: Set<number> = new Set();
+  private masterVolume = 0.78;
+  private muted = false;
+
+  private ensureContext(): AudioContext {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      this.ctx = new AudioCtx();
+
+      this.compressor = this.ctx.createDynamicsCompressor();
+      this.compressor.threshold.setValueAtTime(-14, this.ctx.currentTime);
+      this.compressor.knee.setValueAtTime(18, this.ctx.currentTime);
+      this.compressor.ratio.setValueAtTime(3.5, this.ctx.currentTime);
+      this.compressor.attack.setValueAtTime(0.004, this.ctx.currentTime);
+      this.compressor.release.setValueAtTime(0.18, this.ctx.currentTime);
+
+      this.masterGain = this.ctx.createGain();
+      this.masterGain.gain.setValueAtTime(this.muted ? 0 : this.masterVolume, this.ctx.currentTime);
+
+      // Subtle conservatory room ambiance via damped stereo-like feedback delay
+      this.roomDelay = this.ctx.createDelay(0.5);
+      this.roomDelay.delayTime.setValueAtTime(0.085, this.ctx.currentTime);
+
+      const roomFilter = this.ctx.createBiquadFilter();
+      roomFilter.type = 'lowpass';
+      roomFilter.frequency.setValueAtTime(1650, this.ctx.currentTime);
+
+      this.roomFeedback = this.ctx.createGain();
+      this.roomFeedback.gain.setValueAtTime(0.22, this.ctx.currentTime);
+
+      const roomWet = this.ctx.createGain();
+      roomWet.gain.setValueAtTime(0.14, this.ctx.currentTime);
+
+      this.compressor.connect(this.masterGain);
+      this.compressor.connect(this.roomDelay);
+      this.roomDelay.connect(roomFilter);
+      roomFilter.connect(this.roomFeedback);
+      this.roomFeedback.connect(this.roomDelay);
+      roomFilter.connect(roomWet);
+      roomWet.connect(this.masterGain);
+
+      this.masterGain.connect(this.ctx.destination);
+    }
+
+    if (this.ctx.state === 'suspended') {
+      void this.ctx.resume();
+    }
+
+    return this.ctx;
+  }
+
+  public setMuted(isMuted: boolean): void {
+    this.muted = isMuted;
+    if (this.masterGain && this.ctx) {
+      this.masterGain.gain.setTargetAtTime(
+        this.muted ? 0 : this.masterVolume,
+        this.ctx.currentTime,
+        0.02
+      );
+    }
+  }
+
+  public isMuted(): boolean {
+    return this.muted;
+  }
+
+  public setVolume(value: number): void {
+    this.masterVolume = Math.max(0, Math.min(1, value));
+    if (this.masterGain && this.ctx && !this.muted) {
+      this.masterGain.gain.setTargetAtTime(this.masterVolume, this.ctx.currentTime, 0.02);
+    }
+  }
+
+  /**
+   * Stops all pending scheduled sequences and softly damps active voices.
+   */
+  public stopAll(): void {
+    this.scheduledTimers.forEach((id) => window.clearTimeout(id));
+    this.scheduledTimers.clear();
+    this.activeVoices.forEach((voice) => voice.stop(0.06));
+    this.activeVoices.clear();
+  }
+
+  /**
+   * Synthesizes a single acoustic piano note in 12-TET (A4 = 440 Hz).
+   */
+  public playNote(
+    midi: number,
+    durationSec = 1.35,
+    startOffsetSec = 0,
+    velocity = 0.72
+  ): void {
+    const ctx = this.ensureContext();
+    if (!this.compressor) return;
+
+    const now = ctx.currentTime + Math.max(0, startOffsetSec);
+    const freq = midiToFrequency(midi);
+
+    // Pitch-dependent brightness and decay scaling (bass sustains longer, treble decays crisper)
+    const pitchNorm = Math.max(0, Math.min(1, (midi - 36) / 60));
+    const adjustedDuration = durationSec * (1.25 - pitchNorm * 0.42);
+    const attack = 0.008;
+    const decay = Math.min(0.45, adjustedDuration * 0.45);
+    const sustainLevel = Math.max(0.16, 0.32 - pitchNorm * 0.12);
+    const release = 0.42;
+    const endTime = now + adjustedDuration + release;
+
+    // Note master ADSR envelope
+    const noteGain = ctx.createGain();
+    noteGain.gain.setValueAtTime(0.0001, now);
+    noteGain.gain.linearRampToValueAtTime(velocity * 0.48, now + attack);
+    noteGain.gain.exponentialRampToValueAtTime(
+      Math.max(0.001, velocity * 0.48 * sustainLevel),
+      now + attack + decay
+    );
+    noteGain.gain.exponentialRampToValueAtTime(
+      Math.max(0.0008, velocity * 0.12 * sustainLevel),
+      now + adjustedDuration
+    );
+    noteGain.gain.exponentialRampToValueAtTime(0.0001, endTime);
+
+    // Warm piano string low-pass filter that gently closes as the note decays
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    const brightCutoff = Math.min(6200, Math.max(1500, freq * (5.8 - pitchNorm * 2.4)));
+    const warmCutoff = Math.min(2400, Math.max(680, freq * 2.1));
+    filter.frequency.setValueAtTime(brightCutoff, now);
+    filter.frequency.exponentialRampToValueAtTime(warmCutoff, now + Math.min(0.85, adjustedDuration));
+    filter.Q.setValueAtTime(0.65, now);
+
+    filter.connect(noteGain);
+    noteGain.connect(this.compressor);
+
+    const oscNodes: OscillatorNode[] = [];
+
+    // Multi-harmonic acoustic piano partials (slight realistic stretch detuning)
+    const partials: Array<{ ratio: number; type: OscillatorType; gain: number; detune: number }> = [
+      { ratio: 1, type: 'triangle', gain: 0.62, detune: 0 },
+      { ratio: 1, type: 'sine', gain: 0.34, detune: 1.2 }, // soft unison warmth
+      { ratio: 2, type: 'sine', gain: 0.24 * (1 - pitchNorm * 0.35), detune: 0.8 },
+      { ratio: 3, type: 'sine', gain: 0.11 * (1 - pitchNorm * 0.45), detune: 1.8 },
+      { ratio: 4, type: 'sine', gain: 0.05 * (1 - pitchNorm * 0.55), detune: 2.5 },
+    ];
+
+    partials.forEach((p) => {
+      if (freq * p.ratio > 11000) return;
+      const osc = ctx.createOscillator();
+      const partialGain = ctx.createGain();
+      osc.type = p.type;
+      osc.frequency.setValueAtTime(freq * p.ratio, now);
+      osc.detune.setValueAtTime(p.detune, now);
+      partialGain.gain.setValueAtTime(p.gain, now);
+      osc.connect(partialGain);
+      partialGain.connect(filter);
+      osc.start(now);
+      osc.stop(endTime + 0.04);
+      oscNodes.push(osc);
+    });
+
+    // Subtle felt hammer transient for crisp tactile attack
+    const hammerOsc = ctx.createOscillator();
+    const hammerGain = ctx.createGain();
+    hammerOsc.type = 'triangle';
+    hammerOsc.frequency.setValueAtTime(Math.min(3400, freq * 3.5), now);
+    hammerGain.gain.setValueAtTime(0.0001, now);
+    hammerGain.gain.linearRampToValueAtTime(velocity * 0.075, now + 0.003);
+    hammerGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.032);
+    hammerOsc.connect(hammerGain);
+    hammerGain.connect(filter);
+    hammerOsc.start(now);
+    hammerOsc.stop(now + 0.04);
+    oscNodes.push(hammerOsc);
+
+    let stopped = false;
+    const voice: ActiveVoice = {
+      stop: (fadeTime = 0.05) => {
+        if (stopped || !this.ctx) return;
+        stopped = true;
+        const t = this.ctx.currentTime;
+        try {
+          noteGain.gain.cancelScheduledValues(t);
+          noteGain.gain.setValueAtTime(Math.max(0.0001, noteGain.gain.value), t);
+          noteGain.gain.exponentialRampToValueAtTime(0.0001, t + fadeTime);
+          oscNodes.forEach((o) => {
+            try {
+              o.stop(t + fadeTime + 0.02);
+            } catch {
+              // Oscillator already stopped
+            }
+          });
+        } catch {
+          // Ignore teardown race
+        }
+        this.activeVoices.delete(voice);
+      },
+    };
+
+    this.activeVoices.add(voice);
+
+    const cleanupMs = Math.ceil((startOffsetSec + adjustedDuration + release + 0.1) * 1000);
+    const cleanupTimer = window.setTimeout(() => {
+      this.activeVoices.delete(voice);
+      this.scheduledTimers.delete(cleanupTimer);
+    }, cleanupMs);
+    this.scheduledTimers.add(cleanupTimer);
+  }
+
+  /**
+   * Plays a sequence of MIDI notes melodically (sequentially).
+   */
+  public playMelodic(
+    notes: number[],
+    options?: {
+      stepSec?: number;
+      noteDurationSec?: number;
+      velocity?: number;
+      onHighlight?: (activeMidis: number[]) => void;
+    }
+  ): number {
+    this.stopAll();
+    const stepSec = options?.stepSec ?? 0.52;
+    const noteDurationSec = options?.noteDurationSec ?? 1.15;
+    const velocity = options?.velocity ?? 0.74;
+
+    notes.forEach((midi, idx) => {
+      const delaySec = idx * stepSec;
+      this.playNote(midi, noteDurationSec, delaySec, velocity);
+
+      if (options?.onHighlight) {
+        const timer = window.setTimeout(() => {
+          options.onHighlight?.([midi]);
+          this.scheduledTimers.delete(timer);
+        }, Math.round(delaySec * 1000));
+        this.scheduledTimers.add(timer);
+      }
+    });
+
+    const totalMs = Math.round(((notes.length - 1) * stepSec + noteDurationSec) * 1000);
+    if (options?.onHighlight) {
+      const clearTimer = window.setTimeout(() => {
+        options.onHighlight?.([]);
+        this.scheduledTimers.delete(clearTimer);
+      }, totalMs);
+      this.scheduledTimers.add(clearTimer);
+    }
+
+    return totalMs;
+  }
+
+  /**
+   * Plays MIDI notes simultaneously (harmonic interval, dyad, or chord).
+   */
+  public playHarmonic(
+    notes: number[],
+    options?: {
+      durationSec?: number;
+      velocity?: number;
+      onHighlight?: (activeMidis: number[]) => void;
+    }
+  ): number {
+    this.stopAll();
+    const durationSec = options?.durationSec ?? 1.85;
+    const baseVelocity = options?.velocity ?? 0.68;
+    // Scale velocity gently so 3-4 note chords remain balanced and warm
+    const perNoteVel = baseVelocity * (notes.length > 2 ? 0.78 : 0.9);
+
+    notes.forEach((midi, idx) => {
+      // Micro 8ms human roll makes piano chords feel natural rather than harsh
+      this.playNote(midi, durationSec, idx * 0.008, perNoteVel);
+    });
+
+    if (options?.onHighlight) {
+      options.onHighlight(notes);
+      const clearTimer = window.setTimeout(() => {
+        options.onHighlight?.([]);
+        this.scheduledTimers.delete(clearTimer);
+      }, Math.round(durationSec * 1000));
+      this.scheduledTimers.add(clearTimer);
+    }
+
+    return Math.round(durationSec * 1000);
+  }
+
+  /**
+   * Plays a multi-chord cadence progression (e.g., I - IV - V - I).
+   */
+  public playProgression(
+    chords: number[][],
+    options?: {
+      chordStepSec?: number;
+      slowMelodic?: boolean;
+      onChordHighlight?: (activeMidis: number[], chordIndex: number) => void;
+    }
+  ): number {
+    this.stopAll();
+    const slowMelodic = options?.slowMelodic ?? false;
+    const chordStepSec = options?.chordStepSec ?? (slowMelodic ? 1.35 : 0.96);
+    const chordDurationSec = chordStepSec * 0.96;
+
+    chords.forEach((chord, chordIdx) => {
+      const chordStart = chordIdx * chordStepSec;
+      const isLast = chordIdx === chords.length - 1;
+      const dur = isLast ? chordDurationSec * 1.55 : chordDurationSec;
+      const vel = 0.56;
+
+      chord.forEach((midi, noteIdx) => {
+        const arpeggioOffset = slowMelodic ? noteIdx * 0.14 : noteIdx * 0.012;
+        this.playNote(midi, dur, chordStart + arpeggioOffset, vel);
+      });
+
+      if (options?.onChordHighlight) {
+        const timer = window.setTimeout(() => {
+          options.onChordHighlight?.(chord, chordIdx);
+          this.scheduledTimers.delete(timer);
+        }, Math.round(chordStart * 1000));
+        this.scheduledTimers.add(timer);
+      }
+    });
+
+    const totalMs = Math.round(((chords.length - 1) * chordStepSec + chordDurationSec * 1.6) * 1000);
+    if (options?.onChordHighlight) {
+      const clearTimer = window.setTimeout(() => {
+        options.onChordHighlight?.([], -1);
+        this.scheduledTimers.delete(clearTimer);
+      }, totalMs);
+      this.scheduledTimers.add(clearTimer);
+    }
+
+    return totalMs;
+  }
+
+  /**
+   * Plays a crisp conservatory metronome tick (accented on downbeat).
+   */
+  public playMetronomeClick(accent = false, startOffsetSec = 0): void {
+    const ctx = this.ensureContext();
+    if (!this.compressor || this.muted) return;
+
+    const now = ctx.currentTime + Math.max(0, startOffsetSec);
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const filter = ctx.createBiquadFilter();
+
+    osc.type = 'triangle';
+    const baseFreq = accent ? 1480 : 980;
+    osc.frequency.setValueAtTime(baseFreq, now);
+    osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.55, now + 0.035);
+
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(baseFreq, now);
+    filter.Q.setValueAtTime(2.2, now);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(accent ? 0.36 : 0.22, now + 0.002);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.compressor);
+
+    osc.start(now);
+    osc.stop(now + 0.055);
+  }
+
+  /**
+   * Plays a warm, resonant conservatory woodblock / clave strike for rhythm exercises.
+   */
+  public playRhythmTap(accent = false, startOffsetSec = 0): void {
+    const ctx = this.ensureContext();
+    if (!this.compressor || this.muted) return;
+
+    const now = ctx.currentTime + Math.max(0, startOffsetSec);
+
+    // Primary wooden resonance body
+    const bodyOsc = ctx.createOscillator();
+    const bodyGain = ctx.createGain();
+    const bodyFilter = ctx.createBiquadFilter();
+
+    const f0 = accent ? 760 : 620;
+    bodyOsc.type = 'sine';
+    bodyOsc.frequency.setValueAtTime(f0 * 1.12, now);
+    bodyOsc.frequency.exponentialRampToValueAtTime(f0, now + 0.018);
+
+    bodyFilter.type = 'bandpass';
+    bodyFilter.frequency.setValueAtTime(f0 * 1.2, now);
+    bodyFilter.Q.setValueAtTime(3.2, now);
+
+    bodyGain.gain.setValueAtTime(0.0001, now);
+    bodyGain.gain.linearRampToValueAtTime(accent ? 0.58 : 0.48, now + 0.003);
+    bodyGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+
+    bodyOsc.connect(bodyFilter);
+    bodyFilter.connect(bodyGain);
+    bodyGain.connect(this.compressor);
+
+    // Crisp woody overtone attack click
+    const clickOsc = ctx.createOscillator();
+    const clickGain = ctx.createGain();
+    clickOsc.type = 'triangle';
+    clickOsc.frequency.setValueAtTime(f0 * 2.45, now);
+    clickGain.gain.setValueAtTime(0.0001, now);
+    clickGain.gain.linearRampToValueAtTime(0.2, now + 0.002);
+    clickGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.025);
+    clickOsc.connect(clickGain);
+    clickGain.connect(this.compressor);
+
+    bodyOsc.start(now);
+    clickOsc.start(now);
+    bodyOsc.stop(now + 0.13);
+    clickOsc.stop(now + 0.035);
+  }
+
+  /**
+   * Plays a full rhythmic pattern with a 1-measure metronome count-in and live visual callbacks.
+   */
+  public playRhythmPattern(
+    beatsPerMeasure: number,
+    hitBeats: number[],
+    bpm: number,
+    options?: {
+      withCountIn?: boolean;
+      onCountInBeat?: (beatIndex: number) => void;
+      onPatternBeat?: (beatPos: number) => void;
+      onPatternHit?: (hitIndex: number) => void;
+    }
+  ): number {
+    this.stopAll();
+    const beatSec = 60 / bpm;
+    const withCountIn = options?.withCountIn ?? true;
+    const countInBeats = withCountIn ? beatsPerMeasure : 0;
+
+    // 1. Schedule count-in metronome clicks
+    for (let b = 0; b < countInBeats; b++) {
+      const offset = b * beatSec;
+      this.playMetronomeClick(b === 0, offset);
+      if (options?.onCountInBeat) {
+        const timer = window.setTimeout(() => {
+          options.onCountInBeat?.(b);
+          this.scheduledTimers.delete(timer);
+        }, Math.round(offset * 1000));
+        this.scheduledTimers.add(timer);
+      }
+    }
+
+    const patternStartSec = countInBeats * beatSec;
+
+    // 2. Schedule subtle background pulse beats during pattern playback
+    for (let b = 0; b < beatsPerMeasure; b++) {
+      const offset = patternStartSec + b * beatSec;
+      this.playMetronomeClick(b === 0, offset);
+      if (options?.onPatternBeat) {
+        const timer = window.setTimeout(() => {
+          options.onPatternBeat?.(b);
+          this.scheduledTimers.delete(timer);
+        }, Math.round(offset * 1000));
+        this.scheduledTimers.add(timer);
+      }
+    }
+
+    // 3. Schedule crisp woodblock rhythm strikes
+    hitBeats.forEach((beatPos, idx) => {
+      const offset = patternStartSec + beatPos * beatSec;
+      const isDownbeat = Math.abs(beatPos - Math.round(beatPos)) < 0.01 && Math.round(beatPos) === 0;
+      this.playRhythmTap(isDownbeat, offset);
+      if (options?.onPatternHit) {
+        const timer = window.setTimeout(() => {
+          options.onPatternHit?.(idx);
+          this.scheduledTimers.delete(timer);
+        }, Math.round(offset * 1000));
+        this.scheduledTimers.add(timer);
+      }
+    });
+
+    const totalMs = Math.round((patternStartSec + beatsPerMeasure * beatSec + 0.15) * 1000);
+    const clearTimer = window.setTimeout(() => {
+      options?.onCountInBeat?.(-1);
+      options?.onPatternBeat?.(-1);
+      options?.onPatternHit?.(-1);
+      this.scheduledTimers.delete(clearTimer);
+    }, totalMs);
+    this.scheduledTimers.add(clearTimer);
+
+    return totalMs;
+  }
+
+  /**
+   * Gentle synthesized purr + warm golden chime when Miyo celebrates a correct answer.
+   */
+  public playMiyoPurrChime(): void {
+    const ctx = this.ensureContext();
+    if (!this.compressor || this.muted) return;
+
+    const now = ctx.currentTime;
+
+    // Soft rhythmic purr vibration (~26 Hz AM modulation on warm low tone)
+    const purrCarrier = ctx.createOscillator();
+    const purrLfo = ctx.createOscillator();
+    const purrLfoGain = ctx.createGain();
+    const purrGain = ctx.createGain();
+    const purrFilter = ctx.createBiquadFilter();
+
+    purrCarrier.type = 'triangle';
+    purrCarrier.frequency.setValueAtTime(118, now);
+    purrLfo.type = 'sine';
+    purrLfo.frequency.setValueAtTime(24, now);
+    purrLfoGain.gain.setValueAtTime(0.035, now);
+
+    purrFilter.type = 'lowpass';
+    purrFilter.frequency.setValueAtTime(240, now);
+
+    purrGain.gain.setValueAtTime(0.0001, now);
+    purrGain.gain.linearRampToValueAtTime(0.055, now + 0.09);
+    purrGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
+
+    purrLfo.connect(purrLfoGain);
+    purrLfoGain.connect(purrGain.gain);
+    purrCarrier.connect(purrFilter);
+    purrFilter.connect(purrGain);
+    purrGain.connect(this.compressor);
+
+    purrCarrier.start(now);
+    purrLfo.start(now);
+    purrCarrier.stop(now + 0.58);
+    purrLfo.stop(now + 0.58);
+
+    // Delicate golden bell triad sparkle (C6 - E6 - G6 soft)
+    [84, 88, 91].forEach((midi, i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      const t = now + i * 0.065;
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(midiToFrequency(midi), t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.055, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.36);
+      osc.connect(g);
+      g.connect(this.compressor!);
+      osc.start(t);
+      osc.stop(t + 0.38);
+    });
+  }
+}
+
+export const pianoSynth = new PianoSynthEngine();

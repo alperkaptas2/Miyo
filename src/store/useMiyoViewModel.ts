@@ -1,0 +1,717 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { pianoSynth } from '../audio/PianoSynthEngine';
+import { RhythmEvaluationResult } from '../components/RhythmTapStage';
+import { curriculumRepository, LEVEL_DEFINITIONS } from '../data/CurriculumRepository';
+import {
+  AppTab,
+  EarQuestion,
+  ExamResultSummary,
+  ExerciseMode,
+  LevelId,
+  LevelProgress,
+  midiToSolfege,
+  MiyoMood,
+  SkillCategory,
+  UserProgress,
+} from '../types/music';
+
+const STORAGE_KEY = 'miyo_ear_training_progress_v1';
+
+function createInitialLevelProgress(): LevelProgress {
+  return {
+    practicedCount: 0,
+    practiceCorrect: 0,
+    examAttempts: 0,
+    bestExamScore: 0,
+    examPassed: false,
+  };
+}
+
+function createInitialProgress(): UserProgress {
+  return {
+    unlockedLevel: 1,
+    totalAnswered: 0,
+    totalCorrect: 0,
+    currentStreakDays: 1,
+    lastActiveDate: null,
+    bestAnswerStreak: 0,
+    levels: {
+      1: createInitialLevelProgress(),
+      2: createInitialLevelProgress(),
+      3: createInitialLevelProgress(),
+      4: createInitialLevelProgress(),
+      5: createInitialLevelProgress(),
+      6: createInitialLevelProgress(),
+      7: createInitialLevelProgress(),
+    },
+    categories: {
+      basic_intervals: { attempts: 0, correct: 0 },
+      wide_intervals: { attempts: 0, correct: 0 },
+      multi_note: { attempts: 0, correct: 0 },
+      chords: { attempts: 0, correct: 0 },
+      cadences: { attempts: 0, correct: 0 },
+      dictation: { attempts: 0, correct: 0 },
+      rhythm: { attempts: 0, correct: 0 },
+    },
+  };
+}
+
+function loadProgress(): UserProgress {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return createInitialProgress();
+    const parsed = JSON.parse(raw) as Partial<UserProgress>;
+    const base = createInitialProgress();
+    return {
+      ...base,
+      ...parsed,
+      levels: {
+        1: { ...base.levels[1], ...(parsed.levels?.[1] ?? {}) },
+        2: { ...base.levels[2], ...(parsed.levels?.[2] ?? {}) },
+        3: { ...base.levels[3], ...(parsed.levels?.[3] ?? {}) },
+        4: { ...base.levels[4], ...(parsed.levels?.[4] ?? {}) },
+        5: { ...base.levels[5], ...(parsed.levels?.[5] ?? {}) },
+        6: { ...base.levels[6], ...(parsed.levels?.[6] ?? {}) },
+        7: { ...base.levels[7], ...(parsed.levels?.[7] ?? {}) },
+      },
+      categories: {
+        basic_intervals: { ...base.categories.basic_intervals, ...(parsed.categories?.basic_intervals ?? {}) },
+        wide_intervals: { ...base.categories.wide_intervals, ...(parsed.categories?.wide_intervals ?? {}) },
+        multi_note: { ...base.categories.multi_note, ...(parsed.categories?.multi_note ?? {}) },
+        chords: { ...base.categories.chords, ...(parsed.categories?.chords ?? {}) },
+        cadences: { ...base.categories.cadences, ...(parsed.categories?.cadences ?? {}) },
+        dictation: { ...base.categories.dictation, ...(parsed.categories?.dictation ?? {}) },
+        rhythm: { ...base.categories.rhythm, ...(parsed.categories?.rhythm ?? {}) },
+      },
+    };
+  } catch {
+    return createInitialProgress();
+  }
+}
+
+function getTodayIso(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
+function computeNextStreak(lastDate: string | null, currentStreak: number): { streak: number; today: string } {
+  const today = getTodayIso();
+  if (!lastDate) return { streak: 1, today };
+  if (lastDate === today) return { streak: Math.max(1, currentStreak), today };
+
+  const last = new Date(`${lastDate}T00:00:00`);
+  const curr = new Date(`${today}T00:00:00`);
+  const diffDays = Math.round((curr.getTime() - last.getTime()) / (1000 * 60 * 60 * 24));
+  if (diffDays === 1) {
+    return { streak: currentStreak + 1, today };
+  }
+  return { streak: 1, today };
+}
+
+export interface AnswerFeedback {
+  isCorrect: boolean;
+  selectedOptionId?: string;
+  selectedNotes?: number[];
+  headline: string;
+  detail: string;
+}
+
+export function useMiyoViewModel() {
+  const [activeTab, setActiveTab] = useState<AppTab>('home');
+  const [progress, setProgress] = useState<UserProgress>(() => loadProgress());
+  const [isMuted, setIsMuted] = useState(false);
+
+  // Active exercise state
+  const [activeLevelId, setActiveLevelId] = useState<LevelId>(1);
+  const [exerciseMode, setExerciseMode] = useState<ExerciseMode>('practice');
+  const [showLevelIntro, setShowLevelIntro] = useState<boolean>(true);
+  const [currentQuestion, setCurrentQuestion] = useState<EarQuestion | null>(null);
+  const [questionIndex, setQuestionIndex] = useState<number>(0);
+  const [sessionCorrectCount, setSessionCorrectCount] = useState<number>(0);
+  const [liveAnswerStreak, setLiveAnswerStreak] = useState<number>(0);
+  const [selectedNotes, setSelectedNotes] = useState<number[]>([]);
+  const [dictationNotes, setDictationNotes] = useState<Array<number | null>>([]);
+  const [feedback, setFeedback] = useState<AnswerFeedback | null>(null);
+  const [examSummary, setExamSummary] = useState<ExamResultSummary | null>(null);
+
+  // Miyo mascot state
+  const [miyoMood, setMiyoMood] = useState<MiyoMood>('idle');
+  const [miyoSpeech, setMiyoSpeech] = useState<string>(
+    'Hoş geldin! Seviye 01’den başlayabilir veya doğrudan Ezgi Diktesi ve Ritim Tekrarı atölyelerini deneyebilirsin.'
+  );
+
+  // Audio highlight state (for live staff, piano & rhythm pulse sync)
+  const [playingNotes, setPlayingNotes] = useState<number[]>([]);
+  const [activeChordIndex, setActiveChordIndex] = useState<number>(-1);
+  const [rhythmCountInBeat, setRhythmCountInBeat] = useState<number>(-1);
+  const [rhythmPatternBeat, setRhythmPatternBeat] = useState<number>(-1);
+  const [isPlayingAudio, setIsPlayingAudio] = useState<boolean>(false);
+
+  const playEndTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [progress]);
+
+  const clearPlayTimer = useCallback(() => {
+    if (playEndTimerRef.current !== null) {
+      window.clearTimeout(playEndTimerRef.current);
+      playEndTimerRef.current = null;
+    }
+  }, []);
+
+  const toggleMute = useCallback(() => {
+    setIsMuted((prev) => {
+      const next = !prev;
+      pianoSynth.setMuted(next);
+      return next;
+    });
+  }, []);
+
+  const playQuestionAudio = useCallback(
+    (question: EarQuestion, mode: 'default' | 'slow_melodic' | 'harmonic') => {
+      clearPlayTimer();
+      setIsPlayingAudio(true);
+      setRhythmCountInBeat(-1);
+      setRhythmPatternBeat(-1);
+
+      let durationMs = 1200;
+
+      if (question.kind === 'rhythm' && question.rhythm) {
+        const bpm = mode === 'slow_melodic' ? Math.round(question.rhythm.bpm * 0.76) : question.rhythm.bpm;
+        durationMs = pianoSynth.playRhythmPattern(
+          question.rhythm.beatsPerMeasure,
+          question.rhythm.hitBeats,
+          bpm,
+          {
+            withCountIn: true,
+            onCountInBeat: (b) => setRhythmCountInBeat(b),
+            onPatternBeat: (b) => {
+              setRhythmCountInBeat(-1);
+              setRhythmPatternBeat(b);
+            },
+          }
+        );
+      } else if (question.kind === 'cadence' && question.progression) {
+        const slowMelodic = mode === 'slow_melodic';
+        durationMs = pianoSynth.playProgression(question.progression, {
+          slowMelodic,
+          chordStepSec: slowMelodic ? 1.32 : 0.94,
+          onChordHighlight: (midis, idx) => {
+            setPlayingNotes(midis);
+            setActiveChordIndex(idx);
+          },
+        });
+      } else if (
+        question.kind === 'dictation' ||
+        mode === 'slow_melodic' ||
+        (mode === 'default' && question.defaultPlayback === 'melodic')
+      ) {
+        const stepSec = mode === 'slow_melodic' ? 0.76 : question.kind === 'dictation' ? 0.58 : 0.48;
+        const noteDur = mode === 'slow_melodic' ? 1.35 : 1.05;
+        durationMs = pianoSynth.playMelodic(question.notes, {
+          stepSec,
+          noteDurationSec: noteDur,
+          onHighlight: (midis) => setPlayingNotes(midis),
+        });
+      } else {
+        durationMs = pianoSynth.playHarmonic(question.notes, {
+          durationSec: 1.9,
+          onHighlight: (midis) => setPlayingNotes(midis),
+        });
+      }
+
+      playEndTimerRef.current = window.setTimeout(() => {
+        setIsPlayingAudio(false);
+        setPlayingNotes([]);
+        setActiveChordIndex(-1);
+        setRhythmCountInBeat(-1);
+        setRhythmPatternBeat(-1);
+        playEndTimerRef.current = null;
+      }, durationMs + 60);
+    },
+    [clearPlayTimer]
+  );
+
+  const loadNewQuestion = useCallback(
+    (levelId: LevelId, nextIdx: number, previousAnswerId?: string, autoPlay = true) => {
+      const q = curriculumRepository.generateQuestion(levelId, nextIdx, previousAnswerId);
+      setCurrentQuestion(q);
+      setQuestionIndex(nextIdx);
+      setSelectedNotes([]);
+      setDictationNotes(
+        q.kind === 'dictation' ? Array.from({ length: q.targetNoteCount ?? 3 }, () => null) : []
+      );
+      setFeedback(null);
+      setMiyoMood('idle');
+
+      const promptBubble =
+        q.kind === 'dictation'
+          ? `İlk ses ${midiToSolfege(q.notes[0])}. Ezgiyi dinle ve notaları dizek üzerindeki çizgi veya aralıklara sırayla yerleştir.`
+          : q.kind === 'rhythm'
+            ? `Önce ${q.rhythm?.timeSignature} sayımını ve tartımı dinle; ardından ‘Tartımı Tekrarla’ya basıp aynı zamanlamayla vur.`
+            : q.kind === 'multi_note'
+              ? `Dikkatle dinle: Aynı anda ${q.targetNoteCount} ses çalınacak. İstersen önce Do4 referansını dinleyebilirsin.`
+              : q.kind === 'cadence'
+                ? 'Yürüyüşün son iki akoruna kulak ver. Cümle nasıl kapanıyor?'
+                : 'Kulaklarını kabart! Sesi dinle ve istersen Yavaş/Melodik ya da Armonik olarak tekrar çal.';
+      setMiyoSpeech(promptBubble);
+
+      if (autoPlay) {
+        window.setTimeout(() => {
+          playQuestionAudio(q, 'default');
+        }, 200);
+      }
+    },
+    [playQuestionAudio]
+  );
+
+  const startLevel = useCallback(
+    (levelId: LevelId, mode: ExerciseMode, skipIntro = false) => {
+      const levelDef = curriculumRepository.getLevel(levelId);
+      if (!levelDef.alwaysUnlocked && levelId > progress.unlockedLevel) return;
+
+      pianoSynth.stopAll();
+      clearPlayTimer();
+      setIsPlayingAudio(false);
+      setPlayingNotes([]);
+      setActiveChordIndex(-1);
+      setRhythmCountInBeat(-1);
+      setRhythmPatternBeat(-1);
+
+      setActiveLevelId(levelId);
+      setExerciseMode(mode);
+      setExamSummary(null);
+      setSessionCorrectCount(0);
+      setFeedback(null);
+      setSelectedNotes([]);
+      setDictationNotes([]);
+      setActiveTab('exercise');
+
+      if (skipIntro) {
+        setShowLevelIntro(false);
+        loadNewQuestion(levelId, 0, undefined, true);
+      } else {
+        setShowLevelIntro(true);
+        setCurrentQuestion(null);
+        setMiyoMood('talking');
+        setMiyoSpeech(levelDef.miyoIntroLines[0]);
+      }
+    },
+    [progress.unlockedLevel, clearPlayTimer, loadNewQuestion]
+  );
+
+  const beginQuestionsFromIntro = useCallback(() => {
+    setShowLevelIntro(false);
+    loadNewQuestion(activeLevelId, 0, undefined, true);
+  }, [activeLevelId, loadNewQuestion]);
+
+  const navigateTab = useCallback(
+    (tab: AppTab) => {
+      pianoSynth.stopAll();
+      clearPlayTimer();
+      setIsPlayingAudio(false);
+      setPlayingNotes([]);
+      setActiveChordIndex(-1);
+      setRhythmCountInBeat(-1);
+      setRhythmPatternBeat(-1);
+      setActiveTab(tab);
+
+      if (tab === 'exercise' && !currentQuestion && !showLevelIntro) {
+        startLevel(activeLevelId, exerciseMode, false);
+      } else if (tab === 'home') {
+        setMiyoMood('idle');
+        const nextDef = curriculumRepository.getLevel(progress.unlockedLevel);
+        setMiyoSpeech(
+          `İşitme yolunda ${nextDef.numberLabel} (${nextDef.title}) açık; ayrıca Ezgi Diktesi ve Ritim Tekrarı atölyelerine dilediğin an girebilirsin.`
+        );
+      }
+    },
+    [activeLevelId, clearPlayTimer, currentQuestion, exerciseMode, progress.unlockedLevel, showLevelIntro, startLevel]
+  );
+
+  const recordAttempt = useCallback(
+    (levelId: LevelId, category: SkillCategory, isCorrect: boolean, mode: ExerciseMode) => {
+      setLiveAnswerStreak((prev) => {
+        const nextStreak = isCorrect ? prev + 1 : 0;
+        setProgress((old) => {
+          const { streak: dailyStreak, today } = computeNextStreak(old.lastActiveDate, old.currentStreakDays);
+          const lvl = old.levels[levelId];
+          const cat = old.categories[category];
+
+          return {
+            ...old,
+            totalAnswered: old.totalAnswered + 1,
+            totalCorrect: old.totalCorrect + (isCorrect ? 1 : 0),
+            currentStreakDays: dailyStreak,
+            lastActiveDate: today,
+            bestAnswerStreak: Math.max(old.bestAnswerStreak, nextStreak),
+            levels: {
+              ...old.levels,
+              [levelId]: {
+                ...lvl,
+                practicedCount: mode === 'practice' ? lvl.practicedCount + 1 : lvl.practicedCount,
+                practiceCorrect: mode === 'practice' && isCorrect ? lvl.practiceCorrect + 1 : lvl.practiceCorrect,
+              },
+            },
+            categories: {
+              ...old.categories,
+              [category]: {
+                attempts: cat.attempts + 1,
+                correct: cat.correct + (isCorrect ? 1 : 0),
+              },
+            },
+          };
+        });
+        return nextStreak;
+      });
+    },
+    []
+  );
+
+  const submitMultipleChoice = useCallback(
+    (optionId: string) => {
+      if (!currentQuestion || feedback) return;
+
+      const isCorrect = optionId === currentQuestion.correctOptionId;
+      recordAttempt(currentQuestion.levelId, currentQuestion.category, isCorrect, exerciseMode);
+
+      if (isCorrect) {
+        setSessionCorrectCount((c) => c + 1);
+        setMiyoMood('happy');
+        setMiyoSpeech(`Harika kulak! ${currentQuestion.answerTitle} doğru cevap.`);
+        setFeedback({
+          isCorrect: true,
+          selectedOptionId: optionId,
+          headline: `Doğru · ${currentQuestion.answerTitle}`,
+          detail: currentQuestion.theoryDetail,
+        });
+        pianoSynth.playMiyoPurrChime();
+      } else {
+        setMiyoMood('hint');
+        setMiyoSpeech(currentQuestion.miyoHintText);
+        setFeedback({
+          isCorrect: false,
+          selectedOptionId: optionId,
+          headline: `Doğrusu: ${currentQuestion.answerTitle}`,
+          detail: currentQuestion.theoryDetail,
+        });
+        window.setTimeout(() => {
+          playQuestionAudio(currentQuestion, 'slow_melodic');
+        }, 320);
+      }
+    },
+    [currentQuestion, exerciseMode, feedback, playQuestionAudio, recordAttempt]
+  );
+
+  const togglePianoSelectionNote = useCallback(
+    (midi: number) => {
+      if (!currentQuestion || currentQuestion.kind !== 'multi_note' || feedback) return;
+      pianoSynth.playNote(midi, 0.9, 0, 0.65);
+
+      const maxCount = currentQuestion.targetNoteCount ?? 2;
+      setSelectedNotes((prev) => {
+        if (prev.includes(midi)) {
+          return prev.filter((n) => n !== midi);
+        }
+        if (prev.length >= maxCount) {
+          return [...prev.slice(1), midi].sort((a, b) => a - b);
+        }
+        return [...prev, midi].sort((a, b) => a - b);
+      });
+    },
+    [currentQuestion, feedback]
+  );
+
+  const clearSelectedNotes = useCallback(() => {
+    if (feedback) return;
+    setSelectedNotes([]);
+  }, [feedback]);
+
+  const submitMultiNoteAnswer = useCallback(() => {
+    if (!currentQuestion || currentQuestion.kind !== 'multi_note' || feedback) return;
+    const targetSorted = [...currentQuestion.notes].sort((a, b) => a - b);
+    const userSorted = [...selectedNotes].sort((a, b) => a - b);
+
+    const isCorrect =
+      targetSorted.length === userSorted.length &&
+      targetSorted.every((midi, i) => midi === userSorted[i]);
+
+    recordAttempt(currentQuestion.levelId, currentQuestion.category, isCorrect, exerciseMode);
+
+    if (isCorrect) {
+      setSessionCorrectCount((c) => c + 1);
+      setMiyoMood('happy');
+      setMiyoSpeech(`Mükemmel! Tüm sesleri (${currentQuestion.answerTitle}) eksiksiz yakaladın.`);
+      setFeedback({
+        isCorrect: true,
+        selectedNotes: userSorted,
+        headline: `Doğru · ${currentQuestion.answerTitle}`,
+        detail: currentQuestion.theoryDetail,
+      });
+      pianoSynth.playMiyoPurrChime();
+    } else {
+      setMiyoMood('hint');
+      setMiyoSpeech(currentQuestion.miyoHintText);
+      setFeedback({
+        isCorrect: false,
+        selectedNotes: userSorted,
+        headline: `Doğru Sesler: ${currentQuestion.answerTitle}`,
+        detail: currentQuestion.theoryDetail,
+      });
+      window.setTimeout(() => {
+        playQuestionAudio(currentQuestion, 'slow_melodic');
+      }, 320);
+    }
+  }, [currentQuestion, exerciseMode, feedback, playQuestionAudio, recordAttempt, selectedNotes]);
+
+  // Level 6: Interactive Dictation Handlers
+  const placeDictationNote = useCallback(
+    (slotIndex: number, midi: number) => {
+      if (!currentQuestion || currentQuestion.kind !== 'dictation' || feedback) return;
+      setDictationNotes((prev) => {
+        const next = [...prev];
+        next[slotIndex] = midi;
+        return next;
+      });
+    },
+    [currentQuestion, feedback]
+  );
+
+  const clearDictationNotes = useCallback(() => {
+    if (!currentQuestion || feedback) return;
+    setDictationNotes(Array.from({ length: currentQuestion.targetNoteCount ?? 3 }, () => null));
+  }, [currentQuestion, feedback]);
+
+  const playUserDictation = useCallback(() => {
+    const valid = dictationNotes.filter((n): n is number => n !== null);
+    if (valid.length === 0) return;
+    clearPlayTimer();
+    setIsPlayingAudio(true);
+    const ms = pianoSynth.playMelodic(valid, {
+      stepSec: 0.56,
+      noteDurationSec: 1.0,
+      onHighlight: (midis) => setPlayingNotes(midis),
+    });
+    playEndTimerRef.current = window.setTimeout(() => {
+      setIsPlayingAudio(false);
+      setPlayingNotes([]);
+    }, ms + 60);
+  }, [clearPlayTimer, dictationNotes]);
+
+  const submitDictationAnswer = useCallback(() => {
+    if (!currentQuestion || currentQuestion.kind !== 'dictation' || feedback) return;
+    if (dictationNotes.some((n) => n === null)) return;
+
+    const userSeq = dictationNotes as number[];
+    const isCorrect =
+      userSeq.length === currentQuestion.notes.length &&
+      userSeq.every((midi, idx) => midi === currentQuestion.notes[idx]);
+
+    recordAttempt(currentQuestion.levelId, currentQuestion.category, isCorrect, exerciseMode);
+
+    if (isCorrect) {
+      setSessionCorrectCount((c) => c + 1);
+      setMiyoMood('happy');
+      setMiyoSpeech(`Kusursuz dikte! ${currentQuestion.answerTitle} ezgisini dizeğe eksiksiz yazdın.`);
+      setFeedback({
+        isCorrect: true,
+        selectedNotes: userSeq,
+        headline: `Doğru Dikte · ${currentQuestion.answerTitle}`,
+        detail: currentQuestion.theoryDetail,
+      });
+      pianoSynth.playMiyoPurrChime();
+    } else {
+      setMiyoMood('hint');
+      setMiyoSpeech(currentQuestion.miyoHintText);
+      setFeedback({
+        isCorrect: false,
+        selectedNotes: userSeq,
+        headline: `Doğru Ezgi: ${currentQuestion.answerTitle}`,
+        detail: currentQuestion.theoryDetail,
+      });
+      window.setTimeout(() => {
+        playQuestionAudio(currentQuestion, 'slow_melodic');
+      }, 340);
+    }
+  }, [currentQuestion, dictationNotes, exerciseMode, feedback, playQuestionAudio, recordAttempt]);
+
+  // Level 7: Rhythm Repetition Evaluation Handler
+  const submitRhythmEvaluation = useCallback(
+    (result: RhythmEvaluationResult) => {
+      if (!currentQuestion || currentQuestion.kind !== 'rhythm' || feedback) return;
+
+      recordAttempt(currentQuestion.levelId, currentQuestion.category, result.isCorrect, exerciseMode);
+
+      if (result.isCorrect) {
+        setSessionCorrectCount((c) => c + 1);
+        setMiyoMood('happy');
+        setMiyoSpeech(
+          `Harika ritim duygusu! %${result.accuracyPercent} zamanlama uyumuyla ${currentQuestion.answerTitle} tartımını yakaladın.`
+        );
+        setFeedback({
+          isCorrect: true,
+          headline: `Doğru · %${result.accuracyPercent} Zamanlama Uyumu`,
+          detail: currentQuestion.theoryDetail,
+        });
+        pianoSynth.playMiyoPurrChime();
+      } else {
+        setMiyoMood('hint');
+        setMiyoSpeech(currentQuestion.miyoHintText);
+        setFeedback({
+          isCorrect: false,
+          headline: `%${result.accuracyPercent} Uyum (${result.matchedCount}/${result.expectedCount} vuruş) · ${currentQuestion.answerTitle}`,
+          detail: currentQuestion.theoryDetail,
+        });
+        window.setTimeout(() => {
+          playQuestionAudio(currentQuestion, 'slow_melodic');
+        }, 420);
+      }
+    },
+    [currentQuestion, exerciseMode, feedback, playQuestionAudio, recordAttempt]
+  );
+
+  const goToNextQuestion = useCallback(() => {
+    if (!currentQuestion) return;
+    const levelDef = curriculumRepository.getLevel(activeLevelId);
+
+    if (exerciseMode === 'exam' && questionIndex + 1 >= levelDef.examQuestionCount) {
+      const score = sessionCorrectCount;
+      const total = levelDef.examQuestionCount;
+      const percentage = Math.round((score / total) * 100);
+      const passed = score / total >= levelDef.examPassThreshold;
+
+      let newlyUnlockedLevel: LevelId | null = null;
+      if (passed && activeLevelId < 5 && progress.unlockedLevel === activeLevelId) {
+        newlyUnlockedLevel = (activeLevelId + 1) as LevelId;
+      }
+
+      setProgress((old) => {
+        const oldLvl = old.levels[activeLevelId];
+        const nextUnlocked =
+          passed && activeLevelId < 5
+            ? (Math.max(old.unlockedLevel, activeLevelId + 1) as LevelId)
+            : old.unlockedLevel;
+
+        return {
+          ...old,
+          unlockedLevel: nextUnlocked,
+          levels: {
+            ...old.levels,
+            [activeLevelId]: {
+              ...oldLvl,
+              examAttempts: oldLvl.examAttempts + 1,
+              bestExamScore: Math.max(oldLvl.bestExamScore, score),
+              examPassed: oldLvl.examPassed || passed,
+            },
+          },
+        };
+      });
+
+      setExamSummary({
+        levelId: activeLevelId,
+        score,
+        total,
+        percentage,
+        passed,
+        newlyUnlockedLevel,
+      });
+
+      if (passed) {
+        setMiyoMood('happy');
+        setMiyoSpeech(
+          newlyUnlockedLevel
+            ? `Tebrikler! %${percentage} başarıyla Bölüm Sonu Testini geçtin ve Seviye 0${newlyUnlockedLevel} açıldı!`
+            : `Harika! %${percentage} başarıyla bölümü ustalıkla tamamladın.`
+        );
+        pianoSynth.playMiyoPurrChime();
+      } else {
+        setMiyoMood('hint');
+        setMiyoSpeech(
+          `Bu denemede %${percentage} yaptın. Başarı için %80 gerekiyor; biraz pratik yapıp tekrar deneyelim!`
+        );
+      }
+      return;
+    }
+
+    loadNewQuestion(activeLevelId, questionIndex + 1, currentQuestion.correctOptionId, true);
+  }, [
+    activeLevelId,
+    currentQuestion,
+    exerciseMode,
+    loadNewQuestion,
+    progress.unlockedLevel,
+    questionIndex,
+    sessionCorrectCount,
+  ]);
+
+  const playReferencePitch = useCallback((midi: number) => {
+    pianoSynth.playNote(midi, 1.35, 0, 0.72);
+    setPlayingNotes([midi]);
+    window.setTimeout(() => setPlayingNotes([]), 900);
+  }, []);
+
+  const resetProgress = useCallback(() => {
+    const fresh = createInitialProgress();
+    setProgress(fresh);
+    setActiveLevelId(1);
+    setExerciseMode('practice');
+    setExamSummary(null);
+    setCurrentQuestion(null);
+    setShowLevelIntro(true);
+    setLiveAnswerStreak(0);
+    setMiyoMood('talking');
+    setMiyoSpeech('Tüm ilerlemen sıfırlandı. Taze bir başlangıç yapmaya hazırız!');
+  }, []);
+
+  return {
+    activeTab,
+    navigateTab,
+    isMuted,
+    toggleMute,
+    levels: LEVEL_DEFINITIONS,
+    progress,
+    resetProgress,
+
+    activeLevelId,
+    activeLevel: curriculumRepository.getLevel(activeLevelId),
+    exerciseMode,
+    showLevelIntro,
+    currentQuestion,
+    questionIndex,
+    sessionCorrectCount,
+    liveAnswerStreak,
+    selectedNotes,
+    dictationNotes,
+    feedback,
+    examSummary,
+    startLevel,
+    beginQuestionsFromIntro,
+    playQuestionAudio,
+    playReferencePitch,
+    submitMultipleChoice,
+    togglePianoSelectionNote,
+    clearSelectedNotes,
+    submitMultiNoteAnswer,
+    placeDictationNote,
+    clearDictationNotes,
+    playUserDictation,
+    submitDictationAnswer,
+    submitRhythmEvaluation,
+    goToNextQuestion,
+
+    miyoMood,
+    setMiyoMood,
+    miyoSpeech,
+    setMiyoSpeech,
+    playingNotes,
+    activeChordIndex,
+    rhythmCountInBeat,
+    rhythmPatternBeat,
+    isPlayingAudio,
+  };
+}
