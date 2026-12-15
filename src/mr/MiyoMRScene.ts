@@ -25,6 +25,11 @@ import {
 } from './miyoCanvasTexture';
 import { MRCelebrationFX } from './mrCelebrationFX';
 import {
+  createHumanHandSharedAssets,
+  MRHumanHandSharedAssets,
+  MRHumanHandVisual,
+} from './mrHumanHand';
+import {
   MR_EXERCISE_CATALOG,
   MR_MAX_STAFF_STEP,
   MR_MIN_STAFF_STEP,
@@ -51,7 +56,8 @@ interface HandTrackerState {
   hand: THREE.XRHandSpace;
   pinching: boolean;
   cursorMesh: THREE.Mesh;
-  jointInstanced: THREE.InstancedMesh;
+  cursorMat: THREE.MeshBasicMaterial;
+  humanHand: MRHumanHandVisual;
   heldNote: DraggedNoteState | null;
   activePokeId: string | null;
 }
@@ -91,34 +97,6 @@ interface ChoicePadVisual {
   badge?: string;
 }
 
-const HAND_JOINT_NAMES: string[] = [
-  'wrist',
-  'thumb-metacarpal',
-  'thumb-phalanx-proximal',
-  'thumb-phalanx-distal',
-  'thumb-tip',
-  'index-finger-metacarpal',
-  'index-finger-phalanx-proximal',
-  'index-finger-phalanx-intermediate',
-  'index-finger-phalanx-distal',
-  'index-finger-tip',
-  'middle-finger-metacarpal',
-  'middle-finger-phalanx-proximal',
-  'middle-finger-phalanx-intermediate',
-  'middle-finger-phalanx-distal',
-  'middle-finger-tip',
-  'ring-finger-metacarpal',
-  'ring-finger-phalanx-proximal',
-  'ring-finger-phalanx-intermediate',
-  'ring-finger-phalanx-distal',
-  'ring-finger-tip',
-  'pinky-finger-metacarpal',
-  'pinky-finger-phalanx-proximal',
-  'pinky-finger-phalanx-intermediate',
-  'pinky-finger-phalanx-distal',
-  'pinky-finger-tip',
-];
-
 // Reusable scratch math objects (zero GC inside animation loop)
 const _vec3A = new THREE.Vector3();
 const _vec3B = new THREE.Vector3();
@@ -126,7 +104,6 @@ const _vec3C = new THREE.Vector3();
 const _localPos = new THREE.Vector3();
 const _mat4 = new THREE.Matrix4();
 const _quat = new THREE.Quaternion();
-const _scaleVec = new THREE.Vector3();
 const _raycaster = new THREE.Raycaster();
 const _pointerNdc = new THREE.Vector2();
 const _dragPlane = new THREE.Plane();
@@ -261,6 +238,7 @@ export class MiyoMRScene {
   private isXRSupported = false;
   private handTrackingActive = false;
   private readonly handTrackers: HandTrackerState[] = [];
+  private humanHandAssets: MRHumanHandSharedAssets | null = null;
   private readonly controllers: THREE.XRTargetRaySpace[] = [];
   private readonly controllerDragged: Array<DraggedNoteState | null> = [null, null];
 
@@ -1459,45 +1437,36 @@ export class MiyoMRScene {
   }
 
   private setupXRInputs(): void {
-    // 1. Visible Articulated Bare-Hand Skeletons (25 joints per hand via InstancedMesh!)
-    const jointGeo = this.trackGeo(new THREE.SphereGeometry(0.0085, 10, 8));
-    const jointMat = this.trackMat(
-      new THREE.MeshPhysicalMaterial({
-        color: 0xfef3c7,
-        emissive: 0xf59e0b,
-        emissiveIntensity: 0.4,
-        roughness: 0.25,
-        metalness: 0.3,
-      })
-    );
+    // 1. Sculpted Anatomical 3D Human Hands (deforming palm, contoured fingers, knuckles & fingernails)
+    this.humanHandAssets = createHumanHandSharedAssets();
+    const cursorHaloGeo = this.trackGeo(new THREE.TorusGeometry(0.0105, 0.0012, 8, 24));
 
     for (let i = 0; i < 2; i++) {
       const hand = this.renderer.xr.getHand(i);
 
-      const cursorMesh = new THREE.Mesh(
-        this.trackGeo(new THREE.SphereGeometry(0.011, 16, 12)),
-        this.trackMat(
-          new THREE.MeshBasicMaterial({
-            color: 0xfbbf24,
-            transparent: true,
-            opacity: 0.85,
-          })
-        )
+      // Subtle golden fingertip halo ring (brightens on pinch/touch without obscuring the human fingertip)
+      const cursorMat = this.trackMat(
+        new THREE.MeshBasicMaterial({
+          color: 0xfbbf24,
+          transparent: true,
+          opacity: 0.35,
+          depthWrite: false,
+        })
       );
+      const cursorMesh = new THREE.Mesh(cursorHaloGeo, cursorMat);
       cursorMesh.visible = false;
       this.scene.add(cursorMesh);
 
-      const jointInstanced = new THREE.InstancedMesh(jointGeo, jointMat, HAND_JOINT_NAMES.length);
-      jointInstanced.frustumCulled = false;
-      jointInstanced.visible = false;
-      this.scene.add(jointInstanced);
+      const humanHand = new MRHumanHandVisual(this.humanHandAssets);
+      this.scene.add(humanHand.root);
       this.scene.add(hand);
 
       this.handTrackers.push({
         hand,
         pinching: false,
         cursorMesh,
-        jointInstanced,
+        cursorMat,
+        humanHand,
         heldNote: null,
         activePokeId: null,
       });
@@ -1594,7 +1563,7 @@ export class MiyoMRScene {
         this.stageTargetQuat.identity();
         this.handTrackers.forEach((ht) => {
           ht.cursorMesh.visible = false;
-          ht.jointInstanced.visible = false;
+          ht.humanHand.setVisible(false);
         });
         this.emitSnapshot();
       });
@@ -2778,37 +2747,32 @@ export class MiyoMRScene {
 
       if (!indexTip || !thumbTip || !indexTip.visible || !thumbTip.visible) {
         tracker.cursorMesh.visible = false;
-        tracker.jointInstanced.visible = false;
+        tracker.humanHand.setVisible(false);
         tracker.activePokeId = null;
         continue;
       }
 
       anyHandVisible = true;
 
-      // Update articulated 25-joint hand skeleton visuals (zero GC)
-      tracker.jointInstanced.visible = true;
-      for (let j = 0; j < HAND_JOINT_NAMES.length; j++) {
-        const joint = joints?.[HAND_JOINT_NAMES[j]];
-        if (joint && joint.visible) {
-          joint.getWorldPosition(_vec3A);
-          const isTip = HAND_JOINT_NAMES[j].endsWith('-tip');
-          _scaleVec.setScalar(isTip ? 1.15 : 0.78);
-          _mat4.compose(_vec3A, _quat.identity(), _scaleVec);
-        } else {
-          _mat4.makeScale(0, 0, 0);
-        }
-        tracker.jointInstanced.setMatrixAt(j, _mat4);
+      // Update sculpted 3D human hand geometry (palm, fingers, knuckles, fingernails — zero GC)
+      if (joints) {
+        tracker.humanHand.updateFromJoints(joints);
       }
-      tracker.jointInstanced.instanceMatrix.needsUpdate = true;
 
       indexTip.getWorldPosition(_vec3A);
       thumbTip.getWorldPosition(_vec3B);
       const pinchDist = _vec3A.distanceTo(_vec3B);
 
-      // Show glowing fingertip cursor right at index fingertip (or pinch midpoint while holding)
+      // Subtle touch halo ring on fingertip (brightens when pinching or poking, stays unobtrusive otherwise)
       _vec3C.copy(_vec3A).add(_vec3B).multiplyScalar(0.5);
-      tracker.cursorMesh.visible = true;
-      tracker.cursorMesh.position.copy(tracker.heldNote ? _vec3C : _vec3A);
+      const isActiveTouch = Boolean(tracker.heldNote || tracker.pinching || tracker.activePokeId);
+      tracker.cursorMesh.visible = isActiveTouch || pinchDist < 0.055;
+      if (tracker.cursorMesh.visible) {
+        tracker.cursorMesh.position.copy(tracker.heldNote || tracker.pinching ? _vec3C : _vec3A);
+        tracker.cursorMesh.quaternion.copy(this.camera.quaternion);
+        tracker.cursorMesh.scale.setScalar(isActiveTouch ? 1.15 : 0.85);
+        tracker.cursorMat.opacity = isActiveTouch ? 0.88 : 0.34;
+      }
 
       // 1. Direct Index-Finger POKE detection when not dragging a note & not in table placement
       if (!this.isPlacementMode && !tracker.heldNote) {
@@ -3258,6 +3222,11 @@ export class MiyoMRScene {
 
     this.controls.dispose();
     this.celebrationFX.dispose();
+    this.handTrackers.forEach((ht) => ht.humanHand.dispose());
+    if (this.humanHandAssets) {
+      this.humanHandAssets.dispose();
+      this.humanHandAssets = null;
+    }
     this.miyoAvatarTexture.dispose();
     this.speechBubbleTexture.dispose();
     if (this.currentHeaderTex) this.currentHeaderTex.dispose();
