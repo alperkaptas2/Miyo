@@ -20,10 +20,8 @@ if (mode === '--prepare-assets') {
   ensureDir(assetsDir);
 
   const icon512 = path.join(rootDir, 'public', 'pwa-512x512.png');
-  const maskable512 = path.join(rootDir, 'public', 'pwa-maskable-512x512.png');
 
   copyIfExists(icon512, path.join(assetsDir, 'icon-only.png'));
-  copyIfExists(fs.existsSync(maskable512) ? maskable512 : icon512, path.join(assetsDir, 'icon-foreground.png'));
   copyIfExists(icon512, path.join(assetsDir, 'splash.png'));
   copyIfExists(icon512, path.join(assetsDir, 'splash-dark.png'));
   console.log('Prepared Capacitor icon and splash source assets.');
@@ -57,7 +55,19 @@ const launcherBgXml = `<?xml version="1.0" encoding="utf-8"?>
 `;
 fs.writeFileSync(path.join(valuesDir, 'ic_launcher_background.xml'), launcherBgXml, 'utf8');
 
-// 2. Ensure dark status bar, navigation bar, and launch background (no white flash)
+// 2. Ensure adaptive icon XMLs reference @color/ic_launcher_background and @mipmap/ic_launcher_foreground cleanly
+const anydpiDir = path.join(resDir, 'mipmap-anydpi-v26');
+ensureDir(anydpiDir);
+const adaptiveIconXml = `<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background"/>
+    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+</adaptive-icon>
+`;
+fs.writeFileSync(path.join(anydpiDir, 'ic_launcher.xml'), adaptiveIconXml, 'utf8');
+fs.writeFileSync(path.join(anydpiDir, 'ic_launcher_round.xml'), adaptiveIconXml, 'utf8');
+
+// 3. Ensure dark status bar, navigation bar, and launch background (no white flash)
 const stylesXml = `<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="AppTheme" parent="Theme.AppCompat.DayNight.DarkActionBar">
@@ -85,7 +95,7 @@ const stylesXml = `<?xml version="1.0" encoding="utf-8"?>
 `;
 fs.writeFileSync(path.join(valuesDir, 'styles.xml'), stylesXml, 'utf8');
 
-// 3. Ensure Turkish app name in strings.xml
+// 4. Ensure Turkish app name in strings.xml
 const stringsPath = path.join(valuesDir, 'strings.xml');
 if (fs.existsSync(stringsPath)) {
   let stringsXml = fs.readFileSync(stringsPath, 'utf8');
@@ -97,7 +107,7 @@ if (fs.existsSync(stringsPath)) {
   fs.writeFileSync(stringsPath, stringsXml, 'utf8');
 }
 
-// 4. Bump versionCode and versionName automatically from GitHub run number
+// 5. Bump versionCode and versionName automatically from GitHub run number
 const buildGradlePath = path.join(androidAppDir, 'build.gradle');
 if (fs.existsSync(buildGradlePath)) {
   const runNumber = Number.parseInt(process.env.GITHUB_RUN_NUMBER ?? '1', 10) || 1;
@@ -107,21 +117,22 @@ if (fs.existsSync(buildGradlePath)) {
   fs.writeFileSync(buildGradlePath, buildGradle, 'utf8');
 }
 
-// 5. Fallback icon copy if @capacitor/assets did not generate icons
+// 6. Ensure ic_launcher_foreground.png exists in all mipmap folders (and fallback copy if requested)
 const fallbackFlag = process.argv.includes('--fallback-icons');
-if (fallbackFlag) {
-  const icon512 = path.join(rootDir, 'public', 'pwa-512x512.png');
-  const icon192 = path.join(rootDir, 'public', 'pwa-192x192.png');
-  const mipmapDirs = ['mipmap-mdpi', 'mipmap-hdpi', 'mipmap-xhdpi', 'mipmap-xxhdpi', 'mipmap-xxxhdpi'];
-  for (const dir of mipmapDirs) {
-    const targetDir = path.join(resDir, dir);
-    if (!fs.existsSync(targetDir)) continue;
-    const srcIcon = dir === 'mipmap-mdpi' || dir === 'mipmap-hdpi' ? icon192 : icon512;
+const icon512 = path.join(rootDir, 'public', 'pwa-512x512.png');
+const icon192 = path.join(rootDir, 'public', 'pwa-192x192.png');
+const mipmapDirs = ['mipmap-mdpi', 'mipmap-hdpi', 'mipmap-xhdpi', 'mipmap-xxhdpi', 'mipmap-xxxhdpi'];
+for (const dir of mipmapDirs) {
+  const targetDir = path.join(resDir, dir);
+  if (!fs.existsSync(targetDir)) continue;
+  const srcIcon = dir === 'mipmap-mdpi' || dir === 'mipmap-hdpi' ? icon192 : icon512;
+  if (fallbackFlag) {
     copyIfExists(srcIcon, path.join(targetDir, 'ic_launcher.png'));
     copyIfExists(srcIcon, path.join(targetDir, 'ic_launcher_round.png'));
+  }
+  if (fallbackFlag || !fs.existsSync(path.join(targetDir, 'ic_launcher_foreground.png'))) {
     copyIfExists(srcIcon, path.join(targetDir, 'ic_launcher_foreground.png'));
   }
-  console.log('Applied fallback MİYO launcher icons.');
 }
 
 console.log('Configured Android project for MİYO.');
