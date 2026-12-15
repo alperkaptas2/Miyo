@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Award,
   Check,
@@ -324,19 +325,20 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         <PWAInstallButton />
       </div>
 
-      {/* Native Android Material 3 Bottom Sheet for Level Launch */}
-      {sheetLevel && (
-        <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#040812]/72 backdrop-blur-sm sm:p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="level-sheet-title"
-          onClick={() => setSheetLevel(null)}
-        >
+      {/* Native Android Material 3 Bottom Sheet for Level Launch (Portaled above Bottom Nav) */}
+      {sheetLevel &&
+        createPortal(
           <div
-            className="animate-sheet-up w-full sm:max-w-md bg-[#121C32] border-t sm:border border-[#F8F6F1]/14 rounded-t-[28px] sm:rounded-[28px] p-5 sm:p-6 pb-safe shadow-[0_-18px_48px_rgba(2,6,23,0.9)] space-y-5"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-[#040812]/74 backdrop-blur-sm sm:p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="level-sheet-title"
+            onClick={() => setSheetLevel(null)}
           >
+            <div
+              className="animate-sheet-up w-full sm:max-w-md max-h-[88dvh] overflow-y-auto bg-[#121C32] border-t sm:border border-[#F8F6F1]/14 rounded-t-[28px] sm:rounded-[28px] p-5 sm:p-6 pb-[calc(1.75rem+env(safe-area-inset-bottom))] sm:pb-6 shadow-[0_-18px_48px_rgba(2,6,23,0.9)] space-y-5"
+              onClick={(e) => e.stopPropagation()}
+            >
             {/* Material 3 Drag Handle */}
             <div className="w-10 h-1.5 rounded-full bg-[#475569]/65 mx-auto sm:hidden" />
 
@@ -422,9 +424,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 </span>
               </button>
             </div>
-          </div>
-        </div>
-      )}
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

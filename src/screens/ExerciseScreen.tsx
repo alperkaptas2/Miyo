@@ -16,6 +16,7 @@ import { InteractiveDictationStaff } from '../components/InteractiveDictationSta
 import { MiyoCatMascot } from '../components/MiyoCatMascot';
 import { MusicalStaff, StaffNoteHighlight } from '../components/MusicalStaff';
 import { RhythmEvaluationResult, RhythmTapStage } from '../components/RhythmTapStage';
+import { TrebleClefIcon } from '../components/TrebleClefIcon';
 import { VirtualPiano } from '../components/VirtualPiano';
 import { AnswerFeedback } from '../store/useMiyoViewModel';
 import {
@@ -290,8 +291,11 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
           </div>
 
           {nextLevelId && (
-            <div className="card-atelier-active rounded-2xl p-5 text-center space-y-1">
-              <div className="text-xs text-[#F59E0B] font-semibold">Yeni Kademe Açıldı</div>
+            <div className="card-atelier-active rounded-2xl p-5 text-center space-y-1.5">
+              <div className="inline-flex items-center justify-center gap-1.5 text-xs text-[#F59E0B] font-semibold">
+                <TrebleClefIcon className="w-4 h-4 text-[#FBBF24]" />
+                <span>Yeni Kademe Açıldı</span>
+              </div>
               <div className="font-editorial text-xl text-[#F8F6F1]">
                 Seviye 0{nextLevelId} artık erişime açık!
               </div>

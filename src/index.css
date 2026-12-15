@@ -243,7 +243,7 @@
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 
@@ -433,6 +433,38 @@
   transform-origin: center center;
 }
 
+/* Miyo SVG idle gentle breathing & periodic natural eye blink */
+@keyframes miyo-svg-breathe {
+  0%, 100% {
+    transform: translateY(0px) scaleY(1);
+  }
+  50% {
+    transform: translateY(-2.2px) scaleY(1.026);
+  }
+}
+
+@keyframes miyo-svg-blink {
+  0%, 90%, 96.5%, 100% {
+    transform: scaleY(0);
+  }
+  93%, 94.5% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-miyo-svg-breathe {
+  animation: miyo-svg-breathe 3.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center bottom;
+}
+
+.animate-miyo-svg-blink {
+  transform: scaleY(0);
+  animation: miyo-svg-blink 4.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center top;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-miyo-live-idle,
   .animate-miyo-live-talking,
@@ -441,7 +473,9 @@
   .animate-miyo-glint,
   .animate-miyo-note,
   .animate-miyo-purr,
-  .animate-miyo-wave {
+  .animate-miyo-wave,
+  .animate-miyo-svg-breathe,
+  .animate-miyo-svg-blink {
     animation: none !important;
   }
 }

@@ -6,6 +6,7 @@ import {
   midiToSolfege,
   midiToStaffPosition,
 } from '../types/music';
+import { TrebleClefStaffGlyph } from './TrebleClefIcon';
 
 interface InteractiveDictationStaffProps {
   slotCount: number;
@@ -200,17 +201,10 @@ export const InteractiveDictationStaff: React.FC<InteractiveDictationStaffProps>
               strokeWidth="2.6"
             />
 
-            {/* Treble Clef */}
-            <text
-              x="34"
-              y={getStepY(0) + 5}
-              fontSize="94"
-              fill="#F59E0B"
-              fillOpacity="0.9"
-              fontFamily="Georgia, 'Times New Roman', serif"
-            >
-              𝄞
-            </text>
+            {/* Vector-Engraved Treble Clef anchored mathematically to Line 2 (y = 115, Sol4) */}
+            <g transform="translate(26, 22.71) scale(1.2143)" aria-hidden="true">
+              <TrebleClefStaffGlyph color="#F59E0B" opacity={0.94} />
+            </g>
 
             {/* Ghost Hover Preview Note */}
             {hoverCell && !evaluated && (

@@ -10,6 +10,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
+import { TrebleClefIcon } from './components/TrebleClefIcon';
 import { ExerciseScreen } from './screens/ExerciseScreen';
 import { FreePianoScreen } from './screens/FreePianoScreen';
 import { HomeScreen } from './screens/HomeScreen';
@@ -65,8 +66,8 @@ export default function App() {
             onClick={() => vm.navigateTab('home')}
             className="flex items-center gap-2.5 min-h-[44px] pr-2 text-left active:opacity-75 transition-opacity whitespace-nowrap shrink-0"
           >
-            <span className="w-8 h-8 rounded-xl bg-[#F59E0B]/14 border border-[#F59E0B]/30 flex items-center justify-center text-[#FBBF24] text-lg leading-none">
-              𝄞
+            <span className="w-8 h-8 rounded-xl bg-[#F59E0B]/14 border border-[#F59E0B]/30 flex items-center justify-center text-[#FBBF24]">
+              <TrebleClefIcon className="w-4 h-6" />
             </span>
             <div className="leading-tight">
               <div className="font-editorial text-[17px] font-semibold tracking-tight text-[#F8F6F1]">
@@ -77,6 +78,9 @@ export default function App() {
 
           {/* Compact Native App Status Counters + Audio Action */}
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+            {/* Non-overlapping Top Bar Offline Status Indicator */}
+            <OfflineIndicator />
+
             {/* Streak Counter */}
             <button
               type="button"
@@ -133,8 +137,8 @@ export default function App() {
         key={vm.activeTab}
         className={`animate-screen-in flex-1 w-full max-w-5xl mx-auto ${
           vm.activeTab === 'mr'
-            ? 'px-2 sm:px-4 pt-2 pb-20'
-            : `px-4 sm:px-6 pt-4 sm:pt-6 ${isImmersiveExercise ? 'pb-10' : 'pb-28'}`
+            ? 'px-2 sm:px-4 pt-2 pb-28'
+            : `px-4 sm:px-6 pt-4 sm:pt-6 ${isImmersiveExercise ? 'pb-32 lg:pb-14' : 'pb-36'}`
         }`}
       >
         {vm.activeTab === 'home' && (
@@ -197,9 +201,6 @@ export default function App() {
           />
         )}
       </main>
-
-      {/* Offline Connectivity Indicator (only visible when offline) */}
-      <OfflineIndicator />
 
       {/* Native Android Material 3 Bottom Navigation Bar (hidden during immersive active quiz) */}
       {!isImmersiveExercise && (

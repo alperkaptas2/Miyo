@@ -161,11 +161,34 @@ export class MiyoAvatarTexture {
     ctx.fill();
     ctx.stroke();
 
+    // Clean vector Treble Clef (Sol Anahtarı) inside 3D medallion
+    ctx.save();
+    ctx.translate(0, 22);
+    ctx.scale(0.32, 0.32);
+    ctx.translate(-32, -64);
+    ctx.strokeStyle = '#1E1B4B';
     ctx.fillStyle = '#1E1B4B';
-    ctx.font = 'bold 31px Georgia, serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('𝄞', 0, 24);
+    ctx.lineWidth = 6.2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(23.5, 111.5);
+    ctx.bezierCurveTo(23.5, 118.5, 34, 120.5, 36.5, 112);
+    ctx.bezierCurveTo(38.5, 105, 36.5, 92, 35, 76);
+    ctx.bezierCurveTo(33.5, 56, 31, 32, 33, 16);
+    ctx.bezierCurveTo(34, 9.5, 38.5, 8.5, 41, 13.5);
+    ctx.bezierCurveTo(44, 19.5, 41, 29.5, 32.5, 39.5);
+    ctx.bezierCurveTo(22, 52, 13.5, 64, 14, 77.5);
+    ctx.bezierCurveTo(14.5, 89.5, 24.5, 95, 35.5, 93.5);
+    ctx.bezierCurveTo(46.5, 92, 52.5, 83, 50.5, 73);
+    ctx.bezierCurveTo(48.5, 63.5, 39.5, 59.5, 31.5, 63.5);
+    ctx.bezierCurveTo(24.5, 67, 23, 76.5, 28.5, 81.5);
+    ctx.bezierCurveTo(32, 84.5, 37, 83.5, 38.5, 79.5);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(23.5, 111.5, 5.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
     ctx.restore();
     ctx.restore();
 

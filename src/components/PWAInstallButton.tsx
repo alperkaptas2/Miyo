@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Download, Smartphone, WifiOff, X } from 'lucide-react';
 import { useOnlineStatus, usePWAInstall } from '../hooks/usePWAInstall';
 
@@ -39,18 +40,19 @@ export const PWAInstallButton: React.FC = () => {
         )}
       </button>
 
-      {showGuide && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#040812]/75 backdrop-blur-md p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="pwa-guide-title"
-          onClick={() => setShowGuide(false)}
-        >
+      {showGuide &&
+        createPortal(
           <div
-            className="w-full max-w-md rounded-3xl card-atelier p-6 sm:p-7 space-y-5"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-[60] flex items-center justify-center bg-[#040812]/75 backdrop-blur-md p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="pwa-guide-title"
+            onClick={() => setShowGuide(false)}
           >
+            <div
+              className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-3xl card-atelier p-6 sm:p-7 space-y-5"
+              onClick={(e) => e.stopPropagation()}
+            >
             <div className="flex items-start justify-between gap-4">
               <div>
                 <div className="text-xs font-medium text-[#FBBF24]">Çevrimdışı & Tam Ekran</div>
@@ -111,9 +113,10 @@ export const PWAInstallButton: React.FC = () => {
             >
               Anladım
             </button>
-          </div>
-        </div>
-      )}
+            </div>
+          </div>,
+          document.body
+        )}
     </>
   );
 };
@@ -126,10 +129,12 @@ export const OfflineIndicator: React.FC = () => {
   return (
     <div
       role="status"
-      className="fixed bottom-20 left-4 z-50 flex items-center gap-2 rounded-xl bg-[#18233B] border border-[#F59E0B]/45 px-3.5 py-2 text-xs font-medium text-[#F8FAFC] shadow-lg"
+      title="Çevrimdışı Mod · Piyano ve egzersizler aktif"
+      className="inline-flex items-center gap-1.5 min-h-[38px] px-2.5 rounded-xl bg-[#F59E0B]/16 border border-[#F59E0B]/45 text-xs font-medium text-[#FCD34D] whitespace-nowrap"
     >
       <WifiOff className="w-3.5 h-3.5 text-[#F59E0B] shrink-0" />
-      <span>Çevrimdışı Mod · Piyano ve egzersizler aktif</span>
+      <span>Çevrimdışı</span>
+      <span className="hidden md:inline">Mod</span>
     </div>
   );
 };

@@ -1,5 +1,6 @@
 import React from 'react';
 import { ClefType, midiToStaffPosition, StaffAccidental } from '../types/music';
+import { TrebleClefStaffGlyph } from './TrebleClefIcon';
 
 export interface StaffNoteHighlight {
   midi: number;
@@ -153,19 +154,11 @@ export const MusicalStaff: React.FC<MusicalStaffProps> = ({
           <line x1="319" y1="56" x2="319" y2="104" stroke="#F8FAFC" strokeOpacity="0.28" strokeWidth="1.2" />
           <line x1="324" y1="56" x2="324" y2="104" stroke="#F8FAFC" strokeOpacity="0.48" strokeWidth="2.4" />
 
-          {/* Clef Symbol: Sol Anahtarı (Treble) or Vector-Engraved Fa Anahtarı (Bass) */}
+          {/* Clef Symbol: Vector-Engraved Sol Anahtarı (Treble) or Fa Anahtarı (Bass) */}
           {clef === 'treble' ? (
-            <g transform="translate(26, 28)" aria-hidden="true">
-              <text
-                x="0"
-                y="77"
-                fontSize="76"
-                fill="#F59E0B"
-                fillOpacity="0.92"
-                fontFamily="Georgia, 'Times New Roman', serif"
-              >
-                𝄞
-              </text>
+            /* Precision Vector Treble Clef anchored mathematically to Line 2 (y = 92, Sol4) */
+            <g transform="translate(20, 26.86) scale(0.8571)" aria-hidden="true">
+              <TrebleClefStaffGlyph color="#F59E0B" opacity={0.94} />
             </g>
           ) : (
             /* Precision Vector Bass Clef anchored mathematically to Line 4 (y = 68, Fa3) */

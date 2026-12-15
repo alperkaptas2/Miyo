@@ -124,6 +124,25 @@ export interface AnswerFeedback {
   detail: string;
 }
 
+function getQuestionPromptBubble(q: EarQuestion): string {
+  if (q.kind === 'note_reading') {
+    return `${q.clef === 'bass' ? 'Fa Anahtarı' : 'Sol Anahtarı'} üzerindeki notaya ve değiştirici işaretine dikkatlice bak; A, B, C, D seçeneklerinden doğru notayı seç!`;
+  }
+  if (q.kind === 'dictation') {
+    return `Ezgi Diktesi: İlk ses ${midiToSolfege(q.notes[0])}. Ezgiyi dinle ve duyduğun notaları Sol Anahtarlı dizek üzerindeki çizgi veya aralıklara sırayla yerleştir.`;
+  }
+  if (q.kind === 'rhythm') {
+    return `Önce ${q.rhythm?.timeSignature} sayımını ve tartımı dinle; ardından ‘Tartımı Tekrarla’ya basıp aynı zamanlamayla vur.`;
+  }
+  if (q.kind === 'multi_note') {
+    return `Dikkatle dinle: Aynı anda ${q.targetNoteCount} ses çalınacak. İstersen önce Do4 referansını dinleyebilirsin.`;
+  }
+  if (q.kind === 'cadence') {
+    return 'Yürüyüşün son iki akoruna kulak ver. Cümle nasıl kapanıyor?';
+  }
+  return 'Kulaklarını kabart! Sesi dinle ve istersen Yavaş/Melodik ya da Armonik olarak tekrar çal.';
+}
+
 export function useMiyoViewModel() {
   const [activeTab, setActiveTab] = useState<AppTab>('home');
   const [progress, setProgress] = useState<UserProgress>(() => loadProgress());
@@ -256,20 +275,7 @@ export function useMiyoViewModel() {
       );
       setFeedback(null);
       setMiyoMood('idle');
-
-      const promptBubble =
-        q.kind === 'note_reading'
-          ? `${q.clef === 'bass' ? 'Fa Anahtarı' : 'Sol Anahtarı'} üzerindeki notaya ve değiştirici işaretine dikkatlice bak; A, B, C, D seçeneklerinden doğru notayı seç!`
-          : q.kind === 'dictation'
-            ? `İlk ses ${midiToSolfege(q.notes[0])}. Ezgiyi dinle ve notaları dizek üzerindeki çizgi veya aralıklara sırayla yerleştir.`
-            : q.kind === 'rhythm'
-              ? `Önce ${q.rhythm?.timeSignature} sayımını ve tartımı dinle; ardından ‘Tartımı Tekrarla’ya basıp aynı zamanlamayla vur.`
-              : q.kind === 'multi_note'
-                ? `Dikkatle dinle: Aynı anda ${q.targetNoteCount} ses çalınacak. İstersen önce Do4 referansını dinleyebilirsin.`
-                : q.kind === 'cadence'
-                  ? 'Yürüyüşün son iki akoruna kulak ver. Cümle nasıl kapanıyor?'
-                  : 'Kulaklarını kabart! Sesi dinle ve istersen Yavaş/Melodik ya da Armonik olarak tekrar çal.';
-      setMiyoSpeech(promptBubble);
+      setMiyoSpeech(getQuestionPromptBubble(q));
 
       if (autoPlay && q.kind !== 'note_reading') {
         window.setTimeout(() => {
@@ -309,7 +315,7 @@ export function useMiyoViewModel() {
         setShowLevelIntro(true);
         setCurrentQuestion(null);
         setMiyoMood('talking');
-        setMiyoSpeech(levelDef.miyoIntroLines[0]);
+        setMiyoSpeech(levelDef.miyoIntroLines.join(' '));
       }
     },
     [progress.unlockedLevel, clearPlayTimer, loadNewQuestion]
@@ -331,8 +337,17 @@ export function useMiyoViewModel() {
       setRhythmPatternBeat(-1);
       setActiveTab(tab);
 
-      if (tab === 'exercise' && !currentQuestion && !showLevelIntro) {
-        startLevel(activeLevelId, exerciseMode, false);
+      if (tab === 'exercise') {
+        if (!currentQuestion && !showLevelIntro) {
+          startLevel(activeLevelId, exerciseMode, false);
+        } else if (showLevelIntro) {
+          const activeDef = curriculumRepository.getLevel(activeLevelId);
+          setMiyoMood('talking');
+          setMiyoSpeech(activeDef.miyoIntroLines.join(' '));
+        } else if (currentQuestion && !feedback) {
+          setMiyoMood('idle');
+          setMiyoSpeech(getQuestionPromptBubble(currentQuestion));
+        }
       } else if (tab === 'home') {
         setMiyoMood('idle');
         const nextDef = curriculumRepository.getLevel(progress.unlockedLevel);
@@ -341,7 +356,7 @@ export function useMiyoViewModel() {
         );
       }
     },
-    [activeLevelId, clearPlayTimer, currentQuestion, exerciseMode, progress.unlockedLevel, showLevelIntro, startLevel]
+    [activeLevelId, clearPlayTimer, currentQuestion, exerciseMode, feedback, progress.unlockedLevel, showLevelIntro, startLevel]
   );
 
   const recordAttempt = useCallback(

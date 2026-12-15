@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { pianoSynth } from '../audio/PianoSynthEngine';
 import { MiyoMood } from '../types/music';
+import { TrebleClefStaffGlyph } from './TrebleClefIcon';
 
 interface MiyoCatMascotProps {
   mood: MiyoMood;
@@ -60,8 +61,6 @@ export const MiyoCatMascot: React.FC<MiyoCatMascotProps> = ({
   const leftEarRef = useRef<SVGGElement | null>(null);
   const rightEarRef = useRef<SVGGElement | null>(null);
   const pupilsRef = useRef<SVGGElement | null>(null);
-  const leftLidRef = useRef<SVGRectElement | null>(null);
-  const rightLidRef = useRef<SVGRectElement | null>(null);
   const eyesOpenRef = useRef<SVGGElement | null>(null);
   const eyesHappyRef = useRef<SVGGElement | null>(null);
   const mouthClosedRef = useRef<SVGGElement | null>(null);
@@ -148,11 +147,6 @@ export const MiyoCatMascot: React.FC<MiyoCatMascotProps> = ({
       tailPhase: 0,
     };
 
-    // Organic blink scheduler
-    let nextBlinkAt = 1.9 + Math.random() * 2.2;
-    let blinkStart = -10;
-    let isDoubleBlink = false;
-
     // Occasional cute ear twitch scheduler
     let nextTwitchAt = 3.2 + Math.random() * 3.0;
     let twitchStart = -10;
@@ -186,9 +180,9 @@ export const MiyoCatMascot: React.FC<MiyoCatMascotProps> = ({
       let targetRootY = 0;
       let targetRootSX = 1;
       let targetRootSY = 1;
-      let targetBodySY = 1 + breathe * 0.022;
+      let targetBodySY = 1;
       let targetHeadRot = Math.sin(elapsed * 1.15) * 2.4;
-      let targetHeadY = breathe * -2.2;
+      let targetHeadY = 0;
       let targetHeadX = 0;
       let targetEarL = Math.sin(elapsed * 2.35 - 0.5) * 2.2;
       let targetEarR = -Math.sin(elapsed * 2.35 - 0.5) * 2.2;
@@ -306,25 +300,6 @@ export const MiyoCatMascot: React.FC<MiyoCatMascotProps> = ({
       st.eyeX = lerp(st.eyeX, targetEyeX, 1 - Math.exp(-dt * 9));
       st.eyeY = lerp(st.eyeY, targetEyeY, 1 - Math.exp(-dt * 9));
 
-      // Organic blinking schedule (only when eyes are open)
-      if (elapsed >= nextBlinkAt) {
-        blinkStart = elapsed;
-        isDoubleBlink = Math.random() < 0.28;
-        nextBlinkAt = elapsed + 2.7 + Math.random() * 2.9;
-      }
-      let blinkAmount = 0;
-      const bAge = elapsed - blinkStart;
-      const calcSingleBlink = (t: number) => {
-        if (t < 0 || t > 0.21) return 0;
-        if (t < 0.075) return t / 0.075;
-        if (t < 0.11) return 1;
-        return 1 - (t - 0.11) / 0.1;
-      };
-      blinkAmount = calcSingleBlink(bAge);
-      if (isDoubleBlink && bAge > 0.24) {
-        blinkAmount = Math.max(blinkAmount, calcSingleBlink(bAge - 0.27));
-      }
-
       // 2. Apply transforms to SVG skeleton
       if (characterRootRef.current) {
         characterRootRef.current.setAttribute(
@@ -373,11 +348,6 @@ export const MiyoCatMascot: React.FC<MiyoCatMascotProps> = ({
           `translate(${st.eyeX.toFixed(2)} ${st.eyeY.toFixed(2)})`
         );
       }
-
-      // Smooth Eyelid height for organic 60fps blink
-      const lidH = (blinkAmount * 36).toFixed(2);
-      if (leftLidRef.current) leftLidRef.current.setAttribute('height', lidH);
-      if (rightLidRef.current) rightLidRef.current.setAttribute('height', lidH);
 
       // Crossfade between big luminous open eyes and happy curved `^ ^` eyes
       if (eyesOpenRef.current && eyesHappyRef.current) {
@@ -619,7 +589,8 @@ export const MiyoCatMascot: React.FC<MiyoCatMascotProps> = ({
 
             {/* Root Articulated Character Container */}
             <g ref={characterRootRef}>
-              {/* 1. Live Swishing Plush Tail */}
+              <g className="animate-miyo-svg-breathe">
+                {/* 1. Live Swishing Plush Tail */}
               <path
                 ref={tailPathRef}
                 d="M 150 184 C 182 182, 194 156, 184 132"
@@ -708,17 +679,10 @@ export const MiyoCatMascot: React.FC<MiyoCatMascotProps> = ({
                   />
                   {/* Inner Nocturnal Enamel Disc */}
                   <circle cx="120" cy="161" r="9.8" fill="#101A2F" />
-                  {/* Crisp Golden Treble Clef */}
-                  <text
-                    x="120"
-                    y="167"
-                    textAnchor="middle"
-                    fontSize="16.5"
-                    fill="#FCD34D"
-                    fontFamily="Georgia, 'Times New Roman', serif"
-                  >
-                    𝄞
-                  </text>
+                  {/* Crisp Inline SVG Golden Treble Clef */}
+                  <g transform="translate(115.36, 151.72) scale(0.145)">
+                    <TrebleClefStaffGlyph color="#FCD34D" />
+                  </g>
                   {/* Specular Gold Glint */}
                   <circle cx="114.5" cy="153.5" r="1.6" fill="#FFFBEB" opacity="0.85" />
                 </g>
@@ -883,25 +847,25 @@ export const MiyoCatMascot: React.FC<MiyoCatMascotProps> = ({
                     </g>
                   </g>
 
-                  {/* 60fps Animated Blinking Eyelids */}
+                  {/* CSS @keyframes Periodic Idle Blinking Eyelids */}
                   <g clipPath={`url(#${uid}-eye-l)`}>
                     <rect
-                      ref={leftLidRef}
                       x="76"
                       y="85"
                       width="38"
-                      height="0"
+                      height="36"
                       fill="#8B9CB4"
+                      className="animate-miyo-svg-blink"
                     />
                   </g>
                   <g clipPath={`url(#${uid}-eye-r)`}>
                     <rect
-                      ref={rightLidRef}
                       x="126"
                       y="85"
                       width="38"
-                      height="0"
+                      height="36"
                       fill="#8B9CB4"
+                      className="animate-miyo-svg-blink"
                     />
                   </g>
                 </g>
@@ -990,6 +954,7 @@ export const MiyoCatMascot: React.FC<MiyoCatMascotProps> = ({
                   <path d="M 164 118 Q 183 119 198 123" />
                   <path d="M 162 123 Q 179 127 191 133" />
                 </g>
+              </g>
               </g>
             </g>
           </svg>
