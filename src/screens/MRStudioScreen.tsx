@@ -5,7 +5,9 @@ import {
   ChevronUp,
   Crosshair,
   Glasses,
+  Hand,
   Info,
+  LayoutGrid,
   Play,
   RotateCcw,
   SkipForward,
@@ -15,13 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { MiyoMRScene } from '../mr/MiyoMRScene';
-import { MRGameMode, MRSceneStateSnapshot } from '../mr/mrMusicData';
-
-const MODE_LABELS: Array<{ id: MRGameMode; label: string }> = [
-  { id: 'interval', label: 'Aralık' },
-  { id: 'dictation', label: 'Ezgi' },
-  { id: 'free', label: 'Serbest' },
-];
+import { MR_EXERCISE_CATALOG, MRExerciseId, MRSceneStateSnapshot } from '../mr/mrMusicData';
 
 export const MRStudioScreen: React.FC = () => {
   const canvasMountRef = useRef<HTMLDivElement | null>(null);
@@ -67,32 +63,55 @@ export const MRStudioScreen: React.FC = () => {
     }
   };
 
+  const handleSelectExercise = (id: MRExerciseId) => {
+    sceneRef.current?.selectExercise(id, true);
+  };
+
+  const showCheckButton =
+    snapshot?.exerciseId === 5 ||
+    snapshot?.exerciseId === 8 ||
+    snapshot?.exerciseId === 9 ||
+    snapshot?.exerciseId === 'free';
+
+  const showClearButton =
+    snapshot?.exerciseId === 5 ||
+    snapshot?.exerciseId === 8 ||
+    snapshot?.exerciseId === 'free';
+
   return (
     <section
       ref={overlayRef}
-      aria-label="MİYO Quest 3S MR Masası"
-      className="relative w-full h-[calc(100dvh-136px)] min-h-[480px] rounded-2xl overflow-hidden border border-[#F8F6F1]/10 bg-[#0B1221]"
+      aria-label="MİYO Quest 3S MR Konservatuvar Masası"
+      className="relative w-full h-[calc(100dvh-136px)] min-h-[490px] rounded-2xl overflow-hidden border border-[#F8F6F1]/10 bg-[#0B1221]"
     >
-      {/* Isolated WebGL / WebXR Canvas Container (zero sibling DOM mutations) */}
+      {/* Isolated WebGL / WebXR Canvas Container */}
       <div ref={canvasMountRef} className="absolute inset-0 w-full h-full" />
 
-      {/* Minimal Top-Left Header Bar (solid/translucent rgba, no backdrop-filter over WebGL) */}
+      {/* Minimal Top Bar (solid rgba surface, no backdrop-filter over WebGL) */}
       <div className="pointer-events-none absolute top-3 left-3 right-3 z-20 flex items-center justify-between gap-2">
-        <div className="pointer-events-auto flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-[#0B1221]/92 border border-[#F8F6F1]/12">
+        <div className="pointer-events-auto flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-[#0B1221]/92 border border-[#F8F6F1]/12 min-w-0">
           <Glasses className="w-4 h-4 text-[#F59E0B] shrink-0" />
-          <div className="text-xs leading-tight">
-            <span className="font-semibold text-[#F8F6F1]">MİYO MR Masası</span>
+          <div className="text-xs leading-tight truncate">
+            <span className="font-semibold text-[#F8F6F1]">
+              {snapshot?.exerciseTitle ?? 'MİYO MR Masası'}
+            </span>
             <span className="text-[#94A3B8]">
               {' '}
-              · {snapshot?.isXRSessionActive ? 'Quest 3S Passthrough' : '3D Masa Önizleme'}
+              · {snapshot?.isXRSessionActive ? 'Quest 3S MR' : '3D Masa'}
             </span>
+            {snapshot?.handTrackingActive && (
+              <span className="text-[#38BDF8]"> · El Takibi Açık</span>
+            )}
             {snapshot && snapshot.solvedCount > 0 && (
-              <span className="text-[#34D399] font-mono"> · {snapshot.solvedCount} doğru</span>
+              <span className="text-[#34D399] font-mono tabular-nums">
+                {' '}
+                · {snapshot.solvedCount} doğru
+              </span>
             )}
           </div>
         </div>
 
-        <div className="pointer-events-auto flex items-center gap-2">
+        <div className="pointer-events-auto flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => void handleToggleQuestMR()}
@@ -117,7 +136,7 @@ export const MRStudioScreen: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowQuestGuide((v) => !v)}
-            aria-label="Quest 3S kullanım bilgisi"
+            aria-label="Quest 3S el takibi rehberi"
             className="min-h-[40px] min-w-[40px] rounded-xl bg-[#0B1221]/92 border border-[#F8F6F1]/12 text-[#CBD5E1] flex items-center justify-center"
           >
             <Info className="w-4 h-4" />
@@ -125,22 +144,22 @@ export const MRStudioScreen: React.FC = () => {
         </div>
       </div>
 
-      {/* Placement Mode Banner */}
+      {/* Placement Mode Instruction */}
       {snapshot?.isPlacementMode && (
         <div className="pointer-events-none absolute top-16 left-1/2 -translate-x-1/2 z-20 px-4 py-2 rounded-xl bg-[#78350F]/95 border border-[#F59E0B] text-xs font-medium text-[#FEF3C7] whitespace-nowrap">
           {snapshot.isXRSessionActive
-            ? 'Masana bak · Altın halka görününce parmağını birleştir'
+            ? 'Masana bak · Altın halka görününce başparmak ve işaret parmağını birleştir'
             : 'Masanın üstünde sabitlemek istediğin noktaya tıkla'}
         </div>
       )}
 
-      {/* Optional Quest 3S Usage Info Card (dismissible) */}
+      {/* Optional Quest 3S Bare-Hand Guide Drawer */}
       {showQuestGuide && (
-        <div className="absolute top-16 right-3 z-30 w-[min(340px,90vw)] p-4 rounded-2xl bg-[#0F172A]/96 border border-[#F59E0B]/35 text-xs text-[#E2E8F0] space-y-2.5 shadow-2xl">
+        <div className="absolute top-16 right-3 z-30 w-[min(360px,92vw)] p-4 rounded-2xl bg-[#0F172A]/96 border border-[#F59E0B]/35 text-xs text-[#E2E8F0] space-y-2.5 shadow-2xl">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 font-semibold text-[#FCD34D]">
-              <Sparkles className="w-4 h-4" />
-              <span>Quest 3S MR Nasıl Kullanılır?</span>
+              <Hand className="w-4 h-4" />
+              <span>Kumandasız El Takibiyle Quest 3S MR</span>
             </div>
             <button
               type="button"
@@ -152,25 +171,28 @@ export const MRStudioScreen: React.FC = () => {
             </button>
           </div>
           <p className="text-[#CBD5E1] leading-relaxed">
-            <strong>Meta Quest 3S</strong> gözlükteki tarayıcıdan bu sayfayı açıp{' '}
-            <strong>&ldquo;Quest 3S MR&apos;a Gir&rdquo;</strong> tuşuna bastığında gerçek masanı
-            renkli passthrough ile görürsün.
+            Quest 3S kumandalarını kenara bırakabilirsin! Tüm 9 egzersiz ve 3D aletler doğrudan{' '}
+            <strong>çıplak el ve parmak dokunuşuyla</strong> çalışır:
           </p>
-          <ul className="space-y-1 text-[#CBD5E1] list-disc pl-4">
-            <li>Altın halka masana oturunca parmağını birleştirip dizeği ve Miyo&apos;yu sabitle.</li>
-            <li>Öndeki tepsiden notaları elinle tutup (pinch) 3D dizekteki çizgilere bırak.</li>
-            <li>Miyo&apos;ya dokunursan sevinir; tüm ipuçları üstündeki konuşma balonundan çıkar.</li>
+          <ul className="space-y-1.5 text-[#CBD5E1] list-disc pl-4">
+            <li>
+              <strong>Parmakla Dokun:</strong> 3D <em>☰ Egzersizler</em> panosu, A/B/C/D şıkları, 3D
+              piyano tuşları ve 3D ritim vuruş pedine işaret parmağınla dokun.
+            </li>
+            <li>
+              <strong>Tut ve Bırak (Pinch):</strong> Ezgi Diktesi ve Serbest Dizek&apos;te notaları
+              başparmak-işaret parmağınla tutup 3D dizeğe bırak.
+            </li>
+            <li>
+              <strong>Kutlama Efektleri:</strong> Doğru bildiğinde Miyo miyavlar, 3D havai fişekler,
+              yıldızlar ve pop-up kutlamalar patlar!
+            </li>
           </ul>
-          <p className="text-[#94A3B8]">
-            Şu an bilgisayar/telefonda 3D önizlemedesin: notaları fareyle veya parmakla sürükleyip
-            dizeğe bırakarak hemen deneyebilirsin.
-          </p>
         </div>
       )}
 
-      {/* Unified Collapsible Bottom Control Dock (Zero Mid-Screen Occlusion) */}
-      <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 z-20 w-[min(780px,94vw)] flex flex-col items-center">
-        {/* Collapse / Expand Handle */}
+      {/* Unified Collapsible Bottom Dock */}
+      <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 z-20 w-[min(860px,95vw)] flex flex-col items-center">
         <button
           type="button"
           onClick={() => setDockCollapsed((c) => !c)}
@@ -190,99 +212,141 @@ export const MRStudioScreen: React.FC = () => {
         </button>
 
         {!dockCollapsed && (
-          <div className="pointer-events-auto w-full p-2.5 rounded-2xl bg-[#0B1221]/94 border border-[#F8F6F1]/14 flex flex-wrap items-center justify-between gap-2">
-            {/* Mode Switcher */}
-            <div className="flex items-center gap-1 p-1 rounded-xl bg-[#152036] border border-[#F8F6F1]/8">
-              {MODE_LABELS.map((m) => {
-                const active = (snapshot?.mode ?? 'interval') === m.id;
+          <div className="pointer-events-auto w-full p-2.5 rounded-2xl bg-[#0B1221]/94 border border-[#F8F6F1]/14 space-y-2">
+            {/* Row 1: All 9 Exercises + Serbest Quick Strip (Scrollable on small screens) */}
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+              <button
+                type="button"
+                onClick={() => sceneRef.current?.toggleExerciseMenu()}
+                className={`min-h-[34px] px-2.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 border whitespace-nowrap shrink-0 transition-colors ${
+                  snapshot?.isMenuOpen
+                    ? 'bg-[#6366F1] border-[#A5B4FC] text-white'
+                    : 'bg-[#1E1B4B] border-[#818CF8]/45 text-[#E0E7FF]'
+                }`}
+              >
+                <LayoutGrid className="w-3.5 h-3.5" />
+                <span>3D Menü</span>
+              </button>
+
+              {MR_EXERCISE_CATALOG.map((item) => {
+                const active = (snapshot?.exerciseId ?? 1) === item.id;
                 return (
                   <button
-                    key={m.id}
+                    key={String(item.id)}
                     type="button"
-                    onClick={() => sceneRef.current?.setMode(m.id)}
-                    className={`min-h-[34px] px-2.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+                    onClick={() => handleSelectExercise(item.id)}
+                    className={`min-h-[34px] px-2.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
                       active
-                        ? 'bg-[#F59E0B] text-[#0F172A]'
-                        : 'text-[#CBD5E1] hover:text-white'
+                        ? 'bg-[#F59E0B] text-[#0F172A] font-semibold'
+                        : 'bg-[#152036] text-[#CBD5E1] hover:text-white border border-[#F8F6F1]/8'
                     }`}
                   >
-                    {m.label}
+                    <span className="font-mono opacity-80 mr-1">{item.shortCode}</span>
+                    <span>{item.label}</span>
                   </button>
                 );
               })}
             </div>
 
-            {/* Primary Ear-Training & Tabletop Actions */}
-            <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => sceneRef.current?.playChallengeAudio()}
-                className="min-h-[36px] px-3 rounded-xl bg-[#F59E0B] text-[#0F172A] text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap"
-              >
-                <Volume2 className="w-3.5 h-3.5" />
-                <span>Dinle</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => sceneRef.current?.playUserPlacedNotes()}
-                className="min-h-[36px] px-2.5 rounded-xl bg-[#152036] border border-[#38BDF8]/35 text-[#E0F2FE] text-xs font-medium flex items-center gap-1 whitespace-nowrap"
-              >
-                <Play className="w-3.5 h-3.5 text-[#38BDF8]" />
-                <span>Çal</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => sceneRef.current?.checkAnswer()}
-                className="min-h-[36px] px-2.5 rounded-xl bg-[#065F46] border border-[#34D399]/50 text-[#ECFDF5] text-xs font-semibold flex items-center gap-1 whitespace-nowrap"
-              >
-                <Check className="w-3.5 h-3.5" />
-                <span>Kontrol</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => sceneRef.current?.clearPlacedNotes()}
-                aria-label="Dizeği temizle"
-                className="min-h-[36px] px-2.5 rounded-xl bg-[#152036] border border-[#F8F6F1]/12 text-[#CBD5E1] text-xs font-medium flex items-center gap-1 whitespace-nowrap"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span>Sil</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => sceneRef.current?.nextChallenge()}
-                className="min-h-[36px] px-2.5 rounded-xl bg-[#152036] border border-[#F8F6F1]/12 text-[#F8F6F1] text-xs font-medium flex items-center gap-1 whitespace-nowrap"
-              >
-                <SkipForward className="w-3.5 h-3.5 text-[#A78BFA]" />
-                <span>Yeni</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => sceneRef.current?.togglePlacementMode()}
-                className={`min-h-[36px] px-2.5 rounded-xl border text-xs font-medium flex items-center gap-1 whitespace-nowrap ${
-                  snapshot?.isPlacementMode
-                    ? 'bg-[#78350F] border-[#F59E0B] text-[#FEF3C7]'
-                    : 'bg-[#152036] border-[#F8F6F1]/12 text-[#FCD34D]'
-                }`}
-              >
-                <Crosshair className="w-3.5 h-3.5" />
-                <span>Masa Seç</span>
-              </button>
-
-              {!snapshot?.isXRSessionActive && (
+            {/* Row 2: Active Exercise Audio & Tabletop Controls */}
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={() => sceneRef.current?.resetCameraView()}
-                  aria-label="Kamerayı sıfırla"
-                  className="min-h-[36px] min-w-[36px] rounded-xl bg-[#152036] border border-[#F8F6F1]/12 text-[#CBD5E1] flex items-center justify-center"
+                  onClick={() => sceneRef.current?.playCurrentAudio('default')}
+                  className="min-h-[36px] px-3 rounded-xl bg-[#F59E0B] text-[#0F172A] text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap"
                 >
-                  <RotateCcw className="w-3.5 h-3.5" />
+                  <Volume2 className="w-3.5 h-3.5" />
+                  <span>Dinle</span>
                 </button>
-              )}
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    snapshot?.exerciseId === 8 || snapshot?.exerciseId === 'free'
+                      ? sceneRef.current?.playUserPlacedNotes()
+                      : sceneRef.current?.playCurrentAudio('slow')
+                  }
+                  className="min-h-[36px] px-2.5 rounded-xl bg-[#152036] border border-[#38BDF8]/35 text-[#E0F2FE] text-xs font-medium flex items-center gap-1 whitespace-nowrap"
+                >
+                  <Play className="w-3.5 h-3.5 text-[#38BDF8]" />
+                  <span>
+                    {snapshot?.exerciseId === 8 || snapshot?.exerciseId === 'free'
+                      ? 'Yazdığımı Çal'
+                      : 'Yavaş'}
+                  </span>
+                </button>
+
+                {showCheckButton && (
+                  <button
+                    type="button"
+                    onClick={() => sceneRef.current?.checkCurrentAnswer()}
+                    className="min-h-[36px] px-2.5 rounded-xl bg-[#065F46] border border-[#34D399]/50 text-[#ECFDF5] text-xs font-semibold flex items-center gap-1 whitespace-nowrap"
+                  >
+                    <Check className="w-3.5 h-3.5" />
+                    <span>{snapshot?.exerciseId === 9 ? 'Tekrarla' : 'Kontrol'}</span>
+                  </button>
+                )}
+
+                {showClearButton && (
+                  <button
+                    type="button"
+                    onClick={() => sceneRef.current?.clearCurrentWork()}
+                    aria-label="Seçimi temizle"
+                    className="min-h-[36px] px-2.5 rounded-xl bg-[#152036] border border-[#F8F6F1]/12 text-[#CBD5E1] text-xs font-medium flex items-center gap-1 whitespace-nowrap"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Sil</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => sceneRef.current?.nextQuestion()}
+                  className="min-h-[36px] px-2.5 rounded-xl bg-[#152036] border border-[#F8F6F1]/12 text-[#F8F6F1] text-xs font-medium flex items-center gap-1 whitespace-nowrap"
+                >
+                  <SkipForward className="w-3.5 h-3.5 text-[#C084FC]" />
+                  <span>Yeni Soru</span>
+                </button>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    sceneRef.current?.triggerCelebrationShow('Miyav! Havai fişekler patladı!')
+                  }
+                  aria-label="Havai fişek kutlamasını dene"
+                  className="min-h-[36px] px-2.5 rounded-xl bg-[#152036] border border-[#F59E0B]/35 text-[#FCD34D] text-xs font-medium flex items-center gap-1 whitespace-nowrap"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Fişek Test</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => sceneRef.current?.togglePlacementMode()}
+                  className={`min-h-[36px] px-2.5 rounded-xl border text-xs font-medium flex items-center gap-1 whitespace-nowrap ${
+                    snapshot?.isPlacementMode
+                      ? 'bg-[#78350F] border-[#F59E0B] text-[#FEF3C7]'
+                      : 'bg-[#152036] border-[#F8F6F1]/12 text-[#FCD34D]'
+                  }`}
+                >
+                  <Crosshair className="w-3.5 h-3.5" />
+                  <span>Masa Seç</span>
+                </button>
+
+                {!snapshot?.isXRSessionActive && (
+                  <button
+                    type="button"
+                    onClick={() => sceneRef.current?.resetCameraView()}
+                    aria-label="Kamerayı sıfırla"
+                    className="min-h-[36px] min-w-[36px] rounded-xl bg-[#152036] border border-[#F8F6F1]/12 text-[#CBD5E1] flex items-center justify-center"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         )}

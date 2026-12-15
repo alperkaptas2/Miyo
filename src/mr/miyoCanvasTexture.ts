@@ -514,3 +514,219 @@ export function createBadgeCanvasTexture(
   tex.anisotropy = Math.min(8, maxAnisotropy);
   return tex;
 }
+
+/**
+ * Crisp Treble (Sol) or vector-drawn Bass (Fa) clef texture for the 3D Staff Easel.
+ * Bass clef is drawn with pure vector curves so it never depends on Unicode music font glyphs.
+ */
+export function createClefCanvasTexture(
+  clef: 'treble' | 'bass',
+  maxAnisotropy = 4
+): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 192;
+  canvas.height = 384;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.clearRect(0, 0, 192, 384);
+    if (clef === 'treble') {
+      ctx.fillStyle = '#FCD34D';
+      ctx.font = 'bold 256px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('𝄞', 96, 198);
+    } else {
+      // Mathematical vector Bass Clef (Fa Anahtarı) centered around the F-line
+      ctx.save();
+      ctx.translate(22, 92);
+      ctx.scale(2.2, 2.2);
+
+      // Anchor dot on Line 4 (Fa3)
+      ctx.fillStyle = '#FCD34D';
+      ctx.beginPath();
+      ctx.arc(22, 28, 7.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Sweeping golden C-hook curve
+      ctx.strokeStyle = '#FCD34D';
+      ctx.lineWidth = 7.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(22, 28);
+      ctx.bezierCurveTo(18, 12, 38, 6, 48, 18);
+      ctx.bezierCurveTo(59, 32, 50, 56, 20, 74);
+      ctx.stroke();
+
+      // Twin dots framing Line 4
+      ctx.fillStyle = '#FCD34D';
+      ctx.beginPath();
+      ctx.arc(63, 21, 4.4, 0, Math.PI * 2);
+      ctx.arc(63, 36, 4.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = Math.min(8, maxAnisotropy);
+  return tex;
+}
+
+/**
+ * Crisp 3D accidental emblem (♯, ♭, ♮) displayed directly beside a 3D staff notehead.
+ */
+export function createAccidentalCanvasTexture(
+  acc: 'sharp' | 'flat' | 'natural',
+  maxAnisotropy = 4
+): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 160;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.clearRect(0, 0, 128, 160);
+    ctx.fillStyle = '#FEF08A';
+    ctx.font = '700 108px Georgia, "Times New Roman", serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const symbol = acc === 'sharp' ? '♯' : acc === 'flat' ? '♭' : '♮';
+    ctx.fillText(symbol, 64, 84);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = Math.min(8, maxAnisotropy);
+  return tex;
+}
+
+/**
+ * Draws a rich conservatory 3D keycap / spatial button face (used for A/B/C/D options,
+ * interval/chord/cadence choices, and the 10-exercise 3D VR menu tiles).
+ */
+export function createChoicePadTexture(
+  title: string,
+  subtitle: string | undefined,
+  badge: string | undefined,
+  state: 'idle' | 'active' | 'correct' | 'wrong',
+  maxAnisotropy = 4,
+  width = 320,
+  height = 124
+): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const bg =
+      state === 'correct'
+        ? '#065F46'
+        : state === 'wrong'
+          ? '#881337'
+          : state === 'active'
+            ? '#78350F'
+            : '#132038';
+    const border =
+      state === 'correct'
+        ? '#34D399'
+        : state === 'wrong'
+          ? '#FB7185'
+          : state === 'active'
+            ? '#FBBF24'
+            : '#3B5278';
+
+    ctx.fillStyle = bg;
+    ctx.strokeStyle = border;
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.roundRect(6, 6, width - 12, height - 12, 24);
+    ctx.fill();
+    ctx.stroke();
+
+    let textStartX = 24;
+    if (badge) {
+      const badgeSize = Math.min(54, height - 38);
+      const bx = 22;
+      const by = (height - badgeSize) * 0.5;
+      ctx.fillStyle = state === 'active' ? '#F59E0B' : 'rgba(245, 158, 11, 0.2)';
+      ctx.strokeStyle = state === 'active' ? '#FEF3C7' : '#F59E0B';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, badgeSize, badgeSize, 14);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = state === 'active' ? '#0F172A' : '#FCD34D';
+      ctx.font = `800 ${Math.round(badgeSize * 0.52)}px system-ui, -apple-system, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(badge, bx + badgeSize * 0.5, by + badgeSize * 0.54);
+      textStartX = bx + badgeSize + 18;
+    }
+
+    const availableW = width - textStartX - 18;
+    ctx.textAlign = badge ? 'left' : 'center';
+    const cx = badge ? textStartX : width * 0.5;
+
+    ctx.fillStyle = '#F8F6F1';
+    const titleSize = title.length > 14 ? 26 : title.length > 10 ? 30 : 35;
+    ctx.font = `700 ${titleSize}px system-ui, -apple-system, sans-serif`;
+    ctx.textBaseline = 'middle';
+    const titleY = subtitle ? height * 0.39 : height * 0.52;
+    ctx.fillText(title, cx, titleY, availableW);
+
+    if (subtitle) {
+      ctx.fillStyle = state === 'active' ? '#FEF3C7' : '#94A3B8';
+      ctx.font = '600 20px system-ui, -apple-system, sans-serif';
+      ctx.fillText(subtitle, cx, height * 0.72, availableW);
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = Math.min(8, maxAnisotropy);
+  return tex;
+}
+
+/**
+ * Renders the floating 3D header banner mounted atop the staff easel inside VR.
+ */
+export function createEaselHeaderTexture(
+  title: string,
+  subtitle: string,
+  solvedCount: number,
+  maxAnisotropy = 4
+): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 768;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = 'rgba(13, 22, 40, 0.94)';
+    ctx.strokeStyle = '#F59E0B';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.roundRect(6, 6, 756, 116, 26);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#FCD34D';
+    ctx.font = '700 32px system-ui, -apple-system, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillText(title, 30, 22, 540);
+
+    ctx.fillStyle = '#CBD5E1';
+    ctx.font = '500 23px system-ui, -apple-system, sans-serif';
+    ctx.fillText(subtitle, 30, 68, 560);
+
+    ctx.fillStyle = '#34D399';
+    ctx.font = '700 28px monospace';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`★ ${solvedCount}`, 736, 64);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = Math.min(8, maxAnisotropy);
+  return tex;
+}
+

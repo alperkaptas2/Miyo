@@ -684,6 +684,94 @@ export class PianoSynthEngine {
   public playMiyoPurrChime(): void {
     this.playMiyoMeow(0, 'happy');
   }
+
+  /**
+   * Soft tactile conservatory wood-key click for bare-hand 3D button pokes in VR/MR.
+   */
+  public playSpatialPokeClick(pitchHz = 860): void {
+    const ctx = this.ensureContext();
+    if (!this.compressor || this.muted) return;
+    const now = ctx.currentTime;
+
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(pitchHz, now);
+    osc.frequency.exponentialRampToValueAtTime(pitchHz * 0.58, now + 0.032);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.18, now + 0.003);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.042);
+
+    osc.connect(gain);
+    gain.connect(this.compressor);
+    osc.start(now);
+    osc.stop(now + 0.05);
+  }
+
+  /**
+   * Festive warm 3D firework pops & golden shimmer sparkles layered softly behind Miyo's meow.
+   */
+  public playFireworkCelebration(): void {
+    const ctx = this.ensureContext();
+    if (!this.compressor || this.muted) return;
+
+    const now = ctx.currentTime;
+    const noiseBuf = this.getBreathBuffer(ctx);
+
+    // 3 staggered soft celebratory firework bursts
+    const burstOffsets = [0.22, 0.44, 0.68];
+    burstOffsets.forEach((offset, idx) => {
+      const t = now + offset;
+
+      // Soft warm thump/pop
+      const popOsc = ctx.createOscillator();
+      const popGain = ctx.createGain();
+      popOsc.type = 'sine';
+      popOsc.frequency.setValueAtTime(165 + idx * 24, t);
+      popOsc.frequency.exponentialRampToValueAtTime(48, t + 0.14);
+      popGain.gain.setValueAtTime(0.0001, t);
+      popGain.gain.linearRampToValueAtTime(0.16, t + 0.008);
+      popGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+      popOsc.connect(popGain);
+      popGain.connect(this.compressor!);
+      popOsc.start(t);
+      popOsc.stop(t + 0.18);
+
+      // Filtered crackle/sparkle burst
+      const src = ctx.createBufferSource();
+      src.buffer = noiseBuf;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(2400 + idx * 550, t);
+      bp.Q.setValueAtTime(1.4, t);
+      const nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(0.0001, t);
+      nGain.gain.linearRampToValueAtTime(0.11, t + 0.015);
+      nGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.34);
+      src.connect(bp);
+      bp.connect(nGain);
+      nGain.connect(this.compressor!);
+      src.start(t);
+      src.stop(t + 0.36);
+    });
+
+    // Delicate ascending golden celesta sparkle arpeggio
+    [84, 88, 91, 96].forEach((midi, i) => {
+      const t = now + 0.18 + i * 0.075;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(midiToFrequency(midi), t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.048, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.38);
+      osc.connect(g);
+      g.connect(this.compressor!);
+      osc.start(t);
+      osc.stop(t + 0.4);
+    });
+  }
 }
 
 export const pianoSynth = new PianoSynthEngine();
