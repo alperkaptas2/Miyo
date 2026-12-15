@@ -10,6 +10,7 @@ interface StatsScreenProps {
 }
 
 const CATEGORY_LABELS: Record<SkillCategory, string> = {
+  note_reading: 'Nota Okuma (Sol & Fa Anahtarı)',
   basic_intervals: "Temel Aralıklar (2'li & 3'lü)",
   perfect_intervals: "4'lü ve 5'li Aralıklar",
   wide_intervals: "Geniş Aralıklar (6'lı, 7'li & 8'li)",

@@ -1,60 +1,85 @@
 import React from 'react';
-import { midiToStaffPosition } from '../types/music';
+import { ClefType, midiToStaffPosition, StaffAccidental } from '../types/music';
 
 export interface StaffNoteHighlight {
   midi: number;
   state?: 'default' | 'selected' | 'playing' | 'correct' | 'wrong' | 'target';
+  /** Optional explicit spelling overrides (used for Sol/Fa clef Note Reading with ♯ / ♭ / ♮) */
+  diatonicStep?: number;
+  accidental?: StaffAccidental;
+  displayLabel?: string;
 }
 
 interface MusicalStaffProps {
   notes: StaffNoteHighlight[];
+  /** Treble (Sol Anahtarı) or Bass (Fa Anahtarı) clef */
+  clef?: ClefType;
   /** Display notes side-by-side (melodic) or stacked vertically (harmonic/chord) */
   mode?: 'harmonic' | 'melodic';
   caption?: string;
   hideNoteLabels?: boolean;
+  /** Enlarged presentation for dedicated Note Reading questions */
+  prominent?: boolean;
   className?: string;
 }
 
 /**
  * MusicalStaff
- * Crisp interactive SVG Treble Clef (Sol Anahtarlı Dizek) renderer with automatic ledger lines,
- * sharp/flat accidentals, Turkish solfège captions, and collision-free second-interval offsets.
+ * Crisp conservatory-engraved SVG staff renderer supporting both Treble (Sol Anahtarı)
+ * and Bass (Fa Anahtarı) clefs, automatic upper/lower ledger lines across multiple octaves,
+ * sharp (♯), flat (♭), and explicit natural (♮) accidentals, and Turkish solfège captions.
  */
 export const MusicalStaff: React.FC<MusicalStaffProps> = ({
   notes,
+  clef = 'treble',
   mode = 'harmonic',
   caption,
   hideNoteLabels = false,
+  prominent = false,
   className = '',
 }) => {
-  // Staff vertical geometry:
-  // 5 staff lines: step 8 (F5) at y=48, step 6 (D5) at y=60, step 4 (B4) at y=72, step 2 (G4) at y=84, step 0 (E4) at y=96
-  const STEP_Y = 6; // 6px per diatonic step (12px between lines)
-  const E4_Y = 96;
-  const lineYs = [48, 60, 72, 84, 96];
+  // Staff vertical geometry (ample headroom for 2-3 ledger lines above & below):
+  // 5 staff lines: step 8 at y=56, step 6 at y=68, step 4 at y=80, step 2 at y=92, step 0 at y=104
+  const STEP_Y = 6; // 6px per diatonic step (12px between adjacent lines)
+  const BOTTOM_LINE_Y = 104;
+  const lineYs = [56, 68, 80, 92, 104];
 
   const sortedNotes = [...notes]
-    .map((n) => ({ ...n, pos: midiToStaffPosition(n.midi) }))
-    .sort((a, b) => a.midi - b.midi);
+    .map((n) => {
+      const fallbackPos = midiToStaffPosition(n.midi);
+      const diatonicStep = n.diatonicStep ?? fallbackPos.diatonicStep;
+      const accidental = n.accidental !== undefined ? n.accidental : fallbackPos.accidental;
+      const fullName = n.displayLabel ?? fallbackPos.fullName;
+      return {
+        ...n,
+        pos: {
+          ...fallbackPos,
+          diatonicStep,
+          accidental,
+          fullName,
+        },
+      };
+    })
+    .sort((a, b) => a.pos.diatonicStep - b.pos.diatonicStep || a.midi - b.midi);
 
   // Compute X positions and collision offsets
   const renderedNotes = sortedNotes.map((item, idx) => {
-    const y = E4_Y - item.pos.diatonicStep * STEP_Y;
+    const y = BOTTOM_LINE_Y - item.pos.diatonicStep * STEP_Y;
 
-    let x = 180;
+    let x = 186;
     if (mode === 'melodic' && sortedNotes.length > 1) {
-      const span = Math.min(200, (sortedNotes.length - 1) * 58);
-      const startX = 180 - span / 2;
+      const span = Math.min(196, (sortedNotes.length - 1) * 58);
+      const startX = 186 - span / 2;
       x = startX + (idx * span) / (sortedNotes.length - 1);
     } else if (mode === 'harmonic' && idx > 0) {
-      // Offset right by 13px if adjacent to previous diatonic step (2nd interval)
+      // Offset right by 14px if adjacent to previous diatonic step (2nd interval)
       const prevStep = sortedNotes[idx - 1].pos.diatonicStep;
       if (Math.abs(item.pos.diatonicStep - prevStep) <= 1) {
-        x = 194;
+        x = 200;
       }
     }
 
-    // Determine ledger lines needed below E4 (step <= -2) or above F5 (step >= 10)
+    // Determine ledger lines needed below bottom line (step <= -2) or above top line (step >= 10)
     const ledgerSteps: number[] = [];
     if (item.pos.diatonicStep <= -2) {
       for (let s = -2; s >= item.pos.diatonicStep; s -= 2) {
@@ -86,19 +111,28 @@ export const MusicalStaff: React.FC<MusicalStaffProps> = ({
     }
   };
 
+  const clefLabel = clef === 'bass' ? 'Fa Anahtarlı Dizek' : 'Sol Anahtarlı Dizek';
+
+  const getAccidentalGlyph = (acc: StaffAccidental): string | null => {
+    if (acc === 'sharp') return '♯';
+    if (acc === 'flat') return '♭';
+    if (acc === 'natural') return '♮';
+    return null;
+  };
+
   return (
     <div className={`rounded-2xl bg-[#131D33] border border-[#F8FAFC]/8 px-4 py-3 ${className}`}>
       <div className="flex items-center justify-between gap-2 mb-1 text-xs text-[#94A3B8]">
-        <span>Sol Anahtarlı Dizek</span>
+        <span className="font-medium text-[#FCD34D]">{clefLabel}</span>
         {caption && <span className="text-[#CBD5E1] truncate">{caption}</span>}
       </div>
 
       <div className="w-full overflow-hidden">
         <svg
-          viewBox="0 0 340 140"
-          className="w-full h-[132px] select-none"
+          viewBox="0 0 340 160"
+          className={`w-full select-none ${prominent ? 'h-[168px] sm:h-[184px]' : 'h-[144px]'}`}
           role="img"
-          aria-label="Sol anahtarlı müzik dizeği"
+          aria-label={clefLabel}
         >
           {/* 5 Crisp Ivory Staff Lines */}
           {lineYs.map((ly) => (
@@ -109,35 +143,55 @@ export const MusicalStaff: React.FC<MusicalStaffProps> = ({
               x2="324"
               y2={ly}
               stroke="#F8FAFC"
-              strokeOpacity="0.22"
-              strokeWidth="1.2"
+              strokeOpacity="0.26"
+              strokeWidth="1.25"
             />
           ))}
 
           {/* Left barline & right double barline */}
-          <line x1="16" y1="48" x2="16" y2="96" stroke="#F8FAFC" strokeOpacity="0.34" strokeWidth="1.6" />
-          <line x1="319" y1="48" x2="319" y2="96" stroke="#F8FAFC" strokeOpacity="0.25" strokeWidth="1.2" />
-          <line x1="324" y1="48" x2="324" y2="96" stroke="#F8FAFC" strokeOpacity="0.45" strokeWidth="2.4" />
+          <line x1="16" y1="56" x2="16" y2="104" stroke="#F8FAFC" strokeOpacity="0.38" strokeWidth="1.6" />
+          <line x1="319" y1="56" x2="319" y2="104" stroke="#F8FAFC" strokeOpacity="0.28" strokeWidth="1.2" />
+          <line x1="324" y1="56" x2="324" y2="104" stroke="#F8FAFC" strokeOpacity="0.48" strokeWidth="2.4" />
 
-          {/* Elegant Treble Clef (Sol Anahtarı) */}
-          <g transform="translate(26, 20)" aria-hidden="true">
-            <text
-              x="0"
-              y="77"
-              fontSize="76"
-              fill="#F59E0B"
-              fillOpacity="0.88"
-              fontFamily="Georgia, 'Times New Roman', serif"
-            >
-              𝄞
-            </text>
-          </g>
+          {/* Clef Symbol: Sol Anahtarı (Treble) or Vector-Engraved Fa Anahtarı (Bass) */}
+          {clef === 'treble' ? (
+            <g transform="translate(26, 28)" aria-hidden="true">
+              <text
+                x="0"
+                y="77"
+                fontSize="76"
+                fill="#F59E0B"
+                fillOpacity="0.92"
+                fontFamily="Georgia, 'Times New Roman', serif"
+              >
+                𝄞
+              </text>
+            </g>
+          ) : (
+            /* Precision Vector Bass Clef anchored mathematically to Line 4 (y = 68, Fa3) */
+            <g aria-hidden="true">
+              {/* Anchor dot on Line 4 (Fa3, y = 68) */}
+              <circle cx="37" cy="68" r="5.2" fill="#F59E0B" fillOpacity="0.94" />
+              {/* Sweeping F-clef curve from Line 4 up to Line 5 and down toward Line 1 */}
+              <path
+                d="M 33.5 67.5 C 32 58.5, 42 54.5, 50.5 57.5 C 60.5 61, 62 74, 56 84.5 C 50.5 94, 40.5 100.5, 29.5 104.5"
+                fill="none"
+                stroke="#F59E0B"
+                strokeOpacity="0.94"
+                strokeWidth="4.4"
+                strokeLinecap="round"
+              />
+              {/* Twin Bass Clef dots straddling Line 4 (y = 62 & y = 74) */}
+              <circle cx="67.5" cy="62" r="2.7" fill="#F59E0B" fillOpacity="0.94" />
+              <circle cx="67.5" cy="74" r="2.7" fill="#F59E0B" fillOpacity="0.94" />
+            </g>
+          )}
 
           {/* Empty state subtle hint */}
           {renderedNotes.length === 0 && (
             <text
-              x="185"
-              y="76"
+              x="186"
+              y="84"
               textAnchor="middle"
               fontSize="12"
               fill="#94A3B8"
@@ -151,22 +205,23 @@ export const MusicalStaff: React.FC<MusicalStaffProps> = ({
           {/* Notes + Ledger lines + Accidentals */}
           {renderedNotes.map((n, i) => {
             const colors = getNoteColors(n.state);
-            const accidentalX = n.x - 18;
+            const accidentalX = n.x - 19;
+            const accGlyph = getAccidentalGlyph(n.pos.accidental);
             return (
-              <g key={`${n.midi}-${i}`} style={{ transition: 'all 180ms ease-out' }}>
+              <g key={`${n.midi}-${n.pos.diatonicStep}-${i}`} style={{ transition: 'all 180ms ease-out' }}>
                 {/* Ledger Lines */}
                 {n.ledgerSteps.map((ls) => {
-                  const ly = E4_Y - ls * STEP_Y;
+                  const ly = BOTTOM_LINE_Y - ls * STEP_Y;
                   return (
                     <line
                       key={ls}
-                      x1={n.x - 13}
+                      x1={n.x - 14}
                       y1={ly}
-                      x2={n.x + 13}
+                      x2={n.x + 14}
                       y2={ly}
                       stroke="#F8FAFC"
-                      strokeOpacity="0.45"
-                      strokeWidth="1.3"
+                      strokeOpacity="0.55"
+                      strokeWidth="1.4"
                     />
                   );
                 })}
@@ -176,24 +231,24 @@ export const MusicalStaff: React.FC<MusicalStaffProps> = ({
                   <ellipse
                     cx={n.x}
                     cy={n.y}
-                    rx="11"
-                    ry="8"
+                    rx="12"
+                    ry="8.5"
                     fill={colors.glow}
                   />
                 )}
 
-                {/* Accidental (♯ or ♭) */}
-                {n.pos.accidental && (
+                {/* Accidental (♯, ♭, or explicit ♮) */}
+                {accGlyph && (
                   <text
                     x={accidentalX}
-                    y={n.y + 5}
+                    y={n.y + 6}
                     textAnchor="middle"
-                    fontSize="15"
+                    fontSize="17"
                     fontWeight="600"
                     fill={colors.fill}
-                    fontFamily="Plus Jakarta Sans, sans-serif"
+                    fontFamily="Plus Jakarta Sans, Georgia, sans-serif"
                   >
-                    {n.pos.accidental === 'sharp' ? '♯' : '♭'}
+                    {accGlyph}
                   </text>
                 )}
 
@@ -201,32 +256,32 @@ export const MusicalStaff: React.FC<MusicalStaffProps> = ({
                 <ellipse
                   cx={n.x}
                   cy={n.y}
-                  rx="7.4"
-                  ry="5.3"
+                  rx="7.6"
+                  ry="5.5"
                   transform={`rotate(-18 ${n.x} ${n.y})`}
                   fill={colors.fill}
                   stroke={colors.stroke}
                   strokeWidth="1"
                 />
 
-                {/* Note Stem (up if below middle line B4, down if at or above B4) */}
+                {/* Note Stem (up if below middle line step 4, down if at or above step 4) */}
                 {n.pos.diatonicStep < 4 ? (
                   <line
-                    x1={n.x + 6.5}
+                    x1={n.x + 6.7}
                     y1={n.y - 1}
-                    x2={n.x + 6.5}
-                    y2={n.y - 31}
+                    x2={n.x + 6.7}
+                    y2={n.y - 32}
                     stroke={colors.fill}
-                    strokeWidth="1.5"
+                    strokeWidth="1.6"
                   />
                 ) : (
                   <line
-                    x1={n.x - 6.5}
+                    x1={n.x - 6.7}
                     y1={n.y + 1}
-                    x2={n.x - 6.5}
-                    y2={n.y + 31}
+                    x2={n.x - 6.7}
+                    y2={n.y + 32}
                     stroke={colors.fill}
-                    strokeWidth="1.5"
+                    strokeWidth="1.6"
                   />
                 )}
               </g>

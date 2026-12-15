@@ -4,13 +4,25 @@ export type AppTab = 'home' | 'exercise' | 'piano' | 'mr' | 'stats';
 
 export type ExerciseMode = 'practice' | 'exam';
 
-export type LevelId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+export type LevelId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 
-export type QuestionKind = 'interval' | 'multi_note' | 'chord' | 'cadence' | 'dictation' | 'rhythm';
+export type ClefType = 'treble' | 'bass';
+
+export type StaffAccidental = 'sharp' | 'flat' | 'natural' | null;
+
+export type QuestionKind =
+  | 'note_reading'
+  | 'interval'
+  | 'multi_note'
+  | 'chord'
+  | 'cadence'
+  | 'dictation'
+  | 'rhythm';
 
 export type PlaybackStyle = 'melodic' | 'harmonic' | 'progression' | 'rhythm';
 
 export type SkillCategory =
+  | 'note_reading'
   | 'basic_intervals'
   | 'perfect_intervals'
   | 'wide_intervals'
@@ -24,6 +36,21 @@ export interface AnswerOption {
   id: string;
   label: string;
   sublabel?: string;
+  /** Optional A / B / C / D choice marker */
+  letter?: 'A' | 'B' | 'C' | 'D';
+}
+
+export interface SpelledStaffNote {
+  midi: number;
+  clef: ClefType;
+  /** Diatonic step relative to bottom staff line (Treble: E4 = 0, Bass: G2 = 0) */
+  diatonicStep: number;
+  accidental: StaffAccidental;
+  /** Solfège name without octave, e.g. 'Fa♯', 'Si♭', 'Mi♮', 'Sol' */
+  solfege: string;
+  /** Full conservatory display label, e.g. 'Fa♯4' or 'Si♭2' */
+  fullName: string;
+  octave: number;
 }
 
 export interface RhythmPatternData {
@@ -47,19 +74,22 @@ export interface EarQuestion {
   kind: QuestionKind;
   category: SkillCategory;
   prompt: string;
-  /** Primary notes for melodic/harmonic/dictation questions (MIDI numbers) */
+  /** Primary notes for melodic/harmonic/dictation/note_reading questions (MIDI numbers) */
   notes: number[];
-  /** Chord progression array for Level 5 cadences */
+  /** Optional spelled staff notation for Level 01 Note Reading (Sol & Fa clefs + ♯/♭/♮ + ledger lines) */
+  clef?: ClefType;
+  spelledNote?: SpelledStaffNote;
+  /** Chord progression array for cadences */
   progression?: number[][];
   /** Roman numeral labels for cadences */
   progressionLabels?: string[];
-  /** Rhythm pattern metadata for Level 7 rhythm repetition */
+  /** Rhythm pattern metadata for rhythm repetition */
   rhythm?: RhythmPatternData;
   defaultPlayback: PlaybackStyle;
-  /** For multiple choice (Levels 1, 2, 4, 5) */
+  /** For multiple choice levels */
   options?: AnswerOption[];
   correctOptionId?: string;
-  /** For Level 3 multi-note identification or Level 6 dictation slot count */
+  /** For multi-note identification or dictation slot count */
   targetNoteCount?: number;
   /** Reference pitch MIDI (e.g., C4 = 60 or A4 = 69) */
   referenceMidi?: number;
@@ -71,7 +101,7 @@ export interface EarQuestion {
   miyoHintText: string;
   /** Key/root display name in Turkish solfège */
   rootLabel: string;
-  /** Sub-detail such as Melodik Çıkıcı / Armonik / 1. Çevrim / 4/4 Tartım */
+  /** Sub-detail such as Sol Anahtarı / Fa Anahtarı / Melodik Çıkıcı / Armonik / 1. Çevrim */
   presentationBadge: string;
 }
 
@@ -127,9 +157,9 @@ export interface ExamResultSummary {
 
 export interface StaffNotePosition {
   midi: number;
-  /** Diatonic steps relative to E4 (bottom line of treble clef = 0) */
+  /** Diatonic steps relative to bottom line (Treble: E4 = 0, Bass: G2 = 0) */
   diatonicStep: number;
-  accidental: 'sharp' | 'flat' | null;
+  accidental: StaffAccidental;
   solfege: string;
   fullName: string;
 }
@@ -237,5 +267,36 @@ export function midiToStaffPosition(midi: number): StaffNotePosition {
     accidental: mapped.accidental,
     solfege: SOLFEGE_PREFERRED[pc],
     fullName: `${SOLFEGE_PREFERRED[pc]}${octave}`,
+  };
+}
+
+/**
+ * Builds an exact spelled staff note in either Treble (Sol, bottom line E4 = abs 30)
+ * or Bass (Fa, bottom line G2 = abs 18) clef with optional ♯ / ♭ / explicit ♮ accidental.
+ */
+export function buildSpelledStaffNote(
+  clef: ClefType,
+  diatonicStep: number,
+  accidental: StaffAccidental = null
+): SpelledStaffNote {
+  const baseAbsolute = clef === 'treble' ? 30 : 18; // E4 = 4*7+2 = 30; G2 = 2*7+4 = 18
+  const absoluteDiatonic = baseAbsolute + diatonicStep;
+  const octave = Math.floor(absoluteDiatonic / 7);
+  const letterIdx = ((absoluteDiatonic % 7) + 7) % 7; // 0=Do..6=Si
+  const naturalSemitones = [0, 2, 4, 5, 7, 9, 11][letterIdx];
+  const shift = accidental === 'sharp' ? 1 : accidental === 'flat' ? -1 : 0;
+  const midi = (octave + 1) * 12 + naturalSemitones + shift;
+  const baseName = DIATONIC_SOLFEGE[letterIdx];
+  const accSymbol = accidental === 'sharp' ? '♯' : accidental === 'flat' ? '♭' : '';
+  const solfege = `${baseName}${accSymbol}`;
+
+  return {
+    midi,
+    clef,
+    diatonicStep,
+    accidental,
+    solfege,
+    fullName: `${solfege}${octave}`,
+    octave,
   };
 }

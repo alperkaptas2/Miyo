@@ -1,11 +1,15 @@
 import {
   AnswerOption,
+  buildSpelledStaffNote,
+  ClefType,
   EarQuestion,
   LevelDefinition,
   LevelId,
   midiToSolfege,
   PlaybackStyle,
   RhythmPatternData,
+  SpelledStaffNote,
+  StaffAccidental,
 } from '../types/music';
 
 export interface IntervalSpec {
@@ -39,24 +43,42 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
   {
     id: 1,
     numberLabel: 'Seviye 01',
-    title: 'Temel Aralıklar',
-    subtitle: "12 tonda Büyük/Küçük 2'li ve 3'lü aralıkları melodik ve armonik tanıma",
-    category: 'basic_intervals',
-    questionKind: 'interval',
-    topics: ["Küçük 2'li", "Büyük 2'li", "Küçük 3'lü", "Büyük 3'lü", '12 Kromatik Kök'],
-    miyoIntroTitle: 'Miyo ile İlk Adım: İkililer ve Üçlüler',
+    title: 'Nota Okuma ve Tanıma',
+    subtitle: 'Sol ve Fa anahtarında farklı oktavlarda, diyez, bemol, natürel ve ek çizgili notalar',
+    category: 'note_reading',
+    questionKind: 'note_reading',
+    topics: ['Sol & Fa Anahtarı', 'Farklı Oktavlar', 'Diyez · Bemol · Natürel', 'Ek Çizgiler', 'A–D Seçenekleri'],
+    miyoIntroTitle: 'Miyo ile Nota Okuma: Sol ve Fa Anahtarı',
     miyoIntroLines: [
-      "Merhaba! Ben Miyo. Boynumdaki altın sol anahtarıyla senin kulak eğitimi yolculuğuna eşlik edeceğim.",
-      "İlk seviyede 12 kromatik sesin tamamı üzerinden Küçük/Büyük 2'li ve Küçük/Büyük 3'lü aralıkları tanıyacağız.",
-      "Küçük 2'li gergin ve çok yakın, Büyük 3'lü parlak ve neşeli, Küçük 3'lü ise daha hüzünlü tınlar."
+      'Merhaba! Ben Miyo. Müzik okuryazarlığının temeli olan dizek üzerinde nota tanıma ile başlıyoruz!',
+      'Bu bölümde hem Sol Anahtarı hem de Fa Anahtarı üzerinde farklı oktavlardaki notaları tanıyacaksın.',
+      'Diyez (♯), Bemol (♭), Natürel (♮) değiştirici işaretleri ve alt/üst ek çizgilerdeki notalar da karşına çıkacak; A, B, C, D seçeneklerinden doğru notayı seç.'
     ],
-    miyoFocusTip: "Armonik (aynı anda) duyduğunda iki sesin sürtünmesine dikkat et; 2'liler birbirine yaslanır, 3'lüler daha sıcak kaynaşır.",
+    miyoFocusTip: 'Sol Anahtarı’nda 2. çizgi Sol, Fa Anahtarı’nda iki noktanın arasındaki 4. çizgi Fa’dır. Ek çizgileri bu referanslardan sayarak kolayca bulabilirsin.',
     examQuestionCount: 10,
     examPassThreshold: 0.8,
   },
   {
     id: 2,
     numberLabel: 'Seviye 02',
+    title: 'Temel Aralıklar',
+    subtitle: "12 tonda Büyük/Küçük 2'li ve 3'lü aralıkları melodik ve armonik tanıma",
+    category: 'basic_intervals',
+    questionKind: 'interval',
+    topics: ["Küçük 2'li", "Büyük 2'li", "Küçük 3'lü", "Büyük 3'lü", '12 Kromatik Kök'],
+    miyoIntroTitle: 'Miyo ile İşitme: İkililer ve Üçlüler',
+    miyoIntroLines: [
+      "Şimdi kulak eğitimine geçiyoruz! 12 kromatik sesin tamamı üzerinden Küçük/Büyük 2'li ve Küçük/Büyük 3'lü aralıkları tanıyacağız.",
+      "Küçük 2'li gergin ve çok yakın, Büyük 3'lü parlak ve neşeli, Küçük 3'lü ise daha hüzünlü tınlar.",
+      "İstediğin zaman Yavaş/Melodik ya da Armonik düğmeleriyle aralığı tekrar dinleyebilirsin."
+    ],
+    miyoFocusTip: "Armonik (aynı anda) duyduğunda iki sesin sürtünmesine dikkat et; 2'liler birbirine yaslanır, 3'lüler daha sıcak kaynaşır.",
+    examQuestionCount: 10,
+    examPassThreshold: 0.8,
+  },
+  {
+    id: 3,
+    numberLabel: 'Seviye 03',
     title: "4'lü ve 5'li Aralıklar",
     subtitle: "2'li ve 3'lülere ek olarak Tam 4'lü, Triton (A4/e5) ve Tam 5'li aralıkları",
     category: 'perfect_intervals',
@@ -73,8 +95,8 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
     examPassThreshold: 0.8,
   },
   {
-    id: 3,
-    numberLabel: 'Seviye 03',
+    id: 4,
+    numberLabel: 'Seviye 04',
     title: "Geniş Aralıklar (6'lı, 7'li, 8'li)",
     subtitle: "12 tonda Küçük/Büyük 6'lı, Küçük/Büyük 7'li ve Oktav (8'li) aralıkları",
     category: 'wide_intervals',
@@ -91,8 +113,8 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
     examPassThreshold: 0.8,
   },
   {
-    id: 4,
-    numberLabel: 'Seviye 04',
+    id: 5,
+    numberLabel: 'Seviye 05',
     title: 'Çoklu Ses İşitme',
     subtitle: 'Konservatuvar hazırlık: Aynı anda çalınan 2 ve 3 sesi piyano ve dizekte bulma',
     category: 'multi_note',
@@ -109,8 +131,8 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
     examPassThreshold: 0.8,
   },
   {
-    id: 5,
-    numberLabel: 'Seviye 05',
+    id: 6,
+    numberLabel: 'Seviye 06',
     title: 'Akor Tanıma ve Çevrimler',
     subtitle: 'Kök durum ve çevrimlerde Majör, Minör, Eksik, Artık ve Yedili akorlar',
     category: 'chords',
@@ -127,8 +149,8 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
     examPassThreshold: 0.8,
   },
   {
-    id: 6,
-    numberLabel: 'Seviye 06',
+    id: 7,
+    numberLabel: 'Seviye 07',
     title: 'Kadanslar ve İleri İşitme',
     subtitle: 'I–IV–V–I yürüyüşleriyle Tam, Yarım, Plagal ve Kırık Kadans çözümleme',
     category: 'cadences',
@@ -145,8 +167,8 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
     examPassThreshold: 0.8,
   },
   {
-    id: 7,
-    numberLabel: 'Seviye 07',
+    id: 8,
+    numberLabel: 'Seviye 08',
     title: 'Ezgi Diktesi (Dizeğe Yazma)',
     subtitle: 'Duyduğun melodik cümleyi etkileşimli Sol Anahtarlı Dizek üzerine tek tek işaretle',
     category: 'dictation',
@@ -164,8 +186,8 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
     examPassThreshold: 0.8,
   },
   {
-    id: 8,
-    numberLabel: 'Seviye 08',
+    id: 9,
+    numberLabel: 'Seviye 09',
     title: 'Ritim Tekrarı ve Tartım',
     subtitle: '2/4, 3/4 ve 4/4 tartım kalıplarını metronom eşliğinde vuruşla tekrarlama',
     category: 'rhythm',
@@ -561,35 +583,208 @@ export class CurriculumRepository {
   public generateQuestion(levelId: LevelId, questionIndex = 0, previousAnswerId?: string): EarQuestion {
     switch (levelId) {
       case 1:
-        return this.generateIntervalQuestion(1, previousAnswerId);
+        return this.generateNoteReadingQuestion(previousAnswerId);
       case 2:
-        return this.generateIntervalQuestion(2, previousAnswerId);
+        return this.generateIntervalQuestion(2, 1, previousAnswerId);
       case 3:
-        return this.generateIntervalQuestion(3, previousAnswerId);
+        return this.generateIntervalQuestion(3, 2, previousAnswerId);
       case 4:
-        return this.generateMultiNoteQuestion(questionIndex);
+        return this.generateIntervalQuestion(4, 3, previousAnswerId);
       case 5:
-        return this.generateChordQuestion(previousAnswerId);
+        return this.generateMultiNoteQuestion(questionIndex);
       case 6:
-        return this.generateCadenceQuestion(previousAnswerId);
+        return this.generateChordQuestion(previousAnswerId);
       case 7:
-        return this.generateDictationQuestion(questionIndex);
+        return this.generateCadenceQuestion(previousAnswerId);
       case 8:
+        return this.generateDictationQuestion(questionIndex);
+      case 9:
         return this.generateRhythmQuestion(previousAnswerId);
     }
   }
 
-  private generateIntervalQuestion(levelId: 1 | 2 | 3, previousAnswerId?: string): EarQuestion {
-    // Level 1: 2nds & 3rds
-    // Level 2: Cumulative 2nds & 3rds + 4ths, Triton & 5ths (weighted ~68% toward 4ths & 5ths)
-    // Level 3: Wide intervals (6ths, 7ths & Octave)
+  private generateNoteReadingQuestion(previousAnswerId?: string): EarQuestion {
+    const clef: ClefType = Math.random() < 0.5 ? 'treble' : 'bass';
+
+    // Wide multi-octave range covering staff lines + up to 2 ledger lines below & above:
+    // Treble (Sol): step -4 (La3) through step 12 (Do6)
+    // Bass   (Fa):  step -4 (Do2) through step 12 (Mi4)
+    const buildCandidate = (): SpelledStaffNote => {
+      const step = randomInt(-4, 12);
+      const plain = buildSpelledStaffNote(clef, step, null);
+      const letter = plain.solfege; // 'Do' | 'Re' | 'Mi' | 'Fa' | 'Sol' | 'La' | 'Si'
+
+      // Choose realistic conservatory accidentals: mostly plain, ♯, ♭, and rare explicit ♮ (~7%)
+      const roll = Math.random();
+      let accidental: StaffAccidental = null;
+      if (roll < 0.25) {
+        // Avoid rare enharmonics Mi♯ / Si♯ — keep plain note as-is
+        accidental = letter !== 'Mi' && letter !== 'Si' ? 'sharp' : null;
+      } else if (roll < 0.5) {
+        // Avoid rare enharmonics Do♭ / Fa♭ — keep plain note as-is
+        accidental = letter !== 'Do' && letter !== 'Fa' ? 'flat' : null;
+      } else if (roll < 0.57) {
+        accidental = 'natural';
+      }
+
+      return buildSpelledStaffNote(clef, step, accidental);
+    };
+
+    // Normalize pitch key so plain "Fa" and explicit "Fa♮" never collide as duplicate choices
+    const pitchChoiceKey = (note: SpelledStaffNote): string => {
+      const base = note.solfege.replace(/[♯♭♮]/g, '');
+      const effAcc = note.accidental === 'natural' ? 'nat' : (note.accidental ?? 'nat');
+      return `${base}-${effAcc}`;
+    };
+
+    let target = buildCandidate();
+    for (let tries = 0; tries < 10; tries++) {
+      if (pitchChoiceKey(target) !== previousAnswerId) break;
+      target = buildCandidate();
+    }
+
+    const formatSublabel = (note: SpelledStaffNote): string => {
+      if (note.accidental === 'sharp') return 'Diyez';
+      if (note.accidental === 'flat') return 'Bemol';
+      return 'Doğal';
+    };
+
+    const targetKey = pitchChoiceKey(target);
+
+    // Build 3 smart conservatory distractors (wrong accidental, opposite clef trap, neighboring step)
+    const distractorMap = new Map<string, SpelledStaffNote>();
+    const addDistractor = (cand: SpelledStaffNote) => {
+      const key = pitchChoiceKey(cand);
+      if (key === targetKey) return;
+      if (!distractorMap.has(key)) {
+        distractorMap.set(key, cand);
+      }
+    };
+
+    // Keep distractors clean: never spam ♮ on distractors; use null when not ♯ or ♭
+    const distractorAcc: StaffAccidental =
+      target.accidental === 'sharp' || target.accidental === 'flat' ? target.accidental : null;
+
+    // 1. Wrong accidental on the same note (e.g. Fa♯ vs Fa or Fa♭)
+    const altAccidentals: StaffAccidental[] =
+      target.accidental === 'sharp'
+        ? Math.random() < 0.5
+          ? [null, 'flat']
+          : ['flat', null]
+        : target.accidental === 'flat'
+          ? Math.random() < 0.5
+            ? [null, 'sharp']
+            : ['sharp', null]
+          : Math.random() < 0.5
+            ? ['sharp', 'flat']
+            : ['flat', 'sharp'];
+    for (const altAcc of altAccidentals) {
+      const baseLetter = target.solfege.replace(/[♯♭♮]/g, '');
+      if (altAcc === 'sharp' && (baseLetter === 'Mi' || baseLetter === 'Si')) continue;
+      if (altAcc === 'flat' && (baseLetter === 'Do' || baseLetter === 'Fa')) continue;
+      addDistractor(buildSpelledStaffNote(clef, target.diatonicStep, altAcc));
+      if (distractorMap.size >= 1) break;
+    }
+
+    // 2. Opposite-clef reading trap (classic Sol vs Fa clef confusion!)
+    const oppositeClef: ClefType = clef === 'treble' ? 'bass' : 'treble';
+    const oppPlain = buildSpelledStaffNote(oppositeClef, target.diatonicStep, null);
+    const oppAcc =
+      distractorAcc === 'sharp' && (oppPlain.solfege === 'Mi' || oppPlain.solfege === 'Si')
+        ? null
+        : distractorAcc === 'flat' && (oppPlain.solfege === 'Do' || oppPlain.solfege === 'Fa')
+          ? null
+          : distractorAcc;
+    addDistractor(buildSpelledStaffNote(oppositeClef, target.diatonicStep, oppAcc));
+
+    // 3. Neighboring diatonic steps (±1, ±2, ±3)
+    const stepOffsets = [-2, -1, 1, 2, 3, -3].sort(() => Math.random() - 0.5);
+    for (const off of stepOffsets) {
+      if (distractorMap.size >= 3) break;
+      const nextStep = Math.max(-4, Math.min(12, target.diatonicStep + off));
+      const baseNote = buildSpelledStaffNote(clef, nextStep, null);
+      const validAcc =
+        distractorAcc === 'sharp' && (baseNote.solfege === 'Mi' || baseNote.solfege === 'Si')
+          ? null
+          : distractorAcc === 'flat' && (baseNote.solfege === 'Do' || baseNote.solfege === 'Fa')
+            ? null
+            : distractorAcc;
+      addDistractor(buildSpelledStaffNote(clef, nextStep, validAcc));
+    }
+
+    // Fill any remaining slot if needed
+    while (distractorMap.size < 3) {
+      const fallbackStep = randomInt(-4, 12);
+      addDistractor(buildSpelledStaffNote(clef, fallbackStep, null));
+    }
+
+    const letters: Array<'A' | 'B' | 'C' | 'D'> = ['A', 'B', 'C', 'D'];
+    const allChoices = [target, ...Array.from(distractorMap.values()).slice(0, 3)].sort(
+      () => Math.random() - 0.5
+    );
+
+    const options: AnswerOption[] = allChoices.map((note, idx) => ({
+      id: pitchChoiceKey(note),
+      label: note.solfege,
+      sublabel: formatSublabel(note),
+      letter: letters[idx],
+    }));
+
+    const clefTitle = clef === 'treble' ? 'Sol Anahtarı' : 'Fa Anahtarı';
+    const ledgerNote =
+      target.diatonicStep <= -2
+        ? 'Alt Ek Çizgi'
+        : target.diatonicStep >= 10
+          ? 'Üst Ek Çizgi'
+          : 'Dizek İçi';
+    const accLabel =
+      target.accidental === 'sharp'
+        ? 'Diyez (♯)'
+        : target.accidental === 'flat'
+          ? 'Bemol (♭)'
+          : target.accidental === 'natural'
+            ? 'Natürel (♮)'
+            : 'Doğal';
+    const anchorTip =
+      clef === 'treble'
+        ? 'Sol Anahtarı’nda 2. çizgi Sol, ilk alt ek çizgi ise Orta Do’dur.'
+        : 'Fa Anahtarı’nda iki noktanın arasındaki 4. çizgi Fa, ilk üst ek çizgi ise Orta Do’dur.';
+
+    return {
+      id: `q-l1-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      levelId: 1,
+      kind: 'note_reading',
+      category: 'note_reading',
+      prompt: 'Dizekteki notanın doğru adını seç (A, B, C, D)',
+      notes: [target.midi],
+      clef,
+      spelledNote: target,
+      defaultPlayback: 'melodic',
+      options,
+      correctOptionId: targetKey,
+      answerTitle: target.solfege,
+      theoryDetail: `${clefTitle} · ${accLabel} · ${ledgerNote}`,
+      miyoHintText: `Bu nota ${clefTitle} üzerinde ${target.solfege} idi (${ledgerNote}). ${anchorTip}`,
+      rootLabel: target.solfege,
+      presentationBadge: `${clefTitle} · ${ledgerNote}`,
+    };
+  }
+
+  private generateIntervalQuestion(
+    levelId: 2 | 3 | 4,
+    intervalTier: 1 | 2 | 3,
+    previousAnswerId?: string
+  ): EarQuestion {
+    // Tier 1 (Level 2): 2nds & 3rds
+    // Tier 2 (Level 3): Cumulative 2nds & 3rds + 4ths, Triton & 5ths (weighted ~68% toward 4ths & 5ths)
+    // Tier 3 (Level 4): Wide intervals (6ths, 7ths & Octave)
     const optionPool =
-      levelId === 2
+      intervalTier === 2
         ? INTERVAL_LIBRARY.filter((i) => i.level === 1 || i.level === 2)
-        : INTERVAL_LIBRARY.filter((i) => i.level === levelId);
+        : INTERVAL_LIBRARY.filter((i) => i.level === intervalTier);
 
     let samplingPool = optionPool;
-    if (levelId === 2) {
+    if (intervalTier === 2) {
       const focusPool = INTERVAL_LIBRARY.filter((i) => i.level === 2);
       const reviewPool = INTERVAL_LIBRARY.filter((i) => i.level === 1);
       samplingPool = Math.random() < 0.68 ? focusPool : reviewPool;
@@ -632,9 +827,9 @@ export class CurriculumRepository {
 
     const noteNames = `${midiToSolfege(notes[0])} – ${midiToSolfege(notes[1])}`;
     const category =
-      levelId === 1
+      intervalTier === 1
         ? 'basic_intervals'
-        : levelId === 2
+        : intervalTier === 2
           ? 'perfect_intervals'
           : 'wide_intervals';
 
@@ -695,8 +890,8 @@ export class CurriculumRepository {
     const solfegeList = notes.map((n) => midiToSolfege(n)).join(' – ');
 
     return {
-      id: `q-l4-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      levelId: 4,
+      id: `q-l5-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      levelId: 5,
       kind: 'multi_note',
       category: 'multi_note',
       prompt: `Aynı anda basılan ${targetNoteCount} sesi piyano tuşlarından bul`,
@@ -750,8 +945,8 @@ export class CurriculumRepository {
     const invLabel = inversionLabels[inversionIndex];
 
     return {
-      id: `q-l5-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      levelId: 5,
+      id: `q-l6-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      levelId: 6,
       kind: 'chord',
       category: 'chords',
       prompt: 'Duyduğun akorun türünü seç',
@@ -787,8 +982,8 @@ export class CurriculumRepository {
     const tonalityName = `${midiToSolfege(tonicMidi, false)} Majör`;
 
     return {
-      id: `q-l6-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      levelId: 6,
+      id: `q-l7-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      levelId: 7,
       kind: 'cadence',
       category: 'cadences',
       prompt: 'Akor yürüyüşünün sonundaki kadans türünü belirle',
@@ -839,8 +1034,8 @@ export class CurriculumRepository {
     const solfegeSeq = notes.map((m) => midiToSolfege(m)).join(' – ');
 
     return {
-      id: `q-l7-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      levelId: 7,
+      id: `q-l8-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      levelId: 8,
       kind: 'dictation',
       category: 'dictation',
       prompt: `Duyduğun ${noteCount} notalık ezgiyi dizek üzerine sırayla işaretle`,
@@ -863,8 +1058,8 @@ export class CurriculumRepository {
     const spec = pickRandom(filtered.length > 0 ? filtered : RHYTHM_LIBRARY);
 
     return {
-      id: `q-l8-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      levelId: 8,
+      id: `q-l9-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      levelId: 9,
       kind: 'rhythm',
       category: 'rhythm',
       prompt: `${spec.timeSignature} ölçüsündeki tartımı dinle ve vuruş pediyle tekrarla`,

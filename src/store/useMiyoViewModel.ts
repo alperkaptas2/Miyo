@@ -44,8 +44,10 @@ function createInitialProgress(): UserProgress {
       6: createInitialLevelProgress(),
       7: createInitialLevelProgress(),
       8: createInitialLevelProgress(),
+      9: createInitialLevelProgress(),
     },
     categories: {
+      note_reading: { attempts: 0, correct: 0 },
       basic_intervals: { attempts: 0, correct: 0 },
       perfect_intervals: { attempts: 0, correct: 0 },
       wide_intervals: { attempts: 0, correct: 0 },
@@ -76,8 +78,10 @@ function loadProgress(): UserProgress {
         6: { ...base.levels[6], ...(parsed.levels?.[6] ?? {}) },
         7: { ...base.levels[7], ...(parsed.levels?.[7] ?? {}) },
         8: { ...base.levels[8], ...(parsed.levels?.[8] ?? {}) },
+        9: { ...base.levels[9], ...(parsed.levels?.[9] ?? {}) },
       },
       categories: {
+        note_reading: { ...base.categories.note_reading, ...(parsed.categories?.note_reading ?? {}) },
         basic_intervals: { ...base.categories.basic_intervals, ...(parsed.categories?.basic_intervals ?? {}) },
         perfect_intervals: { ...base.categories.perfect_intervals, ...(parsed.categories?.perfect_intervals ?? {}) },
         wide_intervals: { ...base.categories.wide_intervals, ...(parsed.categories?.wide_intervals ?? {}) },
@@ -254,18 +258,20 @@ export function useMiyoViewModel() {
       setMiyoMood('idle');
 
       const promptBubble =
-        q.kind === 'dictation'
-          ? `İlk ses ${midiToSolfege(q.notes[0])}. Ezgiyi dinle ve notaları dizek üzerindeki çizgi veya aralıklara sırayla yerleştir.`
-          : q.kind === 'rhythm'
-            ? `Önce ${q.rhythm?.timeSignature} sayımını ve tartımı dinle; ardından ‘Tartımı Tekrarla’ya basıp aynı zamanlamayla vur.`
-            : q.kind === 'multi_note'
-              ? `Dikkatle dinle: Aynı anda ${q.targetNoteCount} ses çalınacak. İstersen önce Do4 referansını dinleyebilirsin.`
-              : q.kind === 'cadence'
-                ? 'Yürüyüşün son iki akoruna kulak ver. Cümle nasıl kapanıyor?'
-                : 'Kulaklarını kabart! Sesi dinle ve istersen Yavaş/Melodik ya da Armonik olarak tekrar çal.';
+        q.kind === 'note_reading'
+          ? `${q.clef === 'bass' ? 'Fa Anahtarı' : 'Sol Anahtarı'} üzerindeki notaya ve değiştirici işaretine dikkatlice bak; A, B, C, D seçeneklerinden doğru notayı seç!`
+          : q.kind === 'dictation'
+            ? `İlk ses ${midiToSolfege(q.notes[0])}. Ezgiyi dinle ve notaları dizek üzerindeki çizgi veya aralıklara sırayla yerleştir.`
+            : q.kind === 'rhythm'
+              ? `Önce ${q.rhythm?.timeSignature} sayımını ve tartımı dinle; ardından ‘Tartımı Tekrarla’ya basıp aynı zamanlamayla vur.`
+              : q.kind === 'multi_note'
+                ? `Dikkatle dinle: Aynı anda ${q.targetNoteCount} ses çalınacak. İstersen önce Do4 referansını dinleyebilirsin.`
+                : q.kind === 'cadence'
+                  ? 'Yürüyüşün son iki akoruna kulak ver. Cümle nasıl kapanıyor?'
+                  : 'Kulaklarını kabart! Sesi dinle ve istersen Yavaş/Melodik ya da Armonik olarak tekrar çal.';
       setMiyoSpeech(promptBubble);
 
-      if (autoPlay) {
+      if (autoPlay && q.kind !== 'note_reading') {
         window.setTimeout(() => {
           playQuestionAudio(q, 'default');
         }, 200);
@@ -387,14 +393,23 @@ export function useMiyoViewModel() {
       if (isCorrect) {
         setSessionCorrectCount((c) => c + 1);
         setMiyoMood('happy');
-        setMiyoSpeech(`Harika kulak! ${currentQuestion.answerTitle} doğru cevap.`);
+        setMiyoSpeech(
+          currentQuestion.kind === 'note_reading'
+            ? `Miyav! Harika okuma! ${currentQuestion.answerTitle} doğru cevap.`
+            : `Miyav! Harika kulak! ${currentQuestion.answerTitle} doğru cevap.`
+        );
         setFeedback({
           isCorrect: true,
           selectedOptionId: optionId,
           headline: `Doğru · ${currentQuestion.answerTitle}`,
           detail: currentQuestion.theoryDetail,
         });
-        pianoSynth.playMiyoPurrChime();
+        if (currentQuestion.kind === 'note_reading' && currentQuestion.notes[0] !== undefined) {
+          pianoSynth.playNote(currentQuestion.notes[0], 0.95, 0, 0.58);
+          pianoSynth.playMiyoMeow(0.14, 'happy');
+        } else {
+          pianoSynth.playMiyoMeow(0, 'happy');
+        }
       } else {
         setMiyoMood('hint');
         setMiyoSpeech(currentQuestion.miyoHintText);
@@ -590,14 +605,14 @@ export function useMiyoViewModel() {
       const passed = score / total >= levelDef.examPassThreshold;
 
       let newlyUnlockedLevel: LevelId | null = null;
-      if (passed && activeLevelId < 6 && progress.unlockedLevel === activeLevelId) {
+      if (passed && activeLevelId < 7 && progress.unlockedLevel === activeLevelId) {
         newlyUnlockedLevel = (activeLevelId + 1) as LevelId;
       }
 
       setProgress((old) => {
         const oldLvl = old.levels[activeLevelId];
         const nextUnlocked =
-          passed && activeLevelId < 6
+          passed && activeLevelId < 7
             ? (Math.max(old.unlockedLevel, activeLevelId + 1) as LevelId)
             : old.unlockedLevel;
 
@@ -632,7 +647,7 @@ export function useMiyoViewModel() {
             ? `Tebrikler! %${percentage} başarıyla Bölüm Sonu Testini geçtin ve Seviye 0${newlyUnlockedLevel} açıldı!`
             : `Harika! %${percentage} başarıyla bölümü ustalıkla tamamladın.`
         );
-        pianoSynth.playMiyoPurrChime();
+        pianoSynth.playMiyoMeow(0, 'excited');
       } else {
         setMiyoMood('hint');
         setMiyoSpeech(
@@ -642,7 +657,8 @@ export function useMiyoViewModel() {
       return;
     }
 
-    loadNewQuestion(activeLevelId, questionIndex + 1, currentQuestion.correctOptionId, true);
+    const prevKey = currentQuestion.correctOptionId;
+    loadNewQuestion(activeLevelId, questionIndex + 1, prevKey, true);
   }, [
     activeLevelId,
     currentQuestion,

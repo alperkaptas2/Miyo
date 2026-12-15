@@ -19,6 +19,7 @@ import { RhythmEvaluationResult, RhythmTapStage } from '../components/RhythmTapS
 import { VirtualPiano } from '../components/VirtualPiano';
 import { AnswerFeedback } from '../store/useMiyoViewModel';
 import {
+  ClefType,
   EarQuestion,
   ExamResultSummary,
   ExerciseMode,
@@ -99,7 +100,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
   onEvaluateRhythm,
   onNextQuestion,
 }) => {
-  // Keyboard ergonomics: Space replays sound (except in Rhythm where Space taps pad), Enter advances
+  // Keyboard ergonomics: Space replays sound (except in Rhythm), A/B/C/D picks options, Enter advances
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (showLevelIntro || examSummary || !question) return;
@@ -111,21 +112,58 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
       } else if (e.code === 'Enter' && feedback) {
         e.preventDefault();
         onNextQuestion();
+      } else if (!feedback && question.options && question.options.some((o) => o.letter)) {
+        const key = e.key.toUpperCase();
+        if (key === 'A' || key === 'B' || key === 'C' || key === 'D') {
+          const matched = question.options.find((o) => o.letter === key);
+          if (matched) {
+            e.preventDefault();
+            onSelectOption(matched.id);
+          }
+        }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [examSummary, feedback, onNextQuestion, onPlayQuestion, question, showLevelIntro]);
+  }, [examSummary, feedback, onNextQuestion, onPlayQuestion, onSelectOption, question, showLevelIntro]);
 
-  // Compute live staff notes for Levels 1–5
+  // Compute live staff notes for visual Note Reading & Ear Training levels
   const staffData = useMemo((): {
     notes: StaffNoteHighlight[];
+    clef: ClefType;
     staffMode: 'harmonic' | 'melodic';
     caption: string;
     hideLabels: boolean;
   } => {
     if (!question) {
-      return { notes: [], staffMode: 'harmonic', caption: '', hideLabels: true };
+      return { notes: [], clef: 'treble', staffMode: 'harmonic', caption: '', hideLabels: true };
+    }
+
+    if (question.kind === 'note_reading' && question.spelledNote) {
+      const sn = question.spelledNote;
+      const state: StaffNoteHighlight['state'] = !feedback
+        ? playingNotes.includes(sn.midi)
+          ? 'playing'
+          : 'selected'
+        : feedback.isCorrect
+          ? 'correct'
+          : 'target';
+
+      return {
+        notes: [
+          {
+            midi: sn.midi,
+            state,
+            diatonicStep: sn.diatonicStep,
+            accidental: sn.accidental,
+            displayLabel: sn.solfege,
+          },
+        ],
+        clef: sn.clef,
+        staffMode: 'harmonic',
+        caption: feedback ? question.answerTitle : question.presentationBadge,
+        hideLabels: !feedback,
+      };
     }
 
     if (question.kind === 'multi_note') {
@@ -135,6 +173,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
             midi,
             state: playingNotes.includes(midi) ? 'playing' : 'selected',
           })),
+          clef: 'treble',
           staffMode: 'harmonic',
           caption: `${selectedNotes.length} / ${question.targetNoteCount} ses seçildi`,
           hideLabels: false,
@@ -160,6 +199,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
 
       return {
         notes: highlights,
+        clef: 'treble',
         staffMode: 'harmonic',
         caption: feedback.isCorrect ? 'Tüm sesler doğru' : 'Doğru sesler ve seçimlerin',
         hideLabels: false,
@@ -169,6 +209,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
     if (!feedback) {
       return {
         notes: [],
+        clef: 'treble',
         staffMode: question.defaultPlayback === 'melodic' ? 'melodic' : 'harmonic',
         caption: isPlayingAudio ? 'Dinleniyor...' : 'Cevap sonrası dizekte görünür',
         hideLabels: true,
@@ -189,6 +230,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
             ? 'correct'
             : 'target',
       })),
+      clef: 'treble',
       staffMode: question.defaultPlayback === 'melodic' ? 'melodic' : 'harmonic',
       caption: question.answerTitle,
       hideLabels: false,
@@ -389,7 +431,13 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
               onClick={onBeginFromIntro}
               className="btn-gold min-h-[48px] px-7 py-3 rounded-xl text-sm inline-flex items-center gap-2 whitespace-nowrap shrink-0"
             >
-              <span>{mode === 'exam' ? 'Testi Başlat' : 'Dinlemeye Başla'}</span>
+              <span>
+                {mode === 'exam'
+                  ? 'Testi Başlat'
+                  : level.questionKind === 'note_reading'
+                    ? 'Okumaya Başla'
+                    : 'Dinlemeye Başla'}
+              </span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
@@ -401,6 +449,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
   // 3. ACTIVE QUESTION STAGE
   if (!question) return null;
 
+  const isNoteReading = question.kind === 'note_reading';
   const isMultiNote = question.kind === 'multi_note';
   const isDictation = question.kind === 'dictation';
   const isRhythm = question.kind === 'rhythm';
@@ -520,13 +569,15 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
               </div>
             )}
 
-            {/* Read-Only Staff Monitor (Levels 1–5 only; Level 6 has full interactive staff on right) */}
+            {/* Read-Only Staff Monitor (prominent on Level 01 Note Reading with Sol & Fa clefs) */}
             {!isDictation && !isRhythm && (
               <MusicalStaff
                 notes={staffData.notes}
+                clef={staffData.clef}
                 mode={staffData.staffMode}
                 caption={staffData.caption}
                 hideNoteLabels={staffData.hideLabels}
+                prominent={isNoteReading}
               />
             )}
 
@@ -538,7 +589,13 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                 className="btn-gold w-full min-h-[48px] px-5 py-3 rounded-xl text-sm flex items-center justify-center gap-2"
               >
                 <Volume2 className="w-4 h-4" />
-                <span>{isPlayingAudio ? 'Çalınıyor...' : 'Tekrar Dinle'}</span>
+                <span>
+                  {isPlayingAudio
+                    ? 'Çalınıyor...'
+                    : isNoteReading
+                      ? 'Notayı Dinle'
+                      : 'Tekrar Dinle'}
+                </span>
                 {!isRhythm && (
                   <span className="text-[11px] font-mono opacity-75 hidden sm:inline">
                     (Boşluk)
@@ -546,7 +603,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                 )}
               </button>
 
-              {isRhythm ? (
+              {isNoteReading ? null : isRhythm ? (
                 <button
                   type="button"
                   onClick={() => onPlayQuestion(question, 'slow_melodic')}
@@ -663,17 +720,32 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                       type="button"
                       disabled={Boolean(feedback)}
                       onClick={() => onSelectOption(opt.id)}
-                      className={`m3-card-press min-h-[62px] rounded-2xl border px-4 py-3.5 text-left flex items-center justify-between gap-3 ${cardClasses}`}
+                      className={`m3-card-press min-h-[64px] rounded-2xl border px-4 py-3.5 text-left flex items-center justify-between gap-3 ${cardClasses}`}
                     >
-                      <div>
-                        <div className="text-sm sm:text-[15px] font-semibold leading-snug">
-                          {opt.label}
-                        </div>
-                        {opt.sublabel && (
-                          <div className="text-xs font-mono text-[#94A3B8] mt-0.5">
-                            {opt.sublabel}
-                          </div>
+                      <div className="flex items-center gap-3 min-w-0">
+                        {opt.letter && (
+                          <span
+                            className={`w-9 h-9 rounded-xl font-mono text-sm font-bold flex items-center justify-center shrink-0 border ${
+                              feedback && isCorrectOpt
+                                ? 'bg-[#10B981]/25 border-[#34D399]/60 text-[#34D399]'
+                                : feedback && isSelected && !feedback.isCorrect
+                                  ? 'bg-[#F43F5E]/25 border-[#FB7185]/60 text-[#FB7185]'
+                                  : 'bg-[#0B1221]/80 border-[#F59E0B]/30 text-[#FCD34D]'
+                            }`}
+                          >
+                            {opt.letter}
+                          </span>
                         )}
+                        <div className="min-w-0">
+                          <div className="text-sm sm:text-[15px] font-semibold leading-snug">
+                            {opt.label}
+                          </div>
+                          {opt.sublabel && (
+                            <div className="text-xs font-mono text-[#94A3B8] mt-0.5">
+                              {opt.sublabel}
+                            </div>
+                          )}
+                        </div>
                       </div>
 
                       {feedback && isCorrectOpt && (

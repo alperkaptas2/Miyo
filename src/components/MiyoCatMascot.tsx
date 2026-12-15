@@ -1066,10 +1066,10 @@ export const MiyoCatMascot: React.FC<MiyoCatMascotProps> = ({
             </span>
             <span>
               {isPetted
-                ? 'Mırlıyor...'
+                ? 'Miyavlıyor...'
                 : accentLabel ??
                   (isHappy
-                    ? 'Mırlayarak kutluyor'
+                    ? 'Miyavlayarak kutluyor'
                     : isHint
                       ? 'Kulak İpucu'
                       : isTalking
