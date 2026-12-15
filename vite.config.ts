@@ -18,7 +18,7 @@ export default defineConfig(() => {
           id: '/',
           name: 'MİYO — Müzikal İşitme, Yazma ve Okuma',
           short_name: 'MİYO',
-          description: '12 tonun tamamını kapsayan 7 kademeli konservatuvar kulak eğitimi, ezgi diktesi, ritim tekrarı ve rehber kedin Miyo.',
+          description: '12 tonun tamamını kapsayan 8 kademeli konservatuvar kulak eğitimi, ezgi diktesi, ritim tekrarı ve rehber kedin Miyo.',
           lang: 'tr',
           theme_color: '#0F172A',
           background_color: '#0F172A',

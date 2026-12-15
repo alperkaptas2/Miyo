@@ -1,0 +1,13 @@
+{
+  "appId": "com.miyo.eartraining",
+  "appName": "MİYO",
+  "webDir": "dist",
+  "backgroundColor": "#0F172A",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#0F172A",
+    "allowMixedContent": false
+  }
+}
