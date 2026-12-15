@@ -3,6 +3,7 @@ import {
   BarChart3,
   Compass,
   Flame,
+  Glasses,
   Headphones,
   Piano,
   Volume2,
@@ -12,6 +13,7 @@ import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButto
 import { ExerciseScreen } from './screens/ExerciseScreen';
 import { FreePianoScreen } from './screens/FreePianoScreen';
 import { HomeScreen } from './screens/HomeScreen';
+import { MRStudioScreen } from './screens/MRStudioScreen';
 import { StatsScreen } from './screens/StatsScreen';
 import { useMiyoViewModel } from './store/useMiyoViewModel';
 import { AppTab } from './types/music';
@@ -24,6 +26,7 @@ const NAV_ITEMS: Array<{
   { id: 'home', label: 'Seviyeler', icon: Compass },
   { id: 'exercise', label: 'Egzersiz', icon: Headphones },
   { id: 'piano', label: 'Piyano', icon: Piano },
+  { id: 'mr', label: 'MR Masa', icon: Glasses },
   { id: 'stats', label: 'Gelişim', icon: BarChart3 },
 ];
 
@@ -31,6 +34,7 @@ const TAB_TITLES: Record<AppTab, string> = {
   home: 'MİYO',
   exercise: 'Egzersiz',
   piano: 'Piyano Stüdyosu',
+  mr: 'Quest 3S MR Masası',
   stats: 'Gelişim Karnesi',
 };
 
@@ -49,7 +53,11 @@ export default function App() {
   return (
     <div className="min-h-[100dvh] bg-[#0F172A] text-[#F8F6F1] flex flex-col select-none">
       {/* Compact Native Android Material 3 Top App Bar (56px) */}
-      <header className="sticky top-0 z-30 h-14 bg-[#0B1221]/92 backdrop-blur-xl border-b border-[#F8F6F1]/8">
+      <header
+        className={`sticky top-0 z-30 h-14 border-b border-[#F8F6F1]/8 ${
+          vm.activeTab === 'mr' ? 'bg-[#0B1221]' : 'bg-[#0B1221]/92 backdrop-blur-xl'
+        }`}
+      >
         <div className="max-w-5xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-3">
           {/* Brand / Current App Screen Title */}
           <button
@@ -123,8 +131,10 @@ export default function App() {
       {/* Main Scrollable App Viewport */}
       <main
         key={vm.activeTab}
-        className={`animate-screen-in flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 pt-4 sm:pt-6 ${
-          isImmersiveExercise ? 'pb-10' : 'pb-28'
+        className={`animate-screen-in flex-1 w-full max-w-5xl mx-auto ${
+          vm.activeTab === 'mr'
+            ? 'px-2 sm:px-4 pt-2 pb-20'
+            : `px-4 sm:px-6 pt-4 sm:pt-6 ${isImmersiveExercise ? 'pb-10' : 'pb-28'}`
         }`}
       >
         {vm.activeTab === 'home' && (
@@ -177,6 +187,8 @@ export default function App() {
 
         {vm.activeTab === 'piano' && <FreePianoScreen />}
 
+        {vm.activeTab === 'mr' && <MRStudioScreen />}
+
         {vm.activeTab === 'stats' && (
           <StatsScreen
             levels={vm.levels}
@@ -193,9 +205,11 @@ export default function App() {
       {!isImmersiveExercise && (
         <nav
           aria-label="Alt gezinme menüsü"
-          className="fixed bottom-0 left-0 right-0 z-40 bg-[#0B1221]/95 backdrop-blur-xl border-t border-[#F8F6F1]/10 pb-safe"
+          className={`fixed bottom-0 left-0 right-0 z-40 border-t border-[#F8F6F1]/10 pb-safe ${
+            vm.activeTab === 'mr' ? 'bg-[#0B1221]' : 'bg-[#0B1221]/95 backdrop-blur-xl'
+          }`}
         >
-          <div className="max-w-lg mx-auto grid grid-cols-4 h-[68px] px-2">
+          <div className="max-w-lg mx-auto grid grid-cols-5 h-[68px] px-1">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const active = vm.activeTab === item.id;

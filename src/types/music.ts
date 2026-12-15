@@ -1,6 +1,6 @@
 export type MiyoMood = 'idle' | 'talking' | 'happy' | 'hint';
 
-export type AppTab = 'home' | 'exercise' | 'piano' | 'stats';
+export type AppTab = 'home' | 'exercise' | 'piano' | 'mr' | 'stats';
 
 export type ExerciseMode = 'practice' | 'exam';
 
