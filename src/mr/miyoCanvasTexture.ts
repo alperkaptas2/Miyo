@@ -573,116 +573,117 @@ export function createClefCanvasTexture(
   canvas.height = H;
   const ctx = canvas.getContext('2d');
 
-  const stepToY = (step: number) => 512 - (step - 4) * 64;
-
   if (ctx) {
     ctx.clearRect(0, 0, W, H);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    const goldGrad = ctx.createLinearGradient(0, 120, 0, 900);
+    const goldGrad = ctx.createLinearGradient(0, 80, 0, 940);
     goldGrad.addColorStop(0, '#FEF08A');
     goldGrad.addColorStop(0.5, '#FCD34D');
     goldGrad.addColorStop(1, '#F59E0B');
 
+    ctx.strokeStyle = goldGrad;
+    ctx.fillStyle = goldGrad;
+
     if (clef === 'treble') {
-      // Pure vector calligraphic Sol Anahtarı (Treble Clef):
-      // Top loop peaks at step 10.6 (y=90, never clipped!), spiral wraps Line 2 (step=2, y=640),
-      // bottom J-hook & finial ball rests cleanly below Line 1 (step=-2.1, y=902).
-      const cx = 252;
-      const yTop = stepToY(10.6); // 89.6px
-      const yL5 = stepToY(8); // 256px
-      const yL4 = stepToY(6); // 384px
-      const yL3 = stepToY(4); // 512px
-      const yL2 = stepToY(2); // 640px (Sol / G4 center!)
-      const yL1 = stepToY(0); // 768px
-      const yTail = stepToY(-2.0); // 896px
+      // Exact calligraphic Sol Anahtarı vector from TrebleClefStaffGlyph (64×128 space):
+      // Staff lines in 64×128 space sit 14 units apart (Line 5=34, Line 4=48, Line 3=62, Line 2=76, Line 1=90).
+      // Staff lines in 512×1024 texture sit 128px apart (Line 5=256, Line 3=512, Line 2=640, Line 1=768).
+      // Exact scale = 128 / 14 = 9.142857 -> maps Line 2 (76) -> y = 640 (Sol4) with ZERO clipping!
+      const s = 128 / 14;
+      const ox = W * 0.5 - 32.5 * s;
+      const oy = 512 - 62 * s;
 
-      ctx.strokeStyle = goldGrad;
-      ctx.fillStyle = goldGrad;
+      ctx.save();
+      ctx.translate(ox, oy);
+      ctx.scale(s, s);
 
-      // 1. Central spine + graceful upper teardrop loop (from bottom tail up to top loop & back)
-      ctx.lineWidth = 22;
+      // Subtle warm glow behind the brass clef
+      ctx.shadowColor = 'rgba(245, 158, 11, 0.35)';
+      ctx.shadowBlur = 10;
+
+      // Primary continuous calligraphic G-clef spine, upper teardrop & Sol spiral
+      ctx.lineWidth = 4.3;
       ctx.beginPath();
-      // Start at bottom tail hook left of spine
-      ctx.moveTo(cx - 58, yTail - 16);
-      ctx.bezierCurveTo(cx - 46, yTail + 36, cx + 22, yTail + 34, cx + 26, yTail - 22);
-      // Rise straight/gently slanted up the central stem to the top finial
-      ctx.bezierCurveTo(cx + 32, yL1 - 40, cx - 22, yL4 + 20, cx - 24, yL5 - 12);
-      // Upper slender loop curving cleanly over step 10.6 (plenty of top padding!)
-      ctx.bezierCurveTo(cx - 26, yTop + 12, cx + 18, yTop - 6, cx + 44, yTop + 28);
-      ctx.bezierCurveTo(cx + 76, yTop + 72, cx + 48, yL5 + 48, cx - 32, yL4 + 28);
-      // Sweep down left into the generous lower belly resting on Line 1
-      ctx.bezierCurveTo(cx - 128, yL3 + 12, cx - 142, yL1 - 12, cx - 34, yL1 + 14);
-      // Curve smoothly right and up around Line 2 (Sol4!)
-      ctx.bezierCurveTo(cx + 88, yL1 + 32, cx + 132, yL2 - 18, cx + 92, yL3 - 8);
-      // Spiral inward over Line 3 down around Line 2 center
-      ctx.bezierCurveTo(cx + 54, yL3 - 56, cx - 42, yL3 - 10, cx - 48, yL2 + 4);
-      ctx.bezierCurveTo(cx - 54, yL2 + 52, cx - 6, yL2 + 78, cx + 30, yL2 + 44);
+      ctx.moveTo(23.5, 111.5);
+      ctx.bezierCurveTo(23.5, 118.5, 34, 120.5, 36.5, 112);
+      ctx.bezierCurveTo(38.5, 105, 36.5, 92, 35, 76);
+      ctx.bezierCurveTo(33.5, 56, 31, 32, 33, 16);
+      ctx.bezierCurveTo(34, 9.5, 38.5, 8.5, 41, 13.5);
+      ctx.bezierCurveTo(44, 19.5, 41, 29.5, 32.5, 39.5);
+      ctx.bezierCurveTo(22, 52, 13.5, 64, 14, 77.5);
+      ctx.bezierCurveTo(14.5, 89.5, 24.5, 95, 35.5, 93.5);
+      ctx.bezierCurveTo(46.5, 92, 52.5, 83, 50.5, 73);
+      ctx.bezierCurveTo(48.5, 63.5, 39.5, 59.5, 31.5, 63.5);
+      ctx.bezierCurveTo(24.5, 67, 23, 76.5, 28.5, 81.5);
+      ctx.bezierCurveTo(32, 84.5, 37, 83.5, 38.5, 79.5);
       ctx.stroke();
 
-      // Calligraphic weight accents on the sweeping belly & upper right shoulder
-      ctx.lineWidth = 30;
+      // Calligraphic weight swell on the sweeping outer belly
+      ctx.lineWidth = 5.4;
       ctx.beginPath();
-      ctx.moveTo(cx + 46, yTop + 34);
-      ctx.bezierCurveTo(cx + 72, yTop + 74, cx + 46, yL5 + 42, cx - 28, yL4 + 24);
+      ctx.moveTo(41, 13.5);
+      ctx.bezierCurveTo(44, 19.5, 41, 29.5, 32.5, 39.5);
+      ctx.bezierCurveTo(22, 52, 13.5, 64, 14, 77.5);
+      ctx.bezierCurveTo(14.5, 89.5, 24.5, 95, 35.5, 93.5);
       ctx.stroke();
 
-      ctx.lineWidth = 28;
+      // Classic round finial ball at bottom tail
       ctx.beginPath();
-      ctx.moveTo(cx - 112, yL2 - 10);
-      ctx.bezierCurveTo(cx - 112, yL1 - 2, cx - 40, yL1 + 18, cx + 30, yL1 + 12);
-      ctx.stroke();
-
-      // Classic round teardrop finial dot at bottom left tail
-      ctx.beginPath();
-      ctx.arc(cx - 56, yTail - 20, 24, 0, Math.PI * 2);
+      ctx.arc(23.5, 111.5, 4.5, 0, Math.PI * 2);
       ctx.fill();
+
+      ctx.restore();
     } else {
-      // Pure vector calligraphic Fa Anahtarı (Bass Clef):
-      // - Solid head dot centered EXACTLY on Line 4 (step = 6, y = 384px = Fa3!)
-      // - Upper arch rises cleanly to touch Line 5 (step = 8, y = 256px)
-      // - Sweeping curve tapers down smoothly to Space 1 / Line 1 (y = 720px)
-      // - Twin colon dots centered EXACTLY in Space 4 (step = 7, y = 320px) and
-      //   Space 3 (step = 5, y = 448px), framing Line 4 (Fa)!
-      const yL5 = stepToY(8); // 256px
-      const yS4 = stepToY(7); // 320px (upper dot!)
-      const yL4 = stepToY(6); // 384px (Fa3 anchor dot!)
-      const yS3 = stepToY(5); // 448px (lower dot!)
-      const yL2 = stepToY(2); // 640px
-      const yL1 = stepToY(0); // 768px
+      // Exact calligraphic Fa Anahtarı (Bass Clef) mapped cleanly to the 5-line grid:
+      //   Line 5 (step 8) = 256px
+      //   Space 4 (step 7) = 320px <-- Upper dot
+      //   Line 4 (step 6) = 384px  <-- Fa3 anchor dot center
+      //   Space 3 (step 5) = 448px <-- Lower dot
+      //   Line 3 (step 4) = 512px
+      //   Line 2 (step 2) = 640px
+      //   Line 1 (step 0) = 768px
+      // Using MusicalStaff's exact calibrated 12-unit staff coordinate system scaled by 128/12:
+      const s = 128 / 12;
+      const ox = W * 0.5 - 48.5 * s;
+      const oy = 512 - 80 * s; // Line 3 (y=80 in MusicalStaff) -> y=512
 
-      ctx.fillStyle = goldGrad;
-      ctx.strokeStyle = goldGrad;
+      ctx.save();
+      ctx.translate(ox, oy);
+      ctx.scale(s, s);
 
-      // 1. Anchor head dot squarely on Line 4 (Fa3)
-      const headX = 148;
+      ctx.shadowColor = 'rgba(245, 158, 11, 0.35)';
+      ctx.shadowBlur = 10;
+
+      // 1. Solid anchor comma-dot centered squarely on Line 4 (y = 68 -> 384px = Fa3)
       ctx.beginPath();
-      ctx.arc(headX, yL4, 34, 0, Math.PI * 2);
+      ctx.arc(36.5, 68, 5.1, 0, Math.PI * 2);
       ctx.fill();
 
-      // 2. Calligraphic C-hook sweeping up to Line 5 and down toward Line 1
-      ctx.lineWidth = 34;
+      // 2. Smooth calligraphic tapered F-clef arch (thick at right shoulder, graceful taper to Line 1)
       ctx.beginPath();
-      ctx.moveTo(headX - 8, yL4 - 16);
-      ctx.bezierCurveTo(headX - 10, yL5 + 6, headX + 80, yL5 - 10, headX + 148, yL5 + 40);
-      ctx.bezierCurveTo(headX + 204, yL4 - 6, headX + 196, yS3 + 68, headX + 120, yL2 + 12);
-      ctx.stroke();
-
-      // Tapered elegant lower tail finishing cleanly near Line 1
-      ctx.lineWidth = 22;
-      ctx.beginPath();
-      ctx.moveTo(headX + 136, yL2 - 14);
-      ctx.bezierCurveTo(headX + 94, yL2 + 54, headX + 22, yL1 - 46, headX - 42, yL1 - 22);
-      ctx.stroke();
-
-      // 3. Twin reference dots strictly straddling Line 4 (Space 4 above, Space 3 below!)
-      const dotX = 398;
-      const dotR = 23;
-      ctx.beginPath();
-      ctx.arc(dotX, yS4, dotR, 0, Math.PI * 2);
-      ctx.arc(dotX, yS3, dotR, 0, Math.PI * 2);
+      // Outer boundary from anchor head up over Line 5, curving around right shoulder to Line 1 tip
+      ctx.moveTo(31.8, 67.6);
+      ctx.bezierCurveTo(31.2, 57.5, 41.2, 54.0, 50.2, 56.2);
+      ctx.bezierCurveTo(60.8, 58.8, 64.2, 71.5, 58.6, 83.4);
+      ctx.bezierCurveTo(53.4, 94.2, 42.0, 101.2, 29.2, 104.8);
+      // Fine rounded tip
+      ctx.quadraticCurveTo(27.8, 105.0, 28.4, 103.5);
+      // Inner boundary tapering back up to anchor head
+      ctx.bezierCurveTo(39.4, 98.8, 48.6, 91.2, 52.2, 81.4);
+      ctx.bezierCurveTo(56.0, 71.2, 53.6, 61.6, 46.8, 59.6);
+      ctx.bezierCurveTo(40.6, 57.8, 35.4, 61.2, 35.8, 67.2);
+      ctx.closePath();
       ctx.fill();
+
+      // 3. Twin reference dots strictly straddling Line 4: Space 4 (y=62 -> 320px) & Space 3 (y=74 -> 448px)
+      ctx.beginPath();
+      ctx.arc(67.2, 62, 2.75, 0, Math.PI * 2);
+      ctx.arc(67.2, 74, 2.75, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
     }
   }
 

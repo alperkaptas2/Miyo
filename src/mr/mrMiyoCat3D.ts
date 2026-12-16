@@ -205,13 +205,13 @@ export class MiyoCat3D {
     torsoMesh.receiveShadow = true;
     this.bodyPivot.add(torsoMesh);
 
-    // Soft silver-grey fluffy chest patch (matching 2D Miyo's Scottish Fold chest)
+    // Soft silver-grey fluffy chest patch (tucked gently so the collar & medallion rest cleanly in front)
     const bellyMesh = new THREE.Mesh(
-      this.trackGeo(new THREE.SphereGeometry(0.041, 22, 16)),
+      this.trackGeo(new THREE.SphereGeometry(0.039, 22, 16)),
       furSoftSilverMat
     );
-    bellyMesh.scale.set(0.8, 1.02, 0.52);
-    bellyMesh.position.set(0, 0.058, 0.038);
+    bellyMesh.scale.set(0.76, 0.94, 0.44);
+    bellyMesh.position.set(0, 0.052, 0.032);
     this.bodyPivot.add(bellyMesh);
 
     // Seated grey haunches (plush back leg puffs)
@@ -288,44 +288,66 @@ export class MiyoCat3D {
     this.tailPivot.add(tailTip);
     this.bodyPivot.add(this.tailPivot);
 
-    // ── 5. Midnight Velvet Collar + Swinging 24k Gold Sol Anahtarı Medallion ───
+    // ── 5. Midnight Velvet Collar + Prominently Visible 24k Gold Sol Anahtarı Necklace ──
     const collar = new THREE.Mesh(
-      this.trackGeo(new THREE.TorusGeometry(0.039, 0.0072, 12, 32)),
+      this.trackGeo(new THREE.TorusGeometry(0.0465, 0.0082, 14, 36)),
       collarMat
     );
-    collar.rotation.x = Math.PI / 2 + 0.16;
-    collar.position.set(0, 0.108, 0.006);
+    collar.rotation.x = Math.PI / 2 + 0.24;
+    collar.position.set(0, 0.109, 0.008);
+    collar.castShadow = true;
     this.bodyPivot.add(collar);
 
     const collarTrim = new THREE.Mesh(
-      this.trackGeo(new THREE.TorusGeometry(0.042, 0.0022, 8, 32)),
+      this.trackGeo(new THREE.TorusGeometry(0.0505, 0.0028, 10, 36)),
       goldMat
     );
-    collarTrim.rotation.x = Math.PI / 2 + 0.16;
-    collarTrim.position.set(0, 0.105, 0.006);
+    collarTrim.rotation.x = Math.PI / 2 + 0.24;
+    collarTrim.position.set(0, 0.106, 0.009);
     this.bodyPivot.add(collarTrim);
 
-    this.medallionPivot.position.set(0, 0.102, 0.047);
+    // Positioned cleanly proud of the chest contour so the pendant is never occluded
+    this.medallionPivot.position.set(0, 0.097, 0.058);
+    this.medallionPivot.rotation.x = -0.18;
+
+    // Gold hanging bail ring linking collar to pendant
+    const bailRing = new THREE.Mesh(
+      this.trackGeo(new THREE.TorusGeometry(0.0052, 0.0018, 8, 18)),
+      goldMat
+    );
+    bailRing.position.set(0, -0.003, 0);
+    this.medallionPivot.add(bailRing);
+
     const medalDisc = new THREE.Mesh(
-      this.trackGeo(new THREE.CylinderGeometry(0.0145, 0.0145, 0.0045, 24)),
+      this.trackGeo(new THREE.CylinderGeometry(0.0185, 0.0185, 0.0056, 28)),
       goldMat
     );
     medalDisc.rotation.x = Math.PI / 2;
-    medalDisc.position.y = -0.014;
+    medalDisc.position.y = -0.02;
+    medalDisc.castShadow = true;
     this.medallionPivot.add(medalDisc);
+
+    // Beveled outer 24k gold bezel ring around the enamel face
+    const medalBezel = new THREE.Mesh(
+      this.trackGeo(new THREE.TorusGeometry(0.0182, 0.0024, 10, 28)),
+      goldMat
+    );
+    medalBezel.position.set(0, -0.02, 0.0024);
+    this.medallionPivot.add(medalBezel);
 
     // Crisp Sol Anahtarı emblem (midnight enamel + 24k gold clef, matching 2D Miyo)
     const medalTex = this.createMedallionEmblemTexture(maxAnisotropy);
     const medalFace = new THREE.Mesh(
-      this.trackGeo(new THREE.CircleGeometry(0.0124, 22)),
+      this.trackGeo(new THREE.CircleGeometry(0.0158, 24)),
       this.trackMat(new THREE.MeshBasicMaterial({ map: medalTex, transparent: true }))
     );
-    medalFace.position.set(0, -0.014, 0.0028);
+    medalFace.position.set(0, -0.02, 0.0035);
     this.medallionPivot.add(medalFace);
     this.bodyPivot.add(this.medallionPivot);
 
     // ── 6. Articulated Owl-Round Grey Scottish Fold Head ───────────────────────
-    this.headGroup.position.set(0, 0.156, 0.008);
+    // Seated clearly above the collar line so the neck, velvet collar & gold pendant shine
+    this.headGroup.position.set(0, 0.168, 0.006);
     this.bodyPivot.add(this.headGroup);
 
     const headSphere = new THREE.Mesh(

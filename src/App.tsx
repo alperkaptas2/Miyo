@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import {
   BarChart3,
   Compass,
@@ -9,6 +9,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import { pianoSynth } from './audio/PianoSynthEngine';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
 import { TrebleClefIcon } from './components/TrebleClefIcon';
 import { ExerciseScreen } from './screens/ExerciseScreen';
@@ -41,6 +42,20 @@ const TAB_TITLES: Record<AppTab, string> = {
 
 export default function App() {
   const vm = useMiyoViewModel();
+
+  // Tactile mechanical keyboard click sound ("klavye tıkı") for UI buttons
+  useEffect(() => {
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as HTMLElement | null;
+      const btn = target?.closest('button');
+      if (!btn || btn.disabled || btn.dataset.soundCustom === 'true') return;
+      pianoSynth.playKeyClick();
+    };
+    window.addEventListener('pointerdown', onPointerDown, { capture: true, passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown, { capture: true });
+    };
+  }, []);
 
   const overallAccuracy =
     vm.progress.totalAnswered > 0

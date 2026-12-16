@@ -387,6 +387,7 @@ export const RhythmTapStage: React.FC<RhythmTapStageProps> = ({
           ) : (
             <button
               type="button"
+              data-sound-custom="true"
               onPointerDown={(e) => {
                 e.preventDefault();
                 handlePadHit();

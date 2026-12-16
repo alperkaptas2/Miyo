@@ -125,6 +125,7 @@ export const VirtualPiano: React.FC<VirtualPianoProps> = ({
                 <button
                   key={k.midi}
                   type="button"
+                  data-sound-custom="true"
                   disabled={disabled}
                   onPointerDown={(e) => {
                     e.preventDefault();
@@ -179,6 +180,7 @@ export const VirtualPiano: React.FC<VirtualPianoProps> = ({
               <button
                 key={k.midi}
                 type="button"
+                data-sound-custom="true"
                 disabled={disabled}
                 onPointerDown={(e) => {
                   e.preventDefault();

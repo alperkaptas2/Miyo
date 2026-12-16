@@ -161,22 +161,19 @@ export const MusicalStaff: React.FC<MusicalStaffProps> = ({
               <TrebleClefStaffGlyph color="#F59E0B" opacity={0.94} />
             </g>
           ) : (
-            /* Precision Vector Bass Clef anchored mathematically to Line 4 (y = 68, Fa3) */
+            /* Precision Calligraphic Bass Clef anchored mathematically to Line 4 (y = 68, Fa3) */
             <g aria-hidden="true">
               {/* Anchor dot on Line 4 (Fa3, y = 68) */}
-              <circle cx="37" cy="68" r="5.2" fill="#F59E0B" fillOpacity="0.94" />
-              {/* Sweeping F-clef curve from Line 4 up to Line 5 and down toward Line 1 */}
+              <circle cx="36.5" cy="68" r="5.1" fill="#F59E0B" fillOpacity="0.94" />
+              {/* Tapered calligraphic F-clef arch from Line 4 up to Line 5 and down toward Line 1 */}
               <path
-                d="M 33.5 67.5 C 32 58.5, 42 54.5, 50.5 57.5 C 60.5 61, 62 74, 56 84.5 C 50.5 94, 40.5 100.5, 29.5 104.5"
-                fill="none"
-                stroke="#F59E0B"
-                strokeOpacity="0.94"
-                strokeWidth="4.4"
-                strokeLinecap="round"
+                d="M 31.8 67.6 C 31.2 57.5, 41.2 54.0, 50.2 56.2 C 60.8 58.8, 64.2 71.5, 58.6 83.4 C 53.4 94.2, 42.0 101.2, 29.2 104.8 Q 27.8 105.0 28.4 103.5 C 39.4 98.8, 48.6 91.2, 52.2 81.4 C 56.0 71.2, 53.6 61.6, 46.8 59.6 C 40.6 57.8, 35.4 61.2, 35.8 67.2 Z"
+                fill="#F59E0B"
+                fillOpacity="0.94"
               />
-              {/* Twin Bass Clef dots straddling Line 4 (y = 62 & y = 74) */}
-              <circle cx="67.5" cy="62" r="2.7" fill="#F59E0B" fillOpacity="0.94" />
-              <circle cx="67.5" cy="74" r="2.7" fill="#F59E0B" fillOpacity="0.94" />
+              {/* Twin Bass Clef dots straddling Line 4 (Space 4 y = 62 & Space 3 y = 74) */}
+              <circle cx="67.2" cy="62" r="2.75" fill="#F59E0B" fillOpacity="0.94" />
+              <circle cx="67.2" cy="74" r="2.75" fill="#F59E0B" fillOpacity="0.94" />
             </g>
           )}
 

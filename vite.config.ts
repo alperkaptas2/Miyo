@@ -17,7 +17,17 @@ export default defineConfig(() => {
       VitePWA({
         registerType: 'autoUpdate',
         useCredentials: true,
-        includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'],
+        includeAssets: [
+          'icon.svg',
+          'apple-touch-icon.png',
+          'pwa-192x192.png',
+          'pwa-512x512.png',
+          'pwa-maskable-512x512.png',
+          'sounds/miyo-meow-happy.mp3',
+          'sounds/miyo-meow-excited.mp3',
+          'sounds/miyo-meow-sad.mp3',
+          'sounds/miyo-purr.mp3',
+        ],
         manifest: {
           id: basePath,
           name: 'MİYO — Müzikal İşitme, Yazma ve Okuma',
@@ -57,7 +67,7 @@ export default defineConfig(() => {
           skipWaiting: true,
           cleanupOutdatedCaches: true,
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-          globPatterns: ['**/*.{js,css,html,ico,png,jpg,svg,woff,woff2}'],
+          globPatterns: ['**/*.{js,css,html,ico,png,jpg,svg,woff,woff2,mp3}'],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,

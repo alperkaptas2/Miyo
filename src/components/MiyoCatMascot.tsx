@@ -480,6 +480,7 @@ export const MiyoCatMascot: React.FC<MiyoCatMascotProps> = ({
         <button
           ref={stageRef}
           type="button"
+          data-sound-custom="true"
           onClick={handlePetMiyo}
           aria-label="Miyo'yu sev ve mırlamasını dinle"
           title="Miyo'yu sev"

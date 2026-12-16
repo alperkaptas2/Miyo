@@ -59,6 +59,7 @@ export class PianoSynthEngine {
       roomWet.connect(this.masterGain);
 
       this.masterGain.connect(this.ctx.destination);
+      this.preloadCatSounds();
     }
 
     if (this.ctx.state === 'suspended') {
@@ -117,58 +118,77 @@ export class PianoSynthEngine {
 
     // Pitch-dependent brightness and decay scaling (bass sustains longer, treble decays crisper)
     const pitchNorm = Math.max(0, Math.min(1, (midi - 36) / 60));
-    const adjustedDuration = durationSec * (1.25 - pitchNorm * 0.42);
-    const attack = 0.008;
-    const decay = Math.min(0.45, adjustedDuration * 0.45);
-    const sustainLevel = Math.max(0.16, 0.32 - pitchNorm * 0.12);
-    const release = 0.42;
+    const adjustedDuration = durationSec * (1.28 - pitchNorm * 0.42);
+    const attack = 0.0045;
+    const decay = Math.min(0.42, adjustedDuration * 0.38);
+    const sustainLevel = Math.max(0.18, 0.35 - pitchNorm * 0.13);
+    const release = 0.46;
     const endTime = now + adjustedDuration + release;
 
-    // Note master ADSR envelope
+    // Note master ADSR envelope (authentic two-stage piano decay)
     const noteGain = ctx.createGain();
     noteGain.gain.setValueAtTime(0.0001, now);
-    noteGain.gain.linearRampToValueAtTime(velocity * 0.48, now + attack);
+    noteGain.gain.linearRampToValueAtTime(velocity * 0.52, now + attack);
     noteGain.gain.exponentialRampToValueAtTime(
-      Math.max(0.001, velocity * 0.48 * sustainLevel),
+      Math.max(0.001, velocity * 0.52 * sustainLevel),
       now + attack + decay
     );
     noteGain.gain.exponentialRampToValueAtTime(
-      Math.max(0.0008, velocity * 0.12 * sustainLevel),
+      Math.max(0.0008, velocity * 0.13 * sustainLevel),
       now + adjustedDuration
     );
     noteGain.gain.exponentialRampToValueAtTime(0.0001, endTime);
 
-    // Warm piano string low-pass filter that gently closes as the note decays
+    // Warm acoustic piano soundboard low-pass filter that gently mellows as string vibrates
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    const brightCutoff = Math.min(6200, Math.max(1500, freq * (5.8 - pitchNorm * 2.4)));
-    const warmCutoff = Math.min(2400, Math.max(680, freq * 2.1));
+    const brightCutoff = Math.min(7200, Math.max(1750, freq * (6.4 - pitchNorm * 2.5)));
+    const warmCutoff = Math.min(2500, Math.max(720, freq * 2.25));
     filter.frequency.setValueAtTime(brightCutoff, now);
-    filter.frequency.exponentialRampToValueAtTime(warmCutoff, now + Math.min(0.85, adjustedDuration));
-    filter.Q.setValueAtTime(0.65, now);
+    filter.frequency.exponentialRampToValueAtTime(warmCutoff, now + Math.min(0.75, adjustedDuration));
+    filter.Q.setValueAtTime(0.7, now);
 
-    filter.connect(noteGain);
+    // Gentle wooden soundboard body warmth around 520 Hz
+    const bodyEQ = ctx.createBiquadFilter();
+    bodyEQ.type = 'peaking';
+    bodyEQ.frequency.setValueAtTime(520, now);
+    bodyEQ.Q.setValueAtTime(0.9, now);
+    bodyEQ.gain.setValueAtTime(2.2, now);
+
+    filter.connect(bodyEQ);
+    bodyEQ.connect(noteGain);
     noteGain.connect(this.compressor);
 
     const oscNodes: OscillatorNode[] = [];
 
-    // Multi-harmonic acoustic piano partials (slight realistic stretch detuning)
-    const partials: Array<{ ratio: number; type: OscillatorType; gain: number; detune: number }> = [
-      { ratio: 1, type: 'triangle', gain: 0.62, detune: 0 },
-      { ratio: 1, type: 'sine', gain: 0.34, detune: 1.2 }, // soft unison warmth
-      { ratio: 2, type: 'sine', gain: 0.24 * (1 - pitchNorm * 0.35), detune: 0.8 },
-      { ratio: 3, type: 'sine', gain: 0.11 * (1 - pitchNorm * 0.45), detune: 1.8 },
-      { ratio: 4, type: 'sine', gain: 0.05 * (1 - pitchNorm * 0.55), detune: 2.5 },
+    // Stretched inharmonic acoustic grand piano partials + unison twin-string chorus
+    const inharmonicity = 0.00024;
+    const partials: Array<{ n: number; type: OscillatorType; gain: number; detune: number; decayMult: number }> = [
+      { n: 1, type: 'triangle', gain: 0.52, detune: -0.9, decayMult: 1.0 },
+      { n: 1, type: 'sine', gain: 0.44, detune: 1.0, decayMult: 1.0 },
+      { n: 2, type: 'sine', gain: 0.28 * (1 - pitchNorm * 0.3), detune: 0.6, decayMult: 0.85 },
+      { n: 3, type: 'sine', gain: 0.14 * (1 - pitchNorm * 0.4), detune: -0.7, decayMult: 0.7 },
+      { n: 4, type: 'sine', gain: 0.075 * (1 - pitchNorm * 0.5), detune: 1.4, decayMult: 0.55 },
+      { n: 5, type: 'sine', gain: 0.038 * (1 - pitchNorm * 0.58), detune: 2.1, decayMult: 0.45 },
+      { n: 6, type: 'sine', gain: 0.02 * (1 - pitchNorm * 0.65), detune: 2.8, decayMult: 0.35 },
     ];
 
     partials.forEach((p) => {
-      if (freq * p.ratio > 11000) return;
+      const stretchedFreq = freq * p.n * Math.sqrt(1 + inharmonicity * p.n * p.n);
+      if (stretchedFreq > 11500) return;
       const osc = ctx.createOscillator();
       const partialGain = ctx.createGain();
       osc.type = p.type;
-      osc.frequency.setValueAtTime(freq * p.ratio, now);
+      osc.frequency.setValueAtTime(stretchedFreq, now);
       osc.detune.setValueAtTime(p.detune, now);
       partialGain.gain.setValueAtTime(p.gain, now);
+      // Higher piano harmonics naturally damp faster than the fundamental
+      if (p.decayMult < 1) {
+        partialGain.gain.exponentialRampToValueAtTime(
+          Math.max(0.001, p.gain * 0.12),
+          now + Math.max(0.09, adjustedDuration * p.decayMult)
+        );
+      }
       osc.connect(partialGain);
       partialGain.connect(filter);
       osc.start(now);
@@ -176,18 +196,34 @@ export class PianoSynthEngine {
       oscNodes.push(osc);
     });
 
-    // Subtle felt hammer transient for crisp tactile attack
+    // Authentic felt-hammer strike transient (filtered noise thump + subtle string knock)
+    const hammerNoise = ctx.createBufferSource();
+    hammerNoise.buffer = this.getBreathBuffer(ctx);
+    const hammerBP = ctx.createBiquadFilter();
+    hammerBP.type = 'bandpass';
+    hammerBP.frequency.setValueAtTime(Math.min(3200, Math.max(900, freq * 2.6)), now);
+    hammerBP.Q.setValueAtTime(1.1, now);
+    const hammerNoiseGain = ctx.createGain();
+    hammerNoiseGain.gain.setValueAtTime(0.0001, now);
+    hammerNoiseGain.gain.linearRampToValueAtTime(velocity * 0.095, now + 0.002);
+    hammerNoiseGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.024);
+    hammerNoise.connect(hammerBP);
+    hammerBP.connect(hammerNoiseGain);
+    hammerNoiseGain.connect(noteGain);
+    hammerNoise.start(now);
+    hammerNoise.stop(now + 0.03);
+
     const hammerOsc = ctx.createOscillator();
     const hammerGain = ctx.createGain();
     hammerOsc.type = 'triangle';
-    hammerOsc.frequency.setValueAtTime(Math.min(3400, freq * 3.5), now);
+    hammerOsc.frequency.setValueAtTime(Math.min(3400, freq * 3.0), now);
     hammerGain.gain.setValueAtTime(0.0001, now);
-    hammerGain.gain.linearRampToValueAtTime(velocity * 0.075, now + 0.003);
-    hammerGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.032);
+    hammerGain.gain.linearRampToValueAtTime(velocity * 0.065, now + 0.0025);
+    hammerGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.028);
     hammerOsc.connect(hammerGain);
     hammerGain.connect(filter);
     hammerOsc.start(now);
-    hammerOsc.stop(now + 0.04);
+    hammerOsc.stop(now + 0.035);
     oscNodes.push(hammerOsc);
 
     let stopped = false;
@@ -792,130 +828,197 @@ export class PianoSynthEngine {
     breathSrc.stop(endTime);
   }
 
+  private catBuffers: Partial<Record<'happy' | 'excited' | 'sad' | 'purr', AudioBuffer>> = {};
+  private catLoadPromises: Partial<Record<'happy' | 'excited' | 'sad' | 'purr', Promise<AudioBuffer | null>>> = {};
+  private activePurrSource: AudioBufferSourceNode | null = null;
+  private activePurrGain: GainNode | null = null;
+
+  private getCatSampleUrl(key: 'happy' | 'excited' | 'sad' | 'purr'): string {
+    const base = (import.meta.env.BASE_URL || '/').replace(/\/?$/, '/');
+    switch (key) {
+      case 'happy':
+        return `${base}sounds/miyo-meow-happy.mp3?v=2`;
+      case 'excited':
+        return `${base}sounds/miyo-meow-excited.mp3?v=2`;
+      case 'sad':
+        return `${base}sounds/miyo-meow-sad.mp3?v=2`;
+      case 'purr':
+        return `${base}sounds/miyo-purr.mp3?v=2`;
+    }
+  }
+
   /**
-   * Plays Miyo's sweet, lifelike happy cat meow ("Mrr-iyav!") on correct answers.
+   * Preloads and decodes all 4 real recorded cat vocalization MP3s into Web Audio buffers
+   * so Miyo responds with zero latency across web, PWA offline, Android, and Quest 3S VR.
+   */
+  public preloadCatSounds(): void {
+    (['happy', 'excited', 'sad', 'purr'] as const).forEach((key) => {
+      void this.loadCatBuffer(key);
+    });
+  }
+
+  private async loadCatBuffer(
+    key: 'happy' | 'excited' | 'sad' | 'purr'
+  ): Promise<AudioBuffer | null> {
+    if (this.catBuffers[key]) {
+      return this.catBuffers[key]!;
+    }
+    if (this.catLoadPromises[key]) {
+      return this.catLoadPromises[key]!;
+    }
+    const ctx = this.ctx;
+    if (!ctx) return null;
+
+    const promise = (async () => {
+      try {
+        const resp = await fetch(this.getCatSampleUrl(key));
+        if (!resp.ok) return null;
+        const arrayBuf = await resp.arrayBuffer();
+        const decoded = await ctx.decodeAudioData(arrayBuf.slice(0));
+        this.catBuffers[key] = decoded;
+        return decoded;
+      } catch {
+        return null;
+      }
+    })();
+
+    this.catLoadPromises[key] = promise;
+    return promise;
+  }
+
+  private playRealCatBuffer(
+    key: 'happy' | 'excited' | 'sad' | 'purr',
+    options: {
+      startOffsetSec?: number;
+      volume?: number;
+      playbackRate?: number;
+      replacePurr?: boolean;
+      fallback?: () => void;
+    }
+  ): void {
+    const ctx = this.ensureContext();
+    if (!this.compressor || this.muted) return;
+
+    const triggerPlayback = (buffer: AudioBuffer) => {
+      if (!this.ctx || !this.compressor || this.muted) return;
+      const now = this.ctx.currentTime + Math.max(0, options.startOffsetSec ?? 0);
+
+      // Smoothly fade out any previous purr before starting a fresh petting purr
+      if (options.replacePurr && this.activePurrSource && this.activePurrGain) {
+        try {
+          const t = this.ctx.currentTime;
+          this.activePurrGain.gain.cancelScheduledValues(t);
+          this.activePurrGain.gain.setValueAtTime(
+            Math.max(0.0001, this.activePurrGain.gain.value),
+            t
+          );
+          this.activePurrGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
+          this.activePurrSource.stop(t + 0.09);
+        } catch {
+          // Ignore if already ended
+        }
+        this.activePurrSource = null;
+        this.activePurrGain = null;
+      }
+
+      const src = this.ctx.createBufferSource();
+      src.buffer = buffer;
+      src.playbackRate.setValueAtTime(options.playbackRate ?? 1.0, now);
+
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(options.volume ?? 0.85, now);
+
+      src.connect(gain);
+      gain.connect(this.compressor);
+      src.start(now);
+
+      if (options.replacePurr) {
+        this.activePurrSource = src;
+        this.activePurrGain = gain;
+        src.onended = () => {
+          if (this.activePurrSource === src) {
+            this.activePurrSource = null;
+            this.activePurrGain = null;
+          }
+        };
+      }
+    };
+
+    const cached = this.catBuffers[key];
+    if (cached) {
+      triggerPlayback(cached);
+      return;
+    }
+
+    void this.loadCatBuffer(key).then((decoded) => {
+      if (decoded) {
+        triggerPlayback(decoded);
+      } else {
+        options.fallback?.();
+      }
+    });
+  }
+
+  /**
+   * Plays a REAL recorded happy/excited cat meow on correct answers.
    */
   public playMiyoMeow(startOffsetSec = 0, variant: 'happy' | 'excited' = 'happy'): void {
     const ctx = this.ensureContext();
     if (!this.compressor || this.muted) return;
 
-    const now = ctx.currentTime + Math.max(0, startOffsetSec);
-    const pitchScale = 0.96 + Math.random() * 0.08;
+    const rate =
+      variant === 'excited'
+        ? 1.01 + Math.random() * 0.06
+        : 0.97 + Math.random() * 0.06;
 
-    if (variant === 'excited') {
-      // Affectionate upward chirp ("Mrrp!") + joyful singing meow ("Miyav!")
-      this.synthesizeMeowVoice(ctx, now, pitchScale * 1.04, 0.17, 0.36, 'chirp');
-      this.synthesizeMeowVoice(ctx, now + 0.18, pitchScale * 1.02, 0.44, 0.48, 'happy');
-    } else {
-      this.synthesizeMeowVoice(ctx, now, pitchScale, 0.42, 0.45, 'happy');
-    }
+    this.playRealCatBuffer(variant === 'excited' ? 'excited' : 'happy', {
+      startOffsetSec,
+      volume: variant === 'excited' ? 0.88 : 0.82,
+      playbackRate: rate,
+      fallback: () => {
+        const now = ctx.currentTime + Math.max(0, startOffsetSec);
+        const pitchScale = 0.96 + Math.random() * 0.08;
+        this.synthesizeMeowVoice(ctx, now, pitchScale, 0.42, 0.45, 'happy');
+      },
+    });
   }
 
   /**
-   * Plays a lush, realistic cat purring rumble (26 Hz laryngeal pulse across inhale/exhale)
-   * preceded by a tiny affectionate "mrrp" trill when petting/touching Miyo.
+   * Plays a REAL recorded cozy cat purring sound when petting/touching Miyo.
    */
-  public playMiyoPurr(durationSec = 1.75): void {
+  public playMiyoPurr(durationSec = 2.4): void {
     const ctx = this.ensureContext();
     if (!this.compressor || this.muted) return;
 
-    const now = ctx.currentTime;
-    const endTime = now + durationSec + 0.08;
-
-    // 1. Tiny affectionate greeting chirp ("mrrp") as hand touches Miyo
-    this.synthesizeMeowVoice(ctx, now + 0.02, 0.92 + Math.random() * 0.06, 0.15, 0.22, 'chirp');
-
-    // 2. Dual-phase warm vibrating cat purr (~26 Hz AM chest rumble + filtered pink noise)
-    const purrBus = ctx.createGain();
-    const rumbleOsc1 = ctx.createOscillator();
-    const rumbleOsc2 = ctx.createOscillator();
-    rumbleOsc1.type = 'triangle';
-    rumbleOsc2.type = 'sine';
-    rumbleOsc1.frequency.setValueAtTime(52, now);
-    rumbleOsc2.frequency.setValueAtTime(104, now);
-
-    const rumbleGain1 = ctx.createGain();
-    const rumbleGain2 = ctx.createGain();
-    rumbleGain1.gain.setValueAtTime(0.32, now);
-    rumbleGain2.gain.setValueAtTime(0.14, now);
-
-    rumbleOsc1.connect(rumbleGain1);
-    rumbleOsc2.connect(rumbleGain2);
-    rumbleGain1.connect(purrBus);
-    rumbleGain2.connect(purrBus);
-
-    // Warm resonant throat rattle noise (180–460 Hz)
-    const pinkSrc = ctx.createBufferSource();
-    pinkSrc.buffer = this.getPinkNoiseBuffer(ctx);
-    const purrBP = ctx.createBiquadFilter();
-    purrBP.type = 'bandpass';
-    purrBP.frequency.setValueAtTime(290, now);
-    purrBP.Q.setValueAtTime(1.5, now);
-
-    const purrLP = ctx.createBiquadFilter();
-    purrLP.type = 'lowpass';
-    purrLP.frequency.setValueAtTime(620, now);
-
-    const noiseGain = ctx.createGain();
-    noiseGain.gain.setValueAtTime(0.95, now);
-
-    pinkSrc.connect(purrBP);
-    purrBP.connect(purrLP);
-    purrLP.connect(noiseGain);
-    noiseGain.connect(purrBus);
-
-    // Characteristic ~26 Hz feline purr amplitude modulation (distinct "prrrrrr" pulse)
-    const modGain = ctx.createGain();
-    modGain.gain.setValueAtTime(0.55, now);
-
-    const purrLfo = ctx.createOscillator();
-    const purrLfoDepth = ctx.createGain();
-    purrLfo.type = 'sine';
-    purrLfo.frequency.setValueAtTime(26.5, now);
-    purrLfo.frequency.linearRampToValueAtTime(24.0, now + durationSec * 0.52);
-    purrLfo.frequency.linearRampToValueAtTime(26.0, now + durationSec * 0.78);
-    purrLfo.frequency.linearRampToValueAtTime(23.5, now + durationSec);
-    purrLfoDepth.gain.setValueAtTime(0.42, now);
-
-    purrLfo.connect(purrLfoDepth);
-    purrLfoDepth.connect(modGain.gain);
-
-    // Two gentle breathing swells (inhale purr -> soft exhale purr)
-    const breathEnv = ctx.createGain();
-    breathEnv.gain.setValueAtTime(0.0001, now);
-    breathEnv.gain.linearRampToValueAtTime(0.52, now + 0.24);
-    breathEnv.gain.linearRampToValueAtTime(0.46, now + 0.68);
-    breathEnv.gain.linearRampToValueAtTime(0.14, now + 0.86); // tiny breath turn
-    breathEnv.gain.linearRampToValueAtTime(0.44, now + 1.12);
-    breathEnv.gain.linearRampToValueAtTime(0.36, now + durationSec - 0.28);
-    breathEnv.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
-
-    purrBus.connect(modGain);
-    modGain.connect(breathEnv);
-    breathEnv.connect(this.compressor);
-
-    rumbleOsc1.start(now);
-    rumbleOsc2.start(now);
-    pinkSrc.start(now);
-    purrLfo.start(now);
-
-    rumbleOsc1.stop(endTime);
-    rumbleOsc2.stop(endTime);
-    pinkSrc.stop(endTime);
-    purrLfo.stop(endTime);
+    const safeDur = durationSec > 0.2 ? durationSec : 2.4;
+    this.playRealCatBuffer('purr', {
+      startOffsetSec: 0,
+      volume: 1.28,
+      playbackRate: 0.98 + Math.random() * 0.04,
+      replacePurr: true,
+      fallback: () => {
+        const now = ctx.currentTime;
+        this.synthesizeMeowVoice(ctx, now, 0.94, Math.min(0.4, safeDur * 0.2), 0.26, 'chirp');
+      },
+    });
   }
 
   /**
-   * Plays a gentle, sympathetic disappointed descending cat sound ("Mrrr-owww...")
-   * when an answer is incorrect — unmistakable negative feedback in Miyo's own voice.
+   * Plays a REAL recorded sympathetic/plaintive cat meow on incorrect answers.
    */
   public playMiyoSadMeow(startOffsetSec = 0): void {
     const ctx = this.ensureContext();
     if (!this.compressor || this.muted) return;
 
-    const now = ctx.currentTime + Math.max(0, startOffsetSec);
-    const pitchScale = 0.94 + Math.random() * 0.06;
-    this.synthesizeMeowVoice(ctx, now, pitchScale, 0.5, 0.4, 'sad');
+    this.playRealCatBuffer('sad', {
+      startOffsetSec,
+      volume: 0.78,
+      playbackRate: 0.96 + Math.random() * 0.05,
+      fallback: () => {
+        const now = ctx.currentTime + Math.max(0, startOffsetSec);
+        this.synthesizeMeowVoice(ctx, now, 0.96, 0.5, 0.4, 'sad');
+      },
+    });
   }
 
   /**
@@ -926,27 +1029,63 @@ export class PianoSynthEngine {
   }
 
   /**
-   * Soft tactile conservatory wood-key click for bare-hand 3D button pokes in VR/MR.
+   * Crisp, realistic mechanical keyboard key click ("klavye tıkı") for UI & 3D VR button presses:
+   * combines an ultra-short filtered tactile switch snap + damped keycap bottom-out thock.
    */
-  public playSpatialPokeClick(pitchHz = 860): void {
+  public playKeyClick(pitchBias = 1.0): void {
     const ctx = this.ensureContext();
     if (!this.compressor || this.muted) return;
+
     const now = ctx.currentTime;
+    const jitter = 0.94 + Math.random() * 0.12;
+    const toneScale = Math.max(0.78, Math.min(1.25, pitchBias)) * jitter;
 
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(pitchHz, now);
-    osc.frequency.exponentialRampToValueAtTime(pitchHz * 0.58, now + 0.032);
+    // 1. Crisp mechanical keycap switch snap (short bandpass white noise transient ~6ms)
+    const snapSrc = ctx.createBufferSource();
+    snapSrc.buffer = this.getBreathBuffer(ctx);
+    const snapBP = ctx.createBiquadFilter();
+    snapBP.type = 'bandpass';
+    snapBP.frequency.setValueAtTime(3400 * toneScale, now);
+    snapBP.Q.setValueAtTime(1.65, now);
 
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(0.18, now + 0.003);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.042);
+    const snapHP = ctx.createBiquadFilter();
+    snapHP.type = 'highpass';
+    snapHP.frequency.setValueAtTime(1350, now);
 
-    osc.connect(gain);
-    gain.connect(this.compressor);
-    osc.start(now);
-    osc.stop(now + 0.05);
+    const snapGain = ctx.createGain();
+    snapGain.gain.setValueAtTime(0.0001, now);
+    snapGain.gain.linearRampToValueAtTime(0.28, now + 0.0012);
+    snapGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.011);
+
+    snapSrc.connect(snapHP);
+    snapHP.connect(snapBP);
+    snapBP.connect(snapGain);
+    snapGain.connect(this.compressor);
+    snapSrc.start(now, Math.random() * 0.35, 0.02);
+
+    // 2. Subtle tactile plastic keycap bottom-out "tok" (~16ms damped impulse)
+    const thockOsc = ctx.createOscillator();
+    const thockGain = ctx.createGain();
+    thockOsc.type = 'triangle';
+    thockOsc.frequency.setValueAtTime(320 * toneScale, now);
+    thockOsc.frequency.exponentialRampToValueAtTime(115 * toneScale, now + 0.014);
+
+    thockGain.gain.setValueAtTime(0.0001, now);
+    thockGain.gain.linearRampToValueAtTime(0.14, now + 0.0015);
+    thockGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.019);
+
+    thockOsc.connect(thockGain);
+    thockGain.connect(this.compressor);
+    thockOsc.start(now);
+    thockOsc.stop(now + 0.024);
+  }
+
+  /**
+   * Tactile keyboard-click feedback for 3D VR/MR spatial button & pad pokes.
+   */
+  public playSpatialPokeClick(pitchHz = 860): void {
+    const bias = Math.max(0.84, Math.min(1.18, pitchHz / 920));
+    this.playKeyClick(bias);
   }
 
   /**

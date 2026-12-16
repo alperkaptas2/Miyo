@@ -803,7 +803,7 @@ export class MiyoMRScene {
       this.trackGeo(new THREE.PlaneGeometry(clefPlaneWidth, clefPlaneHeight)),
       this.clefPlaneMat
     );
-    clefPlane.position.set(-0.186, this.stepToLocalY(4), 0.011);
+    clefPlane.position.set(-0.18, this.stepToLocalY(4), 0.012);
     this.pitchStaffElementsGroup.add(clefPlane);
 
     // Holographic 3D Rhythm & Time-Signature Engraving Board (Level 02)
