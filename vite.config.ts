@@ -20,7 +20,7 @@ export default defineConfig(() => {
         includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'],
         manifest: {
           id: basePath,
-          name: 'MİYO — Müzikal İşitme, Yazma ve Okuma',
+          name: 'MİYO — Müziksel İşitme, Yazma ve Okuma',
           short_name: 'MİYO',
           description: '12 tonun tamamını kapsayan 8 kademeli konservatuvar kulak eğitimi, ezgi diktesi, ritim tekrarı, Quest 3S MR masası ve rehber kedin Miyo.',
           lang: 'tr',
