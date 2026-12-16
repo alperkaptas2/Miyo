@@ -43,9 +43,9 @@ export const StatsScreen: React.FC<StatsScreenProps> = ({
         : `Toplam ${progress.totalAnswered} soru çözdün ve %${accuracy} doğruluktayız. Düzenli kısa pratiklerle her gün daha net duyacaksın.`;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5 mland:space-y-3.5">
       {/* Compact Miyo Coach Summary */}
-      <section className="card-atelier rounded-[26px] p-4 sm:p-6">
+      <section className="card-atelier rounded-[22px] sm:rounded-[26px] p-3.5 sm:p-6 mland:p-3">
         <MiyoCatMascot
           mood={accuracy >= 80 && progress.totalAnswered > 0 ? 'happy' : 'idle'}
           speech={miyoSummarySpeech}
@@ -55,11 +55,11 @@ export const StatsScreen: React.FC<StatsScreenProps> = ({
         />
       </section>
 
-      {/* Native Android 2x2 / 4-Col Metric Cards */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="card-atelier rounded-[22px] p-4">
+      {/* Responsive 2x2 (portrait) / 4-Col (landscape & desktop) Metric Cards */}
+      <section className="grid grid-cols-2 mland:grid-cols-4 lg:grid-cols-4 gap-2.5 sm:gap-3">
+        <div className="card-atelier rounded-[20px] sm:rounded-[22px] p-3.5 sm:p-4 mland:p-3">
           <div className="text-[11px] text-[#94A3B8]">Toplam Soru</div>
-          <div className="mt-1.5 text-2xl sm:text-3xl font-semibold font-mono tabular-nums text-[#F8F6F1]">
+          <div className="mt-1 sm:mt-1.5 text-xl sm:text-3xl mland:text-xl font-semibold font-mono tabular-nums text-[#F8F6F1]">
             {progress.totalAnswered}
           </div>
           <div className="text-[11px] text-[#64748B] mt-0.5 font-mono tabular-nums">
@@ -67,25 +67,25 @@ export const StatsScreen: React.FC<StatsScreenProps> = ({
           </div>
         </div>
 
-        <div className="card-atelier rounded-[22px] p-4">
+        <div className="card-atelier rounded-[20px] sm:rounded-[22px] p-3.5 sm:p-4 mland:p-3">
           <div className="text-[11px] text-[#94A3B8]">Genel Doğruluk</div>
-          <div className="mt-1.5 text-2xl sm:text-3xl font-semibold font-mono tabular-nums text-[#FBBF24]">
+          <div className="mt-1 sm:mt-1.5 text-xl sm:text-3xl mland:text-xl font-semibold font-mono tabular-nums text-[#FBBF24]">
             {progress.totalAnswered > 0 ? `%${accuracy}` : '—'}
           </div>
           <div className="text-[11px] text-[#64748B] mt-0.5">Tüm seviyeler</div>
         </div>
 
-        <div className="card-atelier rounded-[22px] p-4">
+        <div className="card-atelier rounded-[20px] sm:rounded-[22px] p-3.5 sm:p-4 mland:p-3">
           <div className="text-[11px] text-[#94A3B8]">En Uzun Seri</div>
-          <div className="mt-1.5 text-2xl sm:text-3xl font-semibold font-mono tabular-nums text-[#F8F6F1]">
+          <div className="mt-1 sm:mt-1.5 text-xl sm:text-3xl mland:text-xl font-semibold font-mono tabular-nums text-[#F8F6F1]">
             {progress.bestAnswerStreak}
           </div>
           <div className="text-[11px] text-[#64748B] mt-0.5">Arka arkaya doğru</div>
         </div>
 
-        <div className="card-atelier rounded-[22px] p-4">
+        <div className="card-atelier rounded-[20px] sm:rounded-[22px] p-3.5 sm:p-4 mland:p-3">
           <div className="text-[11px] text-[#94A3B8]">Tamamlanan</div>
-          <div className="mt-1.5 text-2xl sm:text-3xl font-semibold font-mono tabular-nums text-[#F8F6F1]">
+          <div className="mt-1 sm:mt-1.5 text-xl sm:text-3xl mland:text-xl font-semibold font-mono tabular-nums text-[#F8F6F1]">
             {passedCount}
             <span className="text-sm text-[#64748B] font-normal"> / {levels.length}</span>
           </div>
@@ -95,11 +95,11 @@ export const StatsScreen: React.FC<StatsScreenProps> = ({
         </div>
       </section>
 
-      {/* Two-Column Breakdown: Category Mastery + Level Exam Table */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <section className="lg:col-span-6 card-atelier rounded-3xl p-6 space-y-5">
+      {/* Two-Column Breakdown: Category Mastery + Level Exam Table (side-by-side in landscape & desktop) */}
+      <div className="grid grid-cols-1 mland:grid-cols-2 lg:grid-cols-12 gap-4 sm:gap-6">
+        <section className="lg:col-span-6 card-atelier rounded-2xl sm:rounded-3xl p-4 sm:p-6 mland:p-4 space-y-4 sm:space-y-5">
           <div>
-            <h2 className="font-editorial text-xl font-semibold text-[#F8F6F1]">
+            <h2 className="font-editorial text-lg sm:text-xl font-semibold text-[#F8F6F1]">
               Konu Bazlı Hakimiyet
             </h2>
             <p className="text-xs text-[#94A3B8] mt-1">
@@ -107,15 +107,17 @@ export const StatsScreen: React.FC<StatsScreenProps> = ({
             </p>
           </div>
 
-          <div className="space-y-4">
+          <div className="space-y-3.5 sm:space-y-4">
             {(Object.keys(CATEGORY_LABELS) as SkillCategory[]).map((cat) => {
               const stat = progress.categories[cat];
               const pct = stat.attempts > 0 ? Math.round((stat.correct / stat.attempts) * 100) : 0;
               return (
                 <div key={cat} className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2 text-xs sm:text-sm">
-                    <span className="text-[#F8F6F1] font-medium">{CATEGORY_LABELS[cat]}</span>
-                    <span className="font-mono tabular-nums text-[#CBD5E1]">
+                    <span className="text-[#F8F6F1] font-medium truncate min-w-0">
+                      {CATEGORY_LABELS[cat]}
+                    </span>
+                    <span className="font-mono tabular-nums text-[#CBD5E1] shrink-0">
                       {stat.attempts > 0 ? `%${pct} · ${stat.correct}/${stat.attempts}` : 'Henüz yok'}
                     </span>
                   </div>
@@ -135,9 +137,9 @@ export const StatsScreen: React.FC<StatsScreenProps> = ({
           </div>
         </section>
 
-        <section className="lg:col-span-6 card-atelier rounded-3xl p-6 space-y-5">
+        <section className="lg:col-span-6 card-atelier rounded-2xl sm:rounded-3xl p-4 sm:p-6 mland:p-4 space-y-4 sm:space-y-5">
           <div>
-            <h2 className="font-editorial text-xl font-semibold text-[#F8F6F1]">
+            <h2 className="font-editorial text-lg sm:text-xl font-semibold text-[#F8F6F1]">
               Bölüm Sonu Testi Karnesi
             </h2>
             <p className="text-xs text-[#94A3B8] mt-1">
@@ -152,9 +154,9 @@ export const StatsScreen: React.FC<StatsScreenProps> = ({
               return (
                 <div
                   key={lvl.id}
-                  className="py-3.5 first:pt-1 last:pb-1 flex items-center justify-between gap-4"
+                  className="py-3 sm:py-3.5 first:pt-1 last:pb-1 flex items-center justify-between gap-3"
                 >
-                  <div>
+                  <div className="min-w-0">
                     <div className="flex items-center gap-2 text-xs text-[#94A3B8]">
                       <span className="font-mono text-[#F59E0B]">{lvl.numberLabel}</span>
                       <span aria-hidden="true" className="text-[#475569]">
@@ -162,7 +164,7 @@ export const StatsScreen: React.FC<StatsScreenProps> = ({
                       </span>
                       <span>{lp.practicedCount} pratik</span>
                     </div>
-                    <div className="text-sm font-medium text-[#F8F6F1] mt-0.5">{lvl.title}</div>
+                    <div className="text-sm font-medium text-[#F8F6F1] mt-0.5 truncate">{lvl.title}</div>
                   </div>
 
                   <div className="text-right shrink-0">

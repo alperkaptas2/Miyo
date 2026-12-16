@@ -122,16 +122,20 @@ export const MusicalStaff: React.FC<MusicalStaffProps> = ({
   };
 
   return (
-    <div className={`rounded-2xl bg-[#131D33] border border-[#F8FAFC]/8 px-4 py-3 ${className}`}>
-      <div className="flex items-center justify-between gap-2 mb-1 text-xs text-[#94A3B8]">
-        <span className="font-medium text-[#FCD34D]">{clefLabel}</span>
+    <div className={`rounded-2xl bg-[#131D33] border border-[#F8FAFC]/8 px-3 py-2.5 sm:px-4 sm:py-3 mland:px-2.5 mland:py-2 ${className}`}>
+      <div className="flex items-center justify-between gap-2 mb-1 text-[11px] sm:text-xs text-[#94A3B8]">
+        <span className="font-medium text-[#FCD34D] shrink-0">{clefLabel}</span>
         {caption && <span className="text-[#CBD5E1] truncate">{caption}</span>}
       </div>
 
       <div className="w-full overflow-hidden">
         <svg
           viewBox="0 0 340 160"
-          className={`w-full select-none ${prominent ? 'h-[168px] sm:h-[184px]' : 'h-[144px]'}`}
+          className={`w-full select-none ${
+            prominent
+              ? 'h-[146px] sm:h-[184px] mland:h-[112px]'
+              : 'h-[124px] sm:h-[144px] mland:h-[94px]'
+          }`}
           role="img"
           aria-label={clefLabel}
         >

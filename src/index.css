@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+/* Mobile landscape orientation variant (phones & compact tablets held horizontally) */
+@custom-variant mland (@media (orientation: landscape) and (max-height: 540px));
+/* Very narrow portrait phones (<= 380px) */
+@custom-variant xs (@media (min-width: 390px));
+
 @theme {
   --font-display: "Fraunces", Georgia, serif;
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
@@ -30,7 +35,9 @@
     color-scheme: dark;
     scroll-behavior: smooth;
     overscroll-behavior-y: none;
+    overflow-x: clip;
     -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -45,6 +52,7 @@
       radial-gradient(ellipse 50% 35% at 96% 8%, rgba(30, 58, 138, 0.14), transparent 58%);
     letter-spacing: 0.006em;
     overscroll-behavior-y: none;
+    overflow-x: clip;
     touch-action: manipulation;
   }
 
@@ -231,8 +239,35 @@
     transform: scale(0.982);
   }
 
+  .pt-safe {
+    padding-top: env(safe-area-inset-top);
+  }
+
   .pb-safe {
-    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    padding-bottom: max(0.35rem, env(safe-area-inset-bottom));
+  }
+
+  .pl-safe {
+    padding-left: env(safe-area-inset-left);
+  }
+
+  .pr-safe {
+    padding-right: env(safe-area-inset-right);
+  }
+
+  .px-safe {
+    padding-left: max(0.75rem, env(safe-area-inset-left));
+    padding-right: max(0.75rem, env(safe-area-inset-right));
+  }
+
+  /* Subtle hidden scrollbar for sleek horizontal mobile touch carousels */
+  .no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
   }
 }
 

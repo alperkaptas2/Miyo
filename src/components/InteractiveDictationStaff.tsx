@@ -60,10 +60,10 @@ export const InteractiveDictationStaff: React.FC<InteractiveDictationStaffProps>
     hoverCell !== null ? diatonicStepToMidi(hoverCell.step, accidental) : null;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 sm:space-y-4 mland:space-y-2.5">
       {/* Accidental Selector & Live Hover Pitch Indicator */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="segment-rail flex items-center gap-1 p-1 rounded-xl">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+        <div className="segment-rail grid grid-cols-3 sm:flex items-center gap-1 p-1 rounded-xl w-full sm:w-auto">
           {(
             [
               { id: 'natural', label: '♮ Doğal' },
@@ -76,7 +76,7 @@ export const InteractiveDictationStaff: React.FC<InteractiveDictationStaffProps>
               type="button"
               disabled={evaluated}
               onClick={() => setAccidental(item.id)}
-              className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all whitespace-nowrap ${
+              className={`min-h-[38px] mland:min-h-[34px] px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all whitespace-nowrap ${
                 accidental === item.id
                   ? 'btn-gold !shadow-none'
                   : 'text-[#94A3B8] hover:text-[#F8F6F1]'
@@ -87,7 +87,7 @@ export const InteractiveDictationStaff: React.FC<InteractiveDictationStaffProps>
           ))}
         </div>
 
-        <div className="text-xs font-mono tabular-nums text-[#CBD5E1]">
+        <div className="text-[11px] sm:text-xs font-mono tabular-nums text-[#CBD5E1]">
           {hoverMidi !== null && !evaluated ? (
             <span>
               İşaretlenecek ses: <strong className="text-[#FBBF24]">{midiToSolfege(hoverMidi)}</strong>
@@ -101,11 +101,11 @@ export const InteractiveDictationStaff: React.FC<InteractiveDictationStaffProps>
       </div>
 
       {/* Interactive SVG Staff Canvas */}
-      <div className="w-full overflow-x-auto">
-        <div className="min-w-[460px] card-recessed rounded-2xl px-3 py-2">
+      <div className="w-full overflow-x-auto touch-pan-x">
+        <div className="min-w-[380px] sm:min-w-[460px] mland:min-w-0 card-recessed rounded-2xl px-2 sm:px-3 py-1.5 sm:py-2">
           <svg
             viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-            className="w-full h-[210px] sm:h-[228px] select-none touch-manipulation"
+            className="w-full h-[190px] sm:h-[228px] mland:h-[146px] select-none touch-manipulation"
             role="img"
             aria-label="Etkileşimli ezgi diktesi dizeği"
             onMouseLeave={() => setHoverCell(null)}

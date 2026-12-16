@@ -125,11 +125,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6 mland:space-y-3.5">
       {/* Top Native App Section: Miyo Coach + Continue Active Module */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+      <div className="grid grid-cols-1 mland:grid-cols-12 lg:grid-cols-12 gap-3 sm:gap-4 items-stretch">
         {/* Compact Miyo Coach Greeting Card */}
-        <section className="lg:col-span-7 card-atelier rounded-[26px] p-4 sm:p-5 flex items-center">
+        <section className="mland:col-span-7 lg:col-span-7 card-atelier rounded-[22px] sm:rounded-[26px] p-3.5 sm:p-5 mland:p-3 flex items-center">
           <MiyoCatMascot
             mood={miyoMood}
             speech={miyoSpeech}
@@ -141,13 +141,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </section>
 
         {/* Active Continue Card (One-Tap Thumb Resume) */}
-        <section className="lg:col-span-5 card-atelier-active rounded-[26px] p-5 flex flex-col justify-between gap-4">
-          <div className="flex items-start justify-between gap-3">
-            <div className="space-y-1 min-w-0">
-              <div className="text-[11px] font-mono uppercase tracking-[0.12em] text-[#F59E0B] font-semibold">
+        <section className="mland:col-span-5 lg:col-span-5 card-atelier-active rounded-[22px] sm:rounded-[26px] p-4 sm:p-5 mland:p-3.5 flex flex-col justify-between gap-3 sm:gap-4 mland:gap-2.5">
+          <div className="flex items-start justify-between gap-2.5 sm:gap-3">
+            <div className="space-y-0.5 sm:space-y-1 min-w-0">
+              <div className="text-[10.5px] sm:text-[11px] font-mono uppercase tracking-[0.12em] text-[#F59E0B] font-semibold">
                 Sıradaki Kademe · {activeRecommendedLevel.numberLabel}
               </div>
-              <h1 className="font-editorial text-xl sm:text-2xl font-semibold text-[#F8F6F1] leading-snug truncate">
+              <h1 className="font-editorial text-lg sm:text-2xl mland:text-lg font-semibold text-[#F8F6F1] leading-snug truncate">
                 {activeRecommendedLevel.title}
               </h1>
               <p className="text-xs text-[#CBD5E1] line-clamp-1">
@@ -166,7 +166,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           <button
             type="button"
             onClick={() => onStartLevel(activeRecommendedLevel.id, 'practice')}
-            className="btn-gold w-full min-h-[48px] rounded-2xl text-sm flex items-center justify-center gap-2"
+            className="btn-gold w-full min-h-[46px] sm:min-h-[48px] mland:min-h-[42px] rounded-2xl text-sm flex items-center justify-center gap-2"
           >
             <Play className="w-4 h-4 fill-current" />
             <span>Derse Devam Et</span>
@@ -174,16 +174,16 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </section>
       </div>
 
-      {/* Quick-Launch Workshop Tiles (2-Col Native App Grid even on mobile) */}
-      <section className="space-y-3">
+      {/* Quick-Launch Workshop Tiles (2-Col mobile portrait, 4-Col mobile landscape & desktop) */}
+      <section className="space-y-2.5 sm:space-y-3">
         <div className="flex items-center justify-between px-1">
-          <h2 className="text-sm font-semibold text-[#CBD5E1] tracking-wide uppercase">
+          <h2 className="text-xs sm:text-sm font-semibold text-[#CBD5E1] tracking-wide uppercase">
             Hızlı Atölyeler
           </h2>
           <span className="text-[11px] font-mono text-[#F59E0B]">Doğrudan Açık</span>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 mland:grid-cols-4 lg:grid-cols-4 gap-2.5 sm:gap-3">
           {studioLevels.map((level) => {
             const lp = progress.levels[level.id];
             const isNoteReading = level.questionKind === 'note_reading';
@@ -209,18 +209,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 key={level.id}
                 type="button"
                 onClick={() => handleOpenLevel(level)}
-                className="m3-card-press card-atelier hover:border-[#F59E0B]/40 rounded-[22px] p-4 sm:p-5 text-left flex flex-col justify-between gap-3.5"
+                className="m3-card-press card-atelier hover:border-[#F59E0B]/40 rounded-[20px] sm:rounded-[22px] p-3.5 sm:p-5 mland:p-3 text-left flex flex-col justify-between gap-2.5 sm:gap-3.5 mland:gap-2"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <div className="w-11 h-11 rounded-2xl bg-[#F59E0B]/14 border border-[#F59E0B]/30 flex items-center justify-center text-[#FCD34D]">
+                  <div className="w-9 h-9 sm:w-11 sm:h-11 mland:w-9 mland:h-9 rounded-xl sm:rounded-2xl bg-[#F59E0B]/14 border border-[#F59E0B]/30 flex items-center justify-center text-[#FCD34D]">
                     {isNoteReading ? (
-                      <TrebleClefIcon className="w-5 h-5" />
+                      <TrebleClefIcon className="w-4 h-4 sm:w-5 sm:h-5" />
                     ) : isRhythm ? (
-                      <Drum className="w-5 h-5" />
+                      <Drum className="w-4 h-4 sm:w-5 sm:h-5" />
                     ) : isInterval ? (
-                      <Headphones className="w-5 h-5" />
+                      <Headphones className="w-4 h-4 sm:w-5 sm:h-5" />
                     ) : (
-                      <PenLine className="w-5 h-5" />
+                      <PenLine className="w-4 h-4 sm:w-5 sm:h-5" />
                     )}
                   </div>
                   {lp.examPassed ? (
@@ -233,11 +233,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 </div>
 
                 <div>
-                  <div className="text-[11px] font-mono text-[#F59E0B]">{level.numberLabel}</div>
-                  <div className="font-editorial text-base sm:text-lg font-semibold text-[#F8F6F1] leading-snug mt-0.5">
+                  <div className="text-[10.5px] sm:text-[11px] font-mono text-[#F59E0B]">{level.numberLabel}</div>
+                  <div className="font-editorial text-[15px] sm:text-lg mland:text-sm font-semibold text-[#F8F6F1] leading-snug mt-0.5 truncate">
                     {shortTitle}
                   </div>
-                  <div className="text-[11px] text-[#94A3B8] mt-1 line-clamp-1">
+                  <div className="text-[11px] text-[#94A3B8] mt-0.5 sm:mt-1 line-clamp-1">
                     {lp.bestExamScore > 0
                       ? `En iyi test: ${lp.bestExamScore}/${level.examQuestionCount}`
                       : shortHint}
@@ -250,9 +250,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       </section>
 
       {/* Progressive 8-Level Conservatory Path */}
-      <section className="space-y-3">
+      <section className="space-y-2.5 sm:space-y-3">
         <div className="flex items-center justify-between px-1">
-          <h2 className="text-sm font-semibold text-[#CBD5E1] tracking-wide uppercase">
+          <h2 className="text-xs sm:text-sm font-semibold text-[#CBD5E1] tracking-wide uppercase">
             İşitme Yolu
           </h2>
           <span className="text-xs font-mono tabular-nums text-[#94A3B8]">
@@ -260,11 +260,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </span>
         </div>
 
-        <div className="relative space-y-3">
-          {/* Vertical Path Connector Spine */}
+        <div className="relative grid grid-cols-1 mland:grid-cols-2 lg:grid-cols-1 gap-2.5 sm:gap-3">
+          {/* Vertical Path Connector Spine (Portrait & Desktop single-column path) */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute left-[39px] top-10 bottom-10 w-[2px] bg-gradient-to-b from-[#F59E0B]/40 via-[#334155]/45 to-[#1E293B]/30"
+            className="pointer-events-none absolute left-[35px] sm:left-[39px] top-10 bottom-10 w-[2px] bg-gradient-to-b from-[#F59E0B]/40 via-[#334155]/45 to-[#1E293B]/30 mland:hidden lg:block"
           />
 
           {sequentialLevels.map((level) => {
@@ -287,7 +287,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 type="button"
                 disabled={!isUnlocked}
                 onClick={() => handleOpenLevel(level)}
-                className={`relative w-full text-left rounded-[22px] p-4 flex items-center gap-3.5 sm:gap-4 ${
+                className={`relative w-full text-left rounded-[20px] sm:rounded-[22px] p-3.5 sm:p-4 mland:p-3 flex items-center gap-3 sm:gap-4 ${
                   isCurrent
                     ? 'm3-card-press card-atelier-active'
                     : isUnlocked
@@ -355,105 +355,105 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         <PWAInstallButton />
       </div>
 
-      {/* Native Android Material 3 Bottom Sheet for Level Launch (Portaled above Bottom Nav) */}
+      {/* Adaptive Bottom Sheet (Portrait) / Centered Dialog (Landscape & Desktop) for Level Launch */}
       {sheetLevel &&
         createPortal(
           <div
-            className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-[#040812]/74 backdrop-blur-sm sm:p-4"
+            className="fixed inset-0 z-[60] flex items-end mland:items-center sm:items-center justify-center bg-[#040812]/74 backdrop-blur-sm sm:p-4 mland:p-3 pl-safe pr-safe"
             role="dialog"
             aria-modal="true"
             aria-labelledby="level-sheet-title"
             onClick={() => setSheetLevel(null)}
           >
             <div
-              className="animate-sheet-up w-full sm:max-w-md max-h-[88dvh] overflow-y-auto bg-[#121C32] border-t sm:border border-[#F8F6F1]/14 rounded-t-[28px] sm:rounded-[28px] p-5 sm:p-6 pb-[calc(1.75rem+env(safe-area-inset-bottom))] sm:pb-6 shadow-[0_-18px_48px_rgba(2,6,23,0.9)] space-y-5"
+              className="animate-sheet-up w-full sm:max-w-md mland:max-w-lg max-h-[88dvh] overflow-y-auto bg-[#121C32] border-t mland:border sm:border border-[#F8F6F1]/14 rounded-t-[26px] mland:rounded-[24px] sm:rounded-[28px] p-5 sm:p-6 mland:p-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] mland:pb-4 sm:pb-6 shadow-[0_-18px_48px_rgba(2,6,23,0.9)] space-y-4 sm:space-y-5 mland:space-y-3"
               onClick={(e) => e.stopPropagation()}
             >
-            {/* Material 3 Drag Handle */}
-            <div className="w-10 h-1.5 rounded-full bg-[#475569]/65 mx-auto sm:hidden" />
+              {/* Material 3 Drag Handle */}
+              <div className="w-10 h-1.5 rounded-full bg-[#475569]/65 mx-auto sm:hidden mland:hidden" />
 
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <div className="flex items-center gap-2 text-xs font-mono text-[#F59E0B] font-semibold">
-                  <span>{sheetLevel.numberLabel}</span>
-                  {progress.levels[sheetLevel.id].bestExamScore > 0 && (
-                    <>
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 text-xs font-mono text-[#F59E0B] font-semibold">
+                    <span>{sheetLevel.numberLabel}</span>
+                    {progress.levels[sheetLevel.id].bestExamScore > 0 && (
+                      <>
+                        <span aria-hidden="true" className="text-[#475569]">
+                          ·
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-[#CBD5E1] font-normal">
+                          <Award className="w-3.5 h-3.5 text-[#F59E0B]" />
+                          En İyi: {progress.levels[sheetLevel.id].bestExamScore}/
+                          {sheetLevel.examQuestionCount}
+                        </span>
+                      </>
+                    )}
+                  </div>
+                  <h3
+                    id="level-sheet-title"
+                    className="font-editorial text-xl sm:text-2xl mland:text-lg font-semibold text-[#F8F6F1] mt-1"
+                  >
+                    {sheetLevel.title}
+                  </h3>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setSheetLevel(null)}
+                  aria-label="Kapat"
+                  className="min-h-[40px] min-w-[40px] rounded-full bg-[#1B2845] text-[#CBD5E1] flex items-center justify-center active:scale-90 transition-transform shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <p className="text-xs sm:text-sm text-[#CBD5E1] leading-relaxed">{sheetLevel.miyoFocusTip}</p>
+
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#94A3B8]">
+                {sheetLevel.topics.map((topic, idx) => (
+                  <React.Fragment key={topic}>
+                    {idx > 0 && (
                       <span aria-hidden="true" className="text-[#475569]">
                         ·
                       </span>
-                      <span className="inline-flex items-center gap-1 text-[#CBD5E1] font-normal">
-                        <Award className="w-3.5 h-3.5 text-[#F59E0B]" />
-                        En İyi: {progress.levels[sheetLevel.id].bestExamScore}/
-                        {sheetLevel.examQuestionCount}
-                      </span>
-                    </>
-                  )}
-                </div>
-                <h3
-                  id="level-sheet-title"
-                  className="font-editorial text-2xl font-semibold text-[#F8F6F1] mt-1"
-                >
-                  {sheetLevel.title}
-                </h3>
+                    )}
+                    <span>{topic}</span>
+                  </React.Fragment>
+                ))}
               </div>
 
-              <button
-                type="button"
-                onClick={() => setSheetLevel(null)}
-                aria-label="Kapat"
-                className="min-h-[40px] min-w-[40px] rounded-full bg-[#1B2845] text-[#CBD5E1] flex items-center justify-center active:scale-90 transition-transform"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+              {/* Thumb-Zone Full-Width Action Stack (2-col side-by-side in landscape) */}
+              <div className="grid grid-cols-1 mland:grid-cols-2 gap-2.5 pt-1 sm:pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const id = sheetLevel.id;
+                    setSheetLevel(null);
+                    onStartLevel(id, 'practice');
+                  }}
+                  className="btn-gold w-full min-h-[48px] sm:min-h-[52px] mland:min-h-[44px] rounded-2xl text-sm flex items-center justify-center gap-2"
+                >
+                  <Play className="w-4 h-4 fill-current" />
+                  <span>Pratik Yap (Sınırsız)</span>
+                </button>
 
-            <p className="text-sm text-[#CBD5E1] leading-relaxed">{sheetLevel.miyoFocusTip}</p>
-
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#94A3B8]">
-              {sheetLevel.topics.map((topic, idx) => (
-                <React.Fragment key={topic}>
-                  {idx > 0 && (
-                    <span aria-hidden="true" className="text-[#475569]">
-                      ·
-                    </span>
-                  )}
-                  <span>{topic}</span>
-                </React.Fragment>
-              ))}
-            </div>
-
-            {/* Thumb-Zone Full-Width Action Stack */}
-            <div className="space-y-2.5 pt-2">
-              <button
-                type="button"
-                onClick={() => {
-                  const id = sheetLevel.id;
-                  setSheetLevel(null);
-                  onStartLevel(id, 'practice');
-                }}
-                className="btn-gold w-full min-h-[52px] rounded-2xl text-sm flex items-center justify-center gap-2"
-              >
-                <Play className="w-4 h-4 fill-current" />
-                <span>Pratik Yap (Sınırsız)</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  const id = sheetLevel.id;
-                  setSheetLevel(null);
-                  onStartLevel(id, 'exam');
-                }}
-                className="btn-gold-ghost w-full min-h-[50px] rounded-2xl text-sm flex items-center justify-center gap-2"
-              >
-                <GraduationCap className="w-4 h-4" />
-                <span>
-                  {progress.levels[sheetLevel.id].examPassed
-                    ? 'Bölüm Testini Tekrarla (10 Soru)'
-                    : 'Bölüm Sonu Testi (10 Soru · %80 Baraj)'}
-                </span>
-              </button>
-            </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const id = sheetLevel.id;
+                    setSheetLevel(null);
+                    onStartLevel(id, 'exam');
+                  }}
+                  className="btn-gold-ghost w-full min-h-[48px] sm:min-h-[50px] mland:min-h-[44px] px-3 rounded-2xl text-xs sm:text-sm flex items-center justify-center gap-2"
+                >
+                  <GraduationCap className="w-4 h-4 shrink-0" />
+                  <span className="truncate">
+                    {progress.levels[sheetLevel.id].examPassed
+                      ? 'Bölüm Testini Tekrarla (10 Soru)'
+                      : 'Bölüm Sonu Testi (10 Soru)'}
+                  </span>
+                </button>
+              </div>
             </div>
           </div>,
           document.body

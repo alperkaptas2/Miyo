@@ -12,10 +12,10 @@ interface MiyoCatMascotProps {
   className?: string;
 }
 
-const SIZE_MAP = {
-  sm: 112,
-  md: 176,
-  lg: 220,
+const SIZE_CLASS_MAP = {
+  sm: 'w-[74px] h-[74px] sm:w-[112px] sm:h-[112px] mland:w-[64px] mland:h-[64px]',
+  md: 'w-[120px] h-[120px] sm:w-[176px] sm:h-[176px] mland:w-[96px] mland:h-[96px]',
+  lg: 'w-[140px] h-[140px] sm:w-[216px] sm:h-[216px] mland:w-[108px] mland:h-[108px]',
 };
 
 function lerp(a: number, b: number, t: number): number {
@@ -39,7 +39,7 @@ export const MiyoCatMascot: React.FC<MiyoCatMascotProps> = ({
   className = '',
 }) => {
   const uid = useId().replace(/:/g, '');
-  const px = SIZE_MAP[size];
+  const sizeClasses = SIZE_CLASS_MAP[size];
 
   const [isPetted, setIsPetted] = useState(false);
   const petTimerRef = useRef<number | null>(null);
@@ -453,14 +453,15 @@ export const MiyoCatMascot: React.FC<MiyoCatMascotProps> = ({
     <div
       className={`flex ${
         layout === 'vertical'
-          ? 'flex-col items-center text-center gap-4'
-          : 'flex-col sm:flex-row items-center sm:items-start gap-5'
+          ? 'flex-col mland:flex-row items-center text-center mland:text-left gap-3 sm:gap-4'
+          : size === 'sm'
+            ? 'flex-row items-center gap-3 sm:gap-4 mland:gap-2.5'
+            : 'flex-col sm:flex-row mland:flex-row items-center sm:items-start gap-3.5 sm:gap-5'
       } ${className}`}
     >
       {/* Animated Cute Scottish Fold Miyo Stage */}
       <div
-        className="relative shrink-0 flex items-center justify-center select-none"
-        style={{ width: px, height: px }}
+        className={`relative shrink-0 flex items-center justify-center select-none ${sizeClasses}`}
       >
         {/* Expanding Golden Purr Rings when Happy / Petted */}
         {isHappy && (
@@ -488,8 +489,6 @@ export const MiyoCatMascot: React.FC<MiyoCatMascotProps> = ({
         >
           <svg
             viewBox="0 0 240 240"
-            width={px}
-            height={px}
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
             className="w-full h-full overflow-visible"
@@ -1017,7 +1016,7 @@ export const MiyoCatMascot: React.FC<MiyoCatMascotProps> = ({
       {/* Refined Conservatory Speech Bubble */}
       {speech && (
         <div
-          className={`relative flex-1 rounded-2xl card-recessed px-5 py-4 transition-colors duration-200 ${
+          className={`relative flex-1 min-w-0 rounded-2xl card-recessed px-3.5 py-2.5 sm:px-5 sm:py-4 mland:px-3 mland:py-2 transition-colors duration-200 ${
             isHappy
               ? '!border-[#10B981]/40'
               : isHint
@@ -1025,12 +1024,12 @@ export const MiyoCatMascot: React.FC<MiyoCatMascotProps> = ({
                 : ''
           }`}
         >
-          <div className="flex items-center gap-2 text-xs text-[#94A3B8] mb-1.5">
-            <span className="font-semibold text-[#FBBF24]">Miyo</span>
+          <div className="flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs text-[#94A3B8] mb-1 sm:mb-1.5 mland:mb-0.5">
+            <span className="font-semibold text-[#FBBF24] shrink-0">Miyo</span>
             <span aria-hidden="true" className="text-[#475569]">
               ·
             </span>
-            <span>
+            <span className="truncate">
               {isPetted
                 ? 'Mırlıyor...'
                 : accentLabel ??
@@ -1043,7 +1042,9 @@ export const MiyoCatMascot: React.FC<MiyoCatMascotProps> = ({
                         : 'Konservatuvar Rehberi')}
             </span>
           </div>
-          <p className="text-sm sm:text-[15px] leading-relaxed text-[#F8F6F1]/95">{speech}</p>
+          <p className="text-[13px] sm:text-[15px] mland:text-xs leading-snug sm:leading-relaxed text-[#F8F6F1]/95">
+            {speech}
+          </p>
         </div>
       )}
     </div>

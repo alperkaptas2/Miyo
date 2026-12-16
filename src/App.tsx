@@ -68,31 +68,31 @@ export default function App() {
 
   return (
     <div className="min-h-[100dvh] bg-[#0F172A] text-[#F8F6F1] flex flex-col select-none">
-      {/* Compact Native Android Material 3 Top App Bar (56px) */}
+      {/* Compact Adaptive Top App Bar (48px mobile portrait, 44px mobile landscape, 56px tablet/desktop) */}
       <header
-        className={`sticky top-0 z-30 h-14 border-b border-[#F8F6F1]/8 ${
+        className={`sticky top-0 z-30 pt-safe border-b border-[#F8F6F1]/8 transition-[padding] duration-200 ${
           vm.activeTab === 'mr' ? 'bg-[#0B1221]' : 'bg-[#0B1221]/92 backdrop-blur-xl'
-        }`}
+        } ${!isImmersiveExercise ? 'mland:pl-[calc(70px+env(safe-area-inset-left))]' : 'mland:pl-safe'} mland:pr-safe`}
       >
-        <div className="max-w-5xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-3">
+        <div className="max-w-5xl mx-auto h-12 sm:h-14 mland:h-11 px-3 sm:px-6 mland:px-3 flex items-center justify-between gap-2 sm:gap-3">
           {/* Brand / Current App Screen Title */}
           <button
             type="button"
             onClick={() => vm.navigateTab('home')}
-            className="flex items-center gap-2.5 min-h-[44px] pr-2 text-left active:opacity-75 transition-opacity whitespace-nowrap shrink-0"
+            className="flex items-center gap-2 sm:gap-2.5 min-h-[44px] mland:min-h-[40px] pr-1.5 text-left active:opacity-75 transition-opacity whitespace-nowrap shrink-0 min-w-0"
           >
-            <span className="w-8 h-8 rounded-xl bg-[#F59E0B]/14 border border-[#F59E0B]/30 flex items-center justify-center text-[#FBBF24]">
-              <TrebleClefIcon className="w-4 h-6" />
+            <span className="w-7 h-7 sm:w-8 sm:h-8 mland:w-7 mland:h-7 rounded-xl bg-[#F59E0B]/14 border border-[#F59E0B]/30 flex items-center justify-center text-[#FBBF24] shrink-0">
+              <TrebleClefIcon className="w-3.5 h-5 sm:w-4 sm:h-6 mland:w-3.5 mland:h-5" />
             </span>
-            <div className="leading-tight">
-              <div className="font-editorial text-[17px] font-semibold tracking-tight text-[#F8F6F1]">
+            <div className="leading-tight min-w-0">
+              <div className="font-editorial text-[15px] sm:text-[17px] mland:text-[15px] font-semibold tracking-tight text-[#F8F6F1] truncate">
                 {TAB_TITLES[vm.activeTab]}
               </div>
             </div>
           </button>
 
-          {/* Compact Native App Status Counters + Audio Action */}
-          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          {/* Compact App Status Counters + Audio Action */}
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             {/* Non-overlapping Top Bar Offline Status Indicator */}
             <OfflineIndicator />
 
@@ -101,9 +101,9 @@ export default function App() {
               type="button"
               onClick={() => vm.navigateTab('stats')}
               aria-label={`Çalışma serisi ${vm.progress.currentStreakDays} gün`}
-              className="min-h-[38px] px-2.5 rounded-xl bg-[#152036] border border-[#F8F6F1]/8 flex items-center gap-1.5 text-xs font-mono tabular-nums text-[#FCD34D] active:scale-95 transition-transform"
+              className="min-h-[38px] sm:min-h-[40px] mland:min-h-[34px] px-2 sm:px-2.5 rounded-xl bg-[#152036] border border-[#F8F6F1]/8 flex items-center gap-1 text-xs font-mono tabular-nums text-[#FCD34D] active:scale-95 transition-transform"
             >
-              <Flame className="w-3.5 h-3.5 text-[#F59E0B]" />
+              <Flame className="w-3.5 h-3.5 text-[#F59E0B] shrink-0" />
               <span>{vm.progress.currentStreakDays}</span>
             </button>
 
@@ -112,15 +112,15 @@ export default function App() {
                 type="button"
                 onClick={() => vm.navigateTab('stats')}
                 aria-label={`Genel doğruluk yüzde ${overallAccuracy}`}
-                className="hidden xs:flex sm:flex min-h-[38px] px-2.5 rounded-xl bg-[#152036] border border-[#F8F6F1]/8 items-center gap-1 text-xs font-mono tabular-nums text-[#CBD5E1] active:scale-95 transition-transform"
+                className="hidden xs:flex sm:flex min-h-[38px] sm:min-h-[40px] mland:min-h-[34px] px-2 sm:px-2.5 rounded-xl bg-[#152036] border border-[#F8F6F1]/8 items-center gap-1 text-xs font-mono tabular-nums text-[#CBD5E1] active:scale-95 transition-transform"
               >
                 <span className="text-[#34D399]">%{overallAccuracy}</span>
               </button>
             )}
 
-            {/* Install App Action (compact on desktop/supported browsers) */}
-            <div className="hidden sm:block">
-              <PWAInstallButton />
+            {/* Install App Action (compact on tablet/desktop, hidden in tight mobile landscape) */}
+            <div className="hidden sm:block mland:hidden">
+              <PWAInstallButton compact />
             </div>
 
             {/* Native Icon Toggle for Sound */}
@@ -128,7 +128,7 @@ export default function App() {
               type="button"
               onClick={vm.toggleMute}
               aria-label={vm.isMuted ? 'Sesi aç' : 'Sesi kapat'}
-              className={`min-h-[40px] min-w-[40px] px-2.5 rounded-xl border flex items-center justify-center gap-1.5 text-xs transition-all active:scale-95 ${
+              className={`min-h-[40px] min-w-[40px] mland:min-h-[36px] mland:min-w-[36px] px-2 sm:px-2.5 rounded-xl border flex items-center justify-center gap-1.5 text-xs transition-all active:scale-95 ${
                 vm.isMuted
                   ? 'bg-[#F43F5E]/14 border-[#F43F5E]/35 text-[#FB7185]'
                   : 'bg-[#152036] border-[#F8F6F1]/10 text-[#F59E0B] hover:border-[#F59E0B]/35'
@@ -139,7 +139,7 @@ export default function App() {
               ) : (
                 <Volume2 className="w-4 h-4" />
               )}
-              <span className="hidden sm:inline text-[#F8F6F1] font-medium">
+              <span className="hidden sm:inline mland:hidden text-[#F8F6F1] font-medium">
                 {vm.isMuted ? 'Sessiz' : 'Ses'}
               </span>
             </button>
@@ -147,13 +147,21 @@ export default function App() {
         </div>
       </header>
 
-      {/* Main Scrollable App Viewport */}
+      {/* Main Scrollable App Viewport (adapts to portrait bottom bar & landscape left rail + safe areas) */}
       <main
         key={vm.activeTab}
         className={`animate-screen-in flex-1 w-full max-w-5xl mx-auto ${
           vm.activeTab === 'mr'
-            ? 'px-2 sm:px-4 pt-2 pb-28'
-            : `px-4 sm:px-6 pt-4 sm:pt-6 ${isImmersiveExercise ? 'pb-32 lg:pb-14' : 'pb-36'}`
+            ? `px-2 sm:px-4 pt-2 pb-[calc(5.2rem+env(safe-area-inset-bottom))] mland:pt-1.5 mland:pb-2 ${
+                !isImmersiveExercise
+                  ? 'mland:pl-[calc(76px+env(safe-area-inset-left))]'
+                  : 'mland:pl-[max(0.5rem,env(safe-area-inset-left))]'
+              } mland:pr-[max(0.5rem,env(safe-area-inset-right))]`
+            : `px-3 sm:px-6 pt-3 sm:pt-6 mland:pt-2.5 ${
+                isImmersiveExercise
+                  ? 'pb-28 mland:pb-4 lg:pb-12 mland:pl-[max(0.75rem,env(safe-area-inset-left))]'
+                  : 'pb-[calc(5.5rem+env(safe-area-inset-bottom))] mland:pb-4 mland:pl-[calc(80px+env(safe-area-inset-left))]'
+              } mland:pr-[max(0.75rem,env(safe-area-inset-right))]`
         }`}
       >
         {vm.activeTab === 'home' && (
@@ -218,15 +226,15 @@ export default function App() {
         )}
       </main>
 
-      {/* Native Android Material 3 Bottom Navigation Bar (hidden during immersive active quiz) */}
+      {/* Adaptive Navigation: Bottom Tab Bar in Portrait/Desktop, Compact Left Rail in Mobile Landscape */}
       {!isImmersiveExercise && (
         <nav
-          aria-label="Alt gezinme menüsü"
-          className={`fixed bottom-0 left-0 right-0 z-40 border-t border-[#F8F6F1]/10 pb-safe ${
+          aria-label="Ana gezinme menüsü"
+          className={`fixed z-40 bottom-0 left-0 right-0 border-t border-[#F8F6F1]/10 pb-safe mland:top-0 mland:bottom-0 mland:left-0 mland:right-auto mland:w-[calc(70px+env(safe-area-inset-left))] mland:border-t-0 mland:border-r mland:pb-0 mland:pl-safe ${
             vm.activeTab === 'mr' ? 'bg-[#0B1221]' : 'bg-[#0B1221]/95 backdrop-blur-xl'
           }`}
         >
-          <div className="max-w-lg mx-auto grid grid-cols-5 h-[68px] px-1">
+          <div className="max-w-lg mx-auto grid grid-cols-5 h-[58px] sm:h-[64px] px-1 mland:max-w-none mland:h-full mland:flex mland:flex-col mland:justify-evenly mland:items-center mland:py-1.5 mland:px-1">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const active = vm.activeTab === item.id;
@@ -235,20 +243,20 @@ export default function App() {
                   key={item.id}
                   type="button"
                   onClick={() => vm.navigateTab(item.id)}
-                  className="min-h-[48px] flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform"
+                  className="min-h-[44px] mland:min-h-[48px] mland:w-full flex flex-col items-center justify-center gap-0.5 sm:gap-1 active:scale-95 transition-transform"
                 >
                   {/* Signature Material 3 Active Pill Indicator behind Icon */}
                   <span
-                    className={`w-14 h-8 rounded-full flex items-center justify-center transition-all duration-200 ${
+                    className={`w-12 sm:w-14 mland:w-11 h-7 sm:h-8 mland:h-7 rounded-full flex items-center justify-center transition-all duration-200 ${
                       active
                         ? 'bg-[#F59E0B]/22 text-[#FCD34D] shadow-[inset_0_1px_0_rgba(253,230,138,0.2)]'
                         : 'bg-transparent text-[#94A3B8]'
                     }`}
                   >
-                    <Icon className="w-[20px] h-[20px]" />
+                    <Icon className="w-[18px] h-[18px] sm:w-[20px] sm:h-[20px] mland:w-[18px] mland:h-[18px]" />
                   </span>
                   <span
-                    className={`text-[11px] leading-none whitespace-nowrap transition-colors ${
+                    className={`text-[10px] sm:text-[11px] mland:text-[9.5px] leading-none whitespace-nowrap transition-colors ${
                       active ? 'text-[#F8F6F1] font-semibold' : 'text-[#94A3B8] font-medium'
                     }`}
                   >

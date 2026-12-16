@@ -83,25 +83,25 @@ export const MRStudioScreen: React.FC = () => {
     <section
       ref={overlayRef}
       aria-label="MİYO Quest 3S MR Konservatuvar Masası"
-      className="relative w-full h-[calc(100dvh-136px)] min-h-[490px] rounded-2xl overflow-hidden border border-[#F8F6F1]/10 bg-[#0B1221]"
+      className="relative w-full h-[calc(100dvh-124px-env(safe-area-inset-top)-env(safe-area-inset-bottom))] sm:h-[calc(100dvh-136px)] mland:h-[calc(100dvh-58px-env(safe-area-inset-top))] min-h-[300px] sm:min-h-[440px] mland:min-h-[240px] rounded-2xl overflow-hidden border border-[#F8F6F1]/10 bg-[#0B1221]"
     >
       {/* Isolated WebGL / WebXR Canvas Container */}
-      <div ref={canvasMountRef} className="absolute inset-0 w-full h-full" />
+      <div ref={canvasMountRef} className="absolute inset-0 w-full h-full touch-none" />
 
       {/* Minimal Top Bar (solid rgba surface, no backdrop-filter over WebGL) */}
-      <div className="pointer-events-none absolute top-3 left-3 right-3 z-20 flex items-center justify-between gap-2">
-        <div className="pointer-events-auto flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-[#0B1221]/92 border border-[#F8F6F1]/12 min-w-0">
-          <Glasses className="w-4 h-4 text-[#F59E0B] shrink-0" />
-          <div className="text-xs leading-tight truncate">
+      <div className="pointer-events-none absolute top-2 left-2 right-2 sm:top-3 sm:left-3 sm:right-3 z-20 flex items-center justify-between gap-1.5 sm:gap-2">
+        <div className="pointer-events-auto flex items-center gap-2 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-[#0B1221]/92 border border-[#F8F6F1]/12 min-w-0">
+          <Glasses className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#F59E0B] shrink-0" />
+          <div className="text-[11px] sm:text-xs leading-tight truncate">
             <span className="font-semibold text-[#F8F6F1]">
               {snapshot?.exerciseTitle ?? 'MİYO MR Masası'}
             </span>
-            <span className="text-[#94A3B8]">
+            <span className="text-[#94A3B8] hidden xs:inline">
               {' '}
               · {snapshot?.isXRSessionActive ? 'Quest 3S MR' : '3D Masa'}
             </span>
             {snapshot?.handTrackingActive && (
-              <span className="text-[#38BDF8]"> · El Takibi Açık</span>
+              <span className="text-[#38BDF8] hidden sm:inline"> · El Takibi Açık</span>
             )}
             {snapshot && snapshot.solvedCount > 0 && (
               <span className="text-[#34D399] font-mono tabular-nums">
@@ -112,11 +112,11 @@ export const MRStudioScreen: React.FC = () => {
           </div>
         </div>
 
-        <div className="pointer-events-auto flex items-center gap-2 shrink-0">
+        <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button
             type="button"
             onClick={() => void handleToggleQuestMR()}
-            className={`min-h-[40px] px-3.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 border transition-colors whitespace-nowrap shrink-0 ${
+            className={`min-h-[36px] sm:min-h-[40px] mland:min-h-[34px] px-2.5 sm:px-3.5 rounded-xl text-[11px] sm:text-xs font-semibold flex items-center gap-1.5 border transition-colors whitespace-nowrap shrink-0 ${
               snapshot?.isXRSessionActive
                 ? 'bg-[#F43F5E]/90 border-[#FB7185] text-white'
                 : snapshot?.isXRSupported
@@ -124,13 +124,19 @@ export const MRStudioScreen: React.FC = () => {
                   : 'bg-[#152036]/95 border-[#F59E0B]/40 text-[#FCD34D]'
             }`}
           >
-            <Glasses className="w-4 h-4" />
+            <Glasses className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
             <span>
-              {snapshot?.isXRSessionActive
-                ? "MR'dan Çık"
-                : snapshot?.isXRSupported
-                  ? "Quest 3S MR'a Gir"
-                  : 'Quest 3S Rehberi'}
+              {snapshot?.isXRSessionActive ? (
+                "MR'dan Çık"
+              ) : snapshot?.isXRSupported ? (
+                <>
+                  <span className="hidden xs:inline">Quest 3S </span>MR&apos;a Gir
+                </>
+              ) : (
+                <>
+                  <span className="hidden xs:inline">Quest 3S </span>Rehber
+                </>
+              )}
             </span>
           </button>
 
@@ -138,7 +144,7 @@ export const MRStudioScreen: React.FC = () => {
             type="button"
             onClick={() => setShowQuestGuide((v) => !v)}
             aria-label="Quest 3S el takibi rehberi"
-            className="min-h-[40px] min-w-[40px] rounded-xl bg-[#0B1221]/92 border border-[#F8F6F1]/12 text-[#CBD5E1] flex items-center justify-center"
+            className="min-h-[36px] min-w-[36px] sm:min-h-[40px] sm:min-w-[40px] mland:min-h-[34px] mland:min-w-[34px] rounded-xl bg-[#0B1221]/92 border border-[#F8F6F1]/12 text-[#CBD5E1] flex items-center justify-center"
           >
             <Info className="w-4 h-4" />
           </button>
@@ -147,16 +153,16 @@ export const MRStudioScreen: React.FC = () => {
 
       {/* Placement Mode Instruction */}
       {snapshot?.isPlacementMode && (
-        <div className="pointer-events-none absolute top-16 left-1/2 -translate-x-1/2 z-20 px-4 py-2 rounded-xl bg-[#78350F]/95 border border-[#F59E0B] text-xs font-medium text-[#FEF3C7] whitespace-nowrap">
+        <div className="pointer-events-none absolute top-14 sm:top-16 left-1/2 -translate-x-1/2 z-20 max-w-[92%] px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-[#78350F]/95 border border-[#F59E0B] text-[11px] sm:text-xs font-medium text-[#FEF3C7] text-center">
           {snapshot.isXRSessionActive
             ? 'Masana bak · Altın halka görününce başparmak ve işaret parmağını birleştir'
-            : 'Masanın üstünde sabitlemek istediğin noktaya tıkla'}
+            : 'Masanın üstünde sabitlemek istediğin noktaya dokun'}
         </div>
       )}
 
       {/* Optional Quest 3S Bare-Hand Guide Drawer */}
       {showQuestGuide && (
-        <div className="absolute top-16 right-3 z-30 w-[min(360px,92vw)] p-4 rounded-2xl bg-[#0F172A]/96 border border-[#F59E0B]/35 text-xs text-[#E2E8F0] space-y-2.5 shadow-2xl">
+        <div className="absolute top-14 sm:top-16 right-2 sm:right-3 z-30 w-[min(360px,calc(100%-1rem))] max-h-[calc(100%-5rem)] overflow-y-auto p-3.5 sm:p-4 rounded-2xl bg-[#0F172A]/96 border border-[#F59E0B]/35 text-xs text-[#E2E8F0] space-y-2.5 shadow-2xl">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 font-semibold text-[#FCD34D]">
               <Hand className="w-4 h-4" />
@@ -193,11 +199,11 @@ export const MRStudioScreen: React.FC = () => {
       )}
 
       {/* Unified Collapsible Bottom Dock */}
-      <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 z-20 w-[min(860px,95vw)] flex flex-col items-center">
+      <div className="pointer-events-none absolute bottom-2 sm:bottom-3 left-1/2 -translate-x-1/2 z-20 w-[min(860px,calc(100%-0.75rem))] flex flex-col items-center">
         <button
           type="button"
           onClick={() => setDockCollapsed((c) => !c)}
-          className="pointer-events-auto mb-1.5 px-3 py-1 rounded-t-xl bg-[#0B1221]/92 border border-b-0 border-[#F8F6F1]/14 text-[11px] font-medium text-[#CBD5E1] flex items-center gap-1"
+          className="pointer-events-auto mb-1 px-3 py-1 rounded-t-xl bg-[#0B1221]/92 border border-b-0 border-[#F8F6F1]/14 text-[11px] font-medium text-[#CBD5E1] flex items-center gap-1"
         >
           {dockCollapsed ? (
             <>
@@ -213,13 +219,13 @@ export const MRStudioScreen: React.FC = () => {
         </button>
 
         {!dockCollapsed && (
-          <div className="pointer-events-auto w-full p-2.5 rounded-2xl bg-[#0B1221]/94 border border-[#F8F6F1]/14 space-y-2">
+          <div className="pointer-events-auto w-full p-2 sm:p-2.5 mland:p-1.5 rounded-2xl bg-[#0B1221]/94 border border-[#F8F6F1]/14 space-y-1.5 sm:space-y-2">
             {/* Row 1: All 9 Exercises + Serbest Quick Strip (Scrollable on small screens) */}
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 touch-pan-x">
               <button
                 type="button"
                 onClick={() => sceneRef.current?.toggleExerciseMenu()}
-                className={`min-h-[34px] px-2.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 border whitespace-nowrap shrink-0 transition-colors ${
+                className={`min-h-[32px] sm:min-h-[34px] px-2.5 rounded-lg text-[11px] sm:text-xs font-semibold flex items-center gap-1.5 border whitespace-nowrap shrink-0 transition-colors ${
                   snapshot?.isMenuOpen
                     ? 'bg-[#6366F1] border-[#A5B4FC] text-white'
                     : 'bg-[#1E1B4B] border-[#818CF8]/45 text-[#E0E7FF]'
@@ -236,7 +242,7 @@ export const MRStudioScreen: React.FC = () => {
                     key={String(item.id)}
                     type="button"
                     onClick={() => handleSelectExercise(item.id)}
-                    className={`min-h-[34px] px-2.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+                    className={`min-h-[32px] sm:min-h-[34px] px-2.5 rounded-lg text-[11px] sm:text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
                       active
                         ? 'bg-[#F59E0B] text-[#0F172A] font-semibold'
                         : 'bg-[#152036] text-[#CBD5E1] hover:text-white border border-[#F8F6F1]/8'
@@ -249,9 +255,9 @@ export const MRStudioScreen: React.FC = () => {
               })}
             </div>
 
-            {/* Row 2: Active Exercise Audio & Tabletop Controls */}
-            <div className="flex flex-wrap items-center justify-between gap-1.5">
-              <div className="flex flex-wrap items-center gap-1.5">
+            {/* Row 2: Active Exercise Audio & Tabletop Controls (single-line scrollable on mobile to preserve 3D viewport) */}
+            <div className="flex items-center justify-between gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap touch-pan-x">
+              <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
                   onClick={() => sceneRef.current?.playCurrentAudio('default')}
@@ -311,7 +317,7 @@ export const MRStudioScreen: React.FC = () => {
                 </button>
               </div>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
                   onClick={() =>

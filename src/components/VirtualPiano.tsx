@@ -1,4 +1,5 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { isBlackKey, midiToOctave, midiToSolfege } from '../types/music';
 
 interface VirtualPianoProps {
@@ -87,17 +88,67 @@ export const VirtualPiano: React.FC<VirtualPianoProps> = ({
     return 'idle';
   };
 
-  return (
-    <div className="w-full overflow-x-auto pb-1">
-      <div
-        className={`relative select-none rounded-2xl bg-[#090F1D] border border-[#F8F6F1]/12 p-2.5 sm:p-3 shadow-[inset_0_2px_10px_rgba(2,6,23,0.85),0_14px_32px_-16px_rgba(2,6,23,0.9)] ${
-          compact ? 'min-w-[540px]' : 'min-w-[600px]'
-        }`}
-      >
-        {/* Classic concert grand burgundy felt strip */}
-        <div className="h-2 w-full rounded-t-md bg-gradient-to-r from-[#5B1420] via-[#8F2133] to-[#5B1420] shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] mb-0.5" />
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const startOctaveNum = midiToOctave(startMidi);
 
-        <div className={`relative w-full ${compact ? 'h-[150px] sm:h-[168px]' : 'h-[172px] sm:h-[196px]'}`}>
+  const scrollPianoTo = (position: 'start' | 'mid' | 'end') => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+    const target =
+      position === 'start' ? 0 : position === 'end' ? maxScroll : Math.round(maxScroll * 0.5);
+    el.scrollTo({ left: target, behavior: 'smooth' });
+  };
+
+  return (
+    <div className="w-full space-y-2">
+      {/* Mobile Portrait Octave Quick-Glide Bar (avoids mis-tapping keys while scrolling) */}
+      {octaves >= 2 && (
+        <div className="flex sm:hidden mland:hidden items-center justify-between gap-1.5 text-[11px]">
+          <button
+            type="button"
+            onClick={() => scrollPianoTo('start')}
+            className="btn-surface min-h-[34px] px-2.5 rounded-lg inline-flex items-center gap-1 text-[#CBD5E1]"
+          >
+            <ChevronLeft className="w-3.5 h-3.5 text-[#F59E0B]" />
+            <span>Do{startOctaveNum}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollPianoTo('mid')}
+            className="text-[11px] font-mono text-[#94A3B8] px-2 py-1"
+          >
+            Klavyeyi Kaydır
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollPianoTo('end')}
+            className="btn-surface min-h-[34px] px-2.5 rounded-lg inline-flex items-center gap-1 text-[#CBD5E1]"
+          >
+            <span>Do{startOctaveNum + octaves}</span>
+            <ChevronRight className="w-3.5 h-3.5 text-[#F59E0B]" />
+          </button>
+        </div>
+      )}
+
+      <div ref={scrollRef} className="w-full overflow-x-auto pb-1 touch-pan-x">
+        <div
+          className={`relative select-none rounded-2xl bg-[#090F1D] border border-[#F8F6F1]/12 p-2 sm:p-3 mland:p-2 shadow-[inset_0_2px_10px_rgba(2,6,23,0.85),0_14px_32px_-16px_rgba(2,6,23,0.9)] ${
+            compact
+              ? 'min-w-[520px] mland:min-w-0 mland:w-full'
+              : 'min-w-[560px] mland:min-w-0 mland:w-full'
+          }`}
+        >
+          {/* Classic concert grand burgundy felt strip */}
+          <div className="h-2 mland:h-1.5 w-full rounded-t-md bg-gradient-to-r from-[#5B1420] via-[#8F2133] to-[#5B1420] shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] mb-0.5" />
+
+          <div
+            className={`relative w-full ${
+              compact
+                ? 'h-[144px] sm:h-[168px] mland:h-[112px]'
+                : 'h-[160px] sm:h-[196px] mland:h-[126px]'
+            }`}
+          >
           {/* Sculpted Warm Ivory White Keys */}
           <div className="flex h-full w-full gap-[2.5px]">
             {whiteKeys.map((k) => {
@@ -132,22 +183,22 @@ export const VirtualPiano: React.FC<VirtualPianoProps> = ({
                     if (!disabled) onKeyPress(k.midi);
                   }}
                   aria-label={`${k.solfege}${k.octave}`}
-                  className={`relative flex-1 h-full rounded-b-[9px] border border-[#0F172A]/25 flex flex-col items-center justify-end pb-3 transition-all duration-100 active:translate-y-[2px] ${surfaceClass} ${
+                  className={`relative flex-1 h-full rounded-b-[9px] border border-[#0F172A]/25 flex flex-col items-center justify-end pb-2.5 sm:pb-3 mland:pb-1.5 transition-all duration-100 active:translate-y-[2px] ${surfaceClass} ${
                     disabled ? 'cursor-default' : ''
                   }`}
                 >
                   {shortcut && (
-                    <span className="text-[10px] font-mono opacity-45 mb-1 hidden sm:inline">
+                    <span className="text-[10px] font-mono opacity-45 mb-1 hidden sm:inline mland:hidden">
                       {shortcut}
                     </span>
                   )}
                   <span
-                    className={`text-[11px] sm:text-xs font-semibold leading-none ${
+                    className={`text-[10px] sm:text-xs mland:text-[10px] font-semibold leading-none ${
                       isC ? 'font-bold' : 'opacity-80'
                     }`}
                   >
                     {k.solfege}
-                    {isC && <span className="text-[9px] font-mono ml-0.5 opacity-75">{k.octave}</span>}
+                    {isC && <span className="text-[8.5px] sm:text-[9px] font-mono ml-0.5 opacity-75">{k.octave}</span>}
                   </span>
                 </button>
               );
@@ -191,21 +242,22 @@ export const VirtualPiano: React.FC<VirtualPianoProps> = ({
                   left: `${leftPercent}%`,
                   width: `${blackWidthPercent}%`,
                 }}
-                className={`absolute top-0 z-10 h-[60%] rounded-b-[8px] border flex flex-col items-center justify-end pb-2.5 transition-all duration-100 active:translate-y-[2px] ${surfaceClass} ${
+                className={`absolute top-0 z-10 h-[60%] rounded-b-[8px] border flex flex-col items-center justify-end pb-2 sm:pb-2.5 mland:pb-1.5 transition-all duration-100 active:translate-y-[2px] ${surfaceClass} ${
                   disabled ? 'cursor-default' : ''
                 }`}
               >
                 {shortcut && (
-                  <span className="text-[9px] font-mono opacity-55 mb-0.5 hidden sm:inline">
+                  <span className="text-[9px] font-mono opacity-55 mb-0.5 hidden sm:inline mland:hidden">
                     {shortcut}
                   </span>
                 )}
-                <span className="text-[9px] sm:text-[10px] font-medium leading-none tracking-tight">
+                <span className="text-[8.5px] sm:text-[10px] mland:text-[8px] font-medium leading-none tracking-tight">
                   {k.solfege}
                 </span>
               </button>
             );
           })}
+          </div>
         </div>
       </div>
     </div>

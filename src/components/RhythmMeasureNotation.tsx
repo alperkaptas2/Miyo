@@ -142,9 +142,9 @@ export const RhythmMeasureNotation: React.FC<RhythmMeasureNotationProps> = ({
         : 'text-[#FB7185]';
 
   return (
-    <div className={`rounded-2xl bg-[#111B30] border border-[#F8FAFC]/8 px-4 py-3.5 space-y-2.5 ${className}`}>
+    <div className={`rounded-2xl bg-[#111B30] border border-[#F8FAFC]/8 px-3 py-2.5 sm:px-4 sm:py-3.5 mland:px-3 mland:py-2 space-y-2 ${className}`}>
       {/* Unboxed Conservatory Metadata Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#94A3B8]">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs text-[#94A3B8]">
         <div className="flex items-center gap-2">
           <span className="font-medium text-[#FCD34D]">Ölçü Okuma</span>
           <span aria-hidden="true" className="text-[#475569]">·</span>
@@ -156,10 +156,10 @@ export const RhythmMeasureNotation: React.FC<RhythmMeasureNotationProps> = ({
       </div>
 
       {/* Crisp Scroll-Safe Engraved Measure SVG */}
-      <div className="w-full overflow-x-auto">
+      <div className="w-full overflow-x-auto touch-pan-x">
         <svg
           viewBox={`0 0 ${SVG_W} ${SVG_H}`}
-          className="w-full min-w-[420px] h-[168px] sm:h-[186px] select-none"
+          className="w-full min-w-[300px] h-auto max-h-[178px] sm:max-h-[186px] mland:max-h-[112px] select-none"
           role="img"
           aria-label="Ritim ölçüsü nota gösterimi"
         >

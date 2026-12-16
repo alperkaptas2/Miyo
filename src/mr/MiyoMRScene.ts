@@ -280,6 +280,7 @@ export class MiyoMRScene {
   // Render loop & disposal
   private disposed = false;
   private softwareTimerId = 0;
+  private resizeObserver: ResizeObserver | null = null;
   private envTexture: THREE.Texture | null = null;
   private readonly disposableTextures: THREE.Texture[] = [];
   private readonly disposableGeometries: THREE.BufferGeometry[] = [];
@@ -302,8 +303,18 @@ export class MiyoMRScene {
 
     const width = Math.max(1, container.clientWidth);
     const height = Math.max(1, container.clientHeight);
-    this.camera = new THREE.PerspectiveCamera(44, width / height, 0.03, 25);
-    this.camera.position.set(0.02, 0.46, 0.84);
+    const aspect = width / height;
+    this.camera = new THREE.PerspectiveCamera(
+      this.computeResponsiveFov(aspect),
+      aspect,
+      0.03,
+      25
+    );
+    if (aspect < 0.95) {
+      this.camera.position.set(0.02, 0.5, 0.96);
+    } else {
+      this.camera.position.set(0.02, 0.46, 0.84);
+    }
 
     this.renderer = new THREE.WebGLRenderer({
       antialias: !this.isSoftwareGl,
@@ -2594,9 +2605,29 @@ export class MiyoMRScene {
     }
   }
 
+  private computeResponsiveFov(aspect: number): number {
+    const baseFov = 44;
+    if (aspect >= 1.12) return baseFov;
+    const baseHalfRad = THREE.MathUtils.degToRad(baseFov / 2);
+    const expanded = THREE.MathUtils.radToDeg(
+      2 * Math.atan(Math.tan(baseHalfRad) * (1.12 / Math.max(0.45, aspect)))
+    );
+    return THREE.MathUtils.clamp(expanded, baseFov, 72);
+  }
+
   public resetCameraView(): void {
     if (this.xrSession) return;
-    this.camera.position.set(0.02, 0.46, 0.84);
+    const w = Math.max(1, this.container.clientWidth);
+    const h = Math.max(1, this.container.clientHeight);
+    const aspect = w / h;
+    this.camera.fov = this.computeResponsiveFov(aspect);
+    this.camera.aspect = aspect;
+    this.camera.updateProjectionMatrix();
+    if (aspect < 0.95) {
+      this.camera.position.set(0.02, 0.5, 0.96);
+    } else {
+      this.camera.position.set(0.02, 0.46, 0.84);
+    }
     this.controls.target.set(0, 0.16, 0.02);
     this.controls.update();
   }
@@ -3246,7 +3277,9 @@ export class MiyoMRScene {
     if (this.disposed || this.xrSession) return;
     const w = Math.max(1, this.container.clientWidth);
     const h = Math.max(1, this.container.clientHeight);
-    this.camera.aspect = w / h;
+    const aspect = w / h;
+    this.camera.aspect = aspect;
+    this.camera.fov = this.computeResponsiveFov(aspect);
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);
   };
@@ -3258,6 +3291,14 @@ export class MiyoMRScene {
     window.addEventListener('pointerup', this.handlePointerUp);
     window.addEventListener('pointercancel', this.handlePointerUp);
     window.addEventListener('resize', this.handleResize);
+    window.addEventListener('orientationchange', this.handleResize);
+
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver(() => {
+        this.handleResize();
+      });
+      this.resizeObserver.observe(this.container);
+    }
   }
 
   private readonly renderFrame = (_time?: number, xrFrame?: XRFrame): void => {
@@ -3435,6 +3476,11 @@ export class MiyoMRScene {
     window.removeEventListener('pointerup', this.handlePointerUp);
     window.removeEventListener('pointercancel', this.handlePointerUp);
     window.removeEventListener('resize', this.handleResize);
+    window.removeEventListener('orientationchange', this.handleResize);
+    if (this.resizeObserver) {
+      this.resizeObserver.disconnect();
+      this.resizeObserver = null;
+    }
 
     this.controls.dispose();
     this.celebrationFX.dispose();

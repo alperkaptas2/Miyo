@@ -238,10 +238,10 @@ export const RhythmTapStage: React.FC<RhythmTapStageProps> = ({
               : 'Önce tartımı dinle, sonra Tekrarla’ya bas';
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3.5 sm:space-y-5 mland:space-y-2.5">
       {/* Measure Header & Live Metronome Beat Boxes */}
-      <div className="card-recessed rounded-2xl p-4 sm:p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div className="card-recessed rounded-2xl p-3.5 sm:p-5 mland:p-3 space-y-3 sm:space-y-4 mland:space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs">
           <div className="flex items-center gap-2 font-mono text-[#CBD5E1]">
             <span className="text-[#F59E0B] font-semibold">{rhythm.timeSignature} Ölçü</span>
             <span aria-hidden="true" className="text-[#475569]">·</span>
@@ -262,7 +262,7 @@ export const RhythmTapStage: React.FC<RhythmTapStageProps> = ({
 
         {/* Visual Metronome Beat Pulse Boxes */}
         <div
-          className="grid gap-2.5"
+          className="grid gap-2 sm:gap-2.5"
           style={{ gridTemplateColumns: `repeat(${rhythm.beatsPerMeasure}, minmax(0, 1fr))` }}
         >
           {Array.from({ length: rhythm.beatsPerMeasure }).map((_, bIdx) => {
@@ -271,7 +271,7 @@ export const RhythmTapStage: React.FC<RhythmTapStageProps> = ({
             return (
               <div
                 key={bIdx}
-                className={`rounded-xl border py-2.5 text-center font-mono tabular-nums transition-all duration-100 ${
+                className={`rounded-xl border py-2 sm:py-2.5 mland:py-1.5 text-center font-mono tabular-nums transition-all duration-100 ${
                   isActive
                     ? isCountPhase
                       ? 'bg-[#F59E0B]/20 border-[#F59E0B] text-[#FBBF24]'
@@ -279,8 +279,8 @@ export const RhythmTapStage: React.FC<RhythmTapStageProps> = ({
                     : 'bg-[#0F172A] border-[#F8FAFC]/8 text-[#64748B]'
                 }`}
               >
-                <div className="text-lg font-semibold leading-none">{bIdx + 1}</div>
-                <div className="text-[10px] mt-1 opacity-75">
+                <div className="text-base sm:text-lg mland:text-sm font-semibold leading-none">{bIdx + 1}</div>
+                <div className="text-[9.5px] sm:text-[10px] mt-0.5 sm:mt-1 opacity-75">
                   {bIdx === 0 ? 'Kuvvetli' : 'Vuruş'}
                 </div>
               </div>
@@ -289,8 +289,8 @@ export const RhythmTapStage: React.FC<RhythmTapStageProps> = ({
         </div>
 
         {/* Live Beat Timeline (User Taps + Post-Answer Target Comparison) */}
-        <div className="space-y-2 pt-1">
-          <div className="relative h-14 rounded-xl bg-[#0F172A] border border-[#F8FAFC]/8 overflow-hidden px-3">
+        <div className="space-y-2 pt-0.5">
+          <div className="relative h-12 sm:h-14 mland:h-10 rounded-xl bg-[#0F172A] border border-[#F8FAFC]/8 overflow-hidden px-3">
             {/* Beat & Half-beat subtle vertical grid lines */}
             {Array.from({ length: rhythm.beatsPerMeasure * 2 }).map((_, subIdx) => {
               const pct = (subIdx / (rhythm.beatsPerMeasure * 2)) * 100;
@@ -374,14 +374,14 @@ export const RhythmTapStage: React.FC<RhythmTapStageProps> = ({
 
       {/* Primary Action + Large Tactile Vuruş Pedi */}
       {!evaluated && (
-        <div className="space-y-3">
+        <div className="space-y-2.5 sm:space-y-3">
           {phase === 'ready' ? (
             <button
               type="button"
               onClick={startRecordingSession}
-              className="btn-gold w-full min-h-[64px] rounded-2xl text-base flex items-center justify-center gap-2.5"
+              className="btn-gold w-full min-h-[54px] sm:min-h-[64px] mland:min-h-[48px] px-4 rounded-2xl text-sm sm:text-base flex items-center justify-center gap-2.5"
             >
-              <Play className="w-5 h-5 fill-current" />
+              <Play className="w-5 h-5 fill-current shrink-0" />
               <span>Tartımı Tekrarla (Sayım ile Başlat)</span>
             </button>
           ) : (
@@ -392,7 +392,7 @@ export const RhythmTapStage: React.FC<RhythmTapStageProps> = ({
                 e.preventDefault();
                 handlePadHit();
               }}
-              className={`w-full min-h-[132px] rounded-2xl border-2 flex flex-col items-center justify-center gap-2 select-none touch-manipulation transition-all duration-75 ${
+              className={`w-full min-h-[116px] sm:min-h-[132px] mland:min-h-[78px] px-3 rounded-2xl border-2 flex flex-col items-center justify-center gap-1.5 sm:gap-2 select-none touch-manipulation transition-all duration-75 ${
                 phase === 'recording'
                   ? padFlash
                     ? 'bg-gradient-to-b from-[#FCD34D] to-[#F59E0B] border-[#FEF3C7] text-[#0B1221] scale-[0.985] shadow-[0_0_28px_-4px_rgba(245,158,11,0.75)]'
@@ -400,13 +400,13 @@ export const RhythmTapStage: React.FC<RhythmTapStageProps> = ({
                   : 'card-recessed border-[#F59E0B]/40 text-[#CBD5E1]'
               }`}
             >
-              <Drum className={`w-7 h-7 ${padFlash ? 'text-[#0B1221]' : 'text-[#F59E0B]'}`} />
-              <span className="font-editorial text-xl font-semibold">
+              <Drum className={`w-6 h-6 sm:w-7 sm:h-7 mland:w-5 mland:h-5 ${padFlash ? 'text-[#0B1221]' : 'text-[#F59E0B]'}`} />
+              <span className="font-editorial text-base sm:text-xl mland:text-base font-semibold text-center">
                 {phase === 'count_in'
                   ? `Hazırlan... (${recordCountInBeat + 1} / ${rhythm.beatsPerMeasure})`
                   : 'VURUŞ PEDİ — Dokun veya Boşluk’a Bas'}
               </span>
-              <span className="text-xs font-mono opacity-80">
+              <span className="text-[11px] sm:text-xs font-mono opacity-80">
                 {phase === 'recording'
                   ? `Kaydedilen vuruş: ${tappedBeats.length}`
                   : 'Sayım biter bitmez 1. vuruşla başla'}

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Download, Smartphone, WifiOff, X } from 'lucide-react';
 import { useOnlineStatus, usePWAInstall } from '../hooks/usePWAInstall';
 
-export const PWAInstallButton: React.FC = () => {
+export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [showGuide, setShowGuide] = useState(false);
 
@@ -25,7 +25,9 @@ export const PWAInstallButton: React.FC = () => {
       <button
         type="button"
         onClick={handleClick}
-        className="btn-gold-ghost min-h-[48px] px-5 py-3 rounded-xl text-sm inline-flex items-center gap-2 whitespace-nowrap shrink-0"
+        className={`btn-gold-ghost rounded-xl inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
+          compact ? 'min-h-[38px] px-3 py-1.5 text-xs' : 'min-h-[46px] px-5 py-2.5 text-sm'
+        }`}
       >
         {isInstallable ? (
           <>
@@ -43,14 +45,14 @@ export const PWAInstallButton: React.FC = () => {
       {showGuide &&
         createPortal(
           <div
-            className="fixed inset-0 z-[60] flex items-center justify-center bg-[#040812]/75 backdrop-blur-md p-4"
+            className="fixed inset-0 z-[60] flex items-center justify-center bg-[#040812]/75 backdrop-blur-md p-3 sm:p-4 pl-safe pr-safe"
             role="dialog"
             aria-modal="true"
             aria-labelledby="pwa-guide-title"
             onClick={() => setShowGuide(false)}
           >
             <div
-              className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-3xl card-atelier p-6 sm:p-7 space-y-5"
+              className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-3xl card-atelier p-5 sm:p-7 mland:p-4 space-y-4 sm:space-y-5 mland:space-y-3"
               onClick={(e) => e.stopPropagation()}
             >
             <div className="flex items-start justify-between gap-4">
