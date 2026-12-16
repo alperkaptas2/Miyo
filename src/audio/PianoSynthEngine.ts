@@ -828,12 +828,14 @@ export class PianoSynthEngine {
     breathSrc.stop(endTime);
   }
 
-  private catBuffers: Partial<Record<'happy' | 'excited' | 'sad' | 'purr', AudioBuffer>> = {};
-  private catLoadPromises: Partial<Record<'happy' | 'excited' | 'sad' | 'purr', Promise<AudioBuffer | null>>> = {};
+  private catBuffers: Partial<Record<'happy' | 'excited' | 'sad' | 'purr' | 'applause' | 'aww', AudioBuffer>> = {};
+  private catLoadPromises: Partial<Record<'happy' | 'excited' | 'sad' | 'purr' | 'applause' | 'aww', Promise<AudioBuffer | null>>> = {};
   private activePurrSource: AudioBufferSourceNode | null = null;
   private activePurrGain: GainNode | null = null;
+  private activeCrowdSource: AudioBufferSourceNode | null = null;
+  private activeCrowdGain: GainNode | null = null;
 
-  private getCatSampleUrl(key: 'happy' | 'excited' | 'sad' | 'purr'): string {
+  private getCatSampleUrl(key: 'happy' | 'excited' | 'sad' | 'purr' | 'applause' | 'aww'): string {
     const base = (import.meta.env.BASE_URL || '/').replace(/\/?$/, '/');
     switch (key) {
       case 'happy':
@@ -844,21 +846,25 @@ export class PianoSynthEngine {
         return `${base}sounds/miyo-meow-sad.mp3?v=2`;
       case 'purr':
         return `${base}sounds/miyo-purr.mp3?v=2`;
+      case 'applause':
+        return `${base}sounds/crowd-applause.mp3?v=1`;
+      case 'aww':
+        return `${base}sounds/crowd-aww.mp3?v=1`;
     }
   }
 
   /**
-   * Preloads and decodes all 4 real recorded cat vocalization MP3s into Web Audio buffers
-   * so Miyo responds with zero latency across web, PWA offline, Android, and Quest 3S VR.
+   * Preloads and decodes all bundled real cat vocalization & audience reaction MP3s
+   * into Web Audio buffers for instant, zero-latency playback across web, mobile, and VR.
    */
   public preloadCatSounds(): void {
-    (['happy', 'excited', 'sad', 'purr'] as const).forEach((key) => {
+    (['happy', 'excited', 'sad', 'purr', 'applause', 'aww'] as const).forEach((key) => {
       void this.loadCatBuffer(key);
     });
   }
 
   private async loadCatBuffer(
-    key: 'happy' | 'excited' | 'sad' | 'purr'
+    key: 'happy' | 'excited' | 'sad' | 'purr' | 'applause' | 'aww'
   ): Promise<AudioBuffer | null> {
     if (this.catBuffers[key]) {
       return this.catBuffers[key]!;
@@ -887,12 +893,13 @@ export class PianoSynthEngine {
   }
 
   private playRealCatBuffer(
-    key: 'happy' | 'excited' | 'sad' | 'purr',
+    key: 'happy' | 'excited' | 'sad' | 'purr' | 'applause' | 'aww',
     options: {
       startOffsetSec?: number;
       volume?: number;
       playbackRate?: number;
       replacePurr?: boolean;
+      replaceCrowd?: boolean;
       fallback?: () => void;
     }
   ): void {
@@ -921,6 +928,24 @@ export class PianoSynthEngine {
         this.activePurrGain = null;
       }
 
+      // Smoothly fade out any previous crowd reaction on rapid answers
+      if (options.replaceCrowd && this.activeCrowdSource && this.activeCrowdGain) {
+        try {
+          const t = this.ctx.currentTime;
+          this.activeCrowdGain.gain.cancelScheduledValues(t);
+          this.activeCrowdGain.gain.setValueAtTime(
+            Math.max(0.0001, this.activeCrowdGain.gain.value),
+            t
+          );
+          this.activeCrowdGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
+          this.activeCrowdSource.stop(t + 0.09);
+        } catch {
+          // Ignore if already ended
+        }
+        this.activeCrowdSource = null;
+        this.activeCrowdGain = null;
+      }
+
       const src = this.ctx.createBufferSource();
       src.buffer = buffer;
       src.playbackRate.setValueAtTime(options.playbackRate ?? 1.0, now);
@@ -942,6 +967,17 @@ export class PianoSynthEngine {
           }
         };
       }
+
+      if (options.replaceCrowd) {
+        this.activeCrowdSource = src;
+        this.activeCrowdGain = gain;
+        src.onended = () => {
+          if (this.activeCrowdSource === src) {
+            this.activeCrowdSource = null;
+            this.activeCrowdGain = null;
+          }
+        };
+      }
     };
 
     const cached = this.catBuffers[key];
@@ -956,6 +992,36 @@ export class PianoSynthEngine {
       } else {
         options.fallback?.();
       }
+    });
+  }
+
+  /**
+   * Plays a warm, lively concert-hall crowd applause burst on correct answers.
+   */
+  public playCrowdApplause(startOffsetSec = 0.08): void {
+    const ctx = this.ensureContext();
+    if (!this.compressor || this.muted || !ctx) return;
+
+    this.playRealCatBuffer('applause', {
+      startOffsetSec,
+      volume: 0.62,
+      playbackRate: 0.98 + Math.random() * 0.04,
+      replaceCrowd: true,
+    });
+  }
+
+  /**
+   * Plays a classic descending crowd "aaaaawww" disappointed reaction on wrong answers.
+   */
+  public playCrowdAww(startOffsetSec = 0.06): void {
+    const ctx = this.ensureContext();
+    if (!this.compressor || this.muted || !ctx) return;
+
+    this.playRealCatBuffer('aww', {
+      startOffsetSec,
+      volume: 0.68,
+      playbackRate: 0.98 + Math.random() * 0.04,
+      replaceCrowd: true,
     });
   }
 

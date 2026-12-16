@@ -2267,6 +2267,7 @@ export class MiyoMRScene {
       pianoSynth.playMiyoMeow(0, this.streakCount >= 3 ? 'excited' : 'happy');
     }
     pianoSynth.playFireworkCelebration();
+    pianoSynth.playCrowdApplause(0.1);
 
     this.setMiyoFeedback('happy', speechText);
     const levelDef =
@@ -2327,11 +2328,12 @@ export class MiyoMRScene {
     } else {
       this.streakCount = 0;
       pianoSynth.playMiyoSadMeow(0);
+      pianoSynth.playCrowdAww(0.08);
       this.setMiyoFeedback('hint', buildWrongChoiceExplanation(q, optionId));
       if (q.kind !== 'note_reading') {
         window.setTimeout(() => {
           if (!this.disposed) this.playCurrentAudio('slow');
-        }, 560);
+        }, 1400);
       }
       this.emitSnapshot();
     }
@@ -2417,10 +2419,11 @@ export class MiyoMRScene {
       } else {
         this.streakCount = 0;
         pianoSynth.playMiyoSadMeow(0);
+        pianoSynth.playCrowdAww(0.08);
         this.setMiyoFeedback('hint', buildWrongMultiNoteExplanation(user, target, false));
         window.setTimeout(() => {
           if (!this.disposed) this.playCurrentAudio('slow');
-        }, 560);
+        }, 1400);
       }
       this.emitSnapshot();
       return;
@@ -2448,11 +2451,12 @@ export class MiyoMRScene {
       } else {
         this.streakCount = 0;
         pianoSynth.playMiyoSadMeow(0);
+        pianoSynth.playCrowdAww(0.08);
         const userMidis = this.placedSteps.map((s) => diatonicStepToMidi(s ?? 0));
         this.setMiyoFeedback('hint', buildWrongDictationExplanation(userMidis, q.notes, false));
         window.setTimeout(() => {
           if (!this.disposed) this.playCurrentAudio('slow');
-        }, 560);
+        }, 1400);
       }
       this.emitSnapshot();
       return;
@@ -2579,6 +2583,7 @@ export class MiyoMRScene {
     } else {
       this.streakCount = 0;
       pianoSynth.playMiyoSadMeow(0);
+      pianoSynth.playCrowdAww(0.08);
       this.hologramRhythm.setRevealed(true);
       this.updateDrumHeadLabel(`%${accuracyPct}`, '#FB7185');
       this.setMiyoFeedback(

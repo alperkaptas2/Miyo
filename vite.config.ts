@@ -27,6 +27,8 @@ export default defineConfig(() => {
           'sounds/miyo-meow-excited.mp3',
           'sounds/miyo-meow-sad.mp3',
           'sounds/miyo-purr.mp3',
+          'sounds/crowd-applause.mp3',
+          'sounds/crowd-aww.mp3',
         ],
         manifest: {
           id: basePath,

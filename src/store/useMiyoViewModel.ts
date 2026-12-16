@@ -490,8 +490,10 @@ export function useMiyoViewModel() {
         if (currentQuestion.kind === 'note_reading' && currentQuestion.notes[0] !== undefined) {
           pianoSynth.playNote(currentQuestion.notes[0], 0.95, 0, 0.58);
           pianoSynth.playMiyoMeow(0.14, 'happy');
+          pianoSynth.playCrowdApplause(0.16);
         } else {
           pianoSynth.playMiyoMeow(0, 'happy');
+          pianoSynth.playCrowdApplause(0.1);
         }
       } else {
         setMiyoMood('hint');
@@ -503,9 +505,10 @@ export function useMiyoViewModel() {
           detail: currentQuestion.theoryDetail,
         });
         pianoSynth.playMiyoSadMeow(0);
+        pianoSynth.playCrowdAww(0.08);
         window.setTimeout(() => {
           playQuestionAudio(currentQuestion, 'slow_melodic');
-        }, 560);
+        }, 1400);
       }
     },
     [currentQuestion, exerciseMode, feedback, playQuestionAudio, recordAttempt]
@@ -557,6 +560,7 @@ export function useMiyoViewModel() {
         detail: currentQuestion.theoryDetail,
       });
       pianoSynth.playMiyoPurrChime();
+      pianoSynth.playCrowdApplause(0.1);
     } else {
       setMiyoMood('hint');
       setMiyoSpeech(buildWrongMultiNoteExplanation(userSorted, targetSorted, true));
@@ -567,9 +571,10 @@ export function useMiyoViewModel() {
         detail: currentQuestion.theoryDetail,
       });
       pianoSynth.playMiyoSadMeow(0);
+      pianoSynth.playCrowdAww(0.08);
       window.setTimeout(() => {
         playQuestionAudio(currentQuestion, 'slow_melodic');
-      }, 560);
+      }, 1400);
     }
   }, [currentQuestion, exerciseMode, feedback, playQuestionAudio, recordAttempt, selectedNotes]);
 
@@ -629,6 +634,7 @@ export function useMiyoViewModel() {
         detail: currentQuestion.theoryDetail,
       });
       pianoSynth.playMiyoPurrChime();
+      pianoSynth.playCrowdApplause(0.1);
     } else {
       setMiyoMood('hint');
       setMiyoSpeech(buildWrongDictationExplanation(userSeq, currentQuestion.notes, true));
@@ -639,9 +645,10 @@ export function useMiyoViewModel() {
         detail: currentQuestion.theoryDetail,
       });
       pianoSynth.playMiyoSadMeow(0);
+      pianoSynth.playCrowdAww(0.08);
       window.setTimeout(() => {
         playQuestionAudio(currentQuestion, 'slow_melodic');
-      }, 560);
+      }, 1400);
     }
   }, [currentQuestion, dictationNotes, exerciseMode, feedback, playQuestionAudio, recordAttempt]);
 
@@ -664,6 +671,7 @@ export function useMiyoViewModel() {
           detail: currentQuestion.theoryDetail,
         });
         pianoSynth.playMiyoPurrChime();
+        pianoSynth.playCrowdApplause(0.1);
       } else {
         setMiyoMood('hint');
         setMiyoSpeech(
@@ -681,9 +689,10 @@ export function useMiyoViewModel() {
           detail: currentQuestion.theoryDetail,
         });
         pianoSynth.playMiyoSadMeow(0);
+        pianoSynth.playCrowdAww(0.08);
         window.setTimeout(() => {
           playQuestionAudio(currentQuestion, 'slow_melodic');
-        }, 580);
+        }, 1400);
       }
     },
     [currentQuestion, exerciseMode, feedback, playQuestionAudio, recordAttempt]
@@ -743,12 +752,14 @@ export function useMiyoViewModel() {
             : `Harika! %${percentage} başarıyla bölümü ustalıkla tamamladın.`
         );
         pianoSynth.playMiyoMeow(0, 'excited');
+        pianoSynth.playCrowdApplause(0.08);
       } else {
         setMiyoMood('hint');
         setMiyoSpeech(
           `Bu denemede %${percentage} yaptın. Başarı için %80 gerekiyor; biraz pratik yapıp tekrar deneyelim!`
         );
         pianoSynth.playMiyoSadMeow(0);
+        pianoSynth.playCrowdAww(0.08);
       }
       return;
     }
