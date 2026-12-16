@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Drum,
   GraduationCap,
+  Headphones,
   Lock,
   PenLine,
   Play,
@@ -13,6 +14,7 @@ import {
 } from 'lucide-react';
 import { MiyoCatMascot } from '../components/MiyoCatMascot';
 import { PWAInstallButton } from '../components/PWAInstallButton';
+import { TrebleClefIcon } from '../components/TrebleClefIcon';
 import {
   ExerciseMode,
   LevelDefinition,
@@ -99,10 +101,16 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [sheetLevel, setSheetLevel] = useState<LevelDefinition | null>(null);
 
   const passedLevelsCount = Object.values(progress.levels).filter((l) => l.examPassed).length;
-  const sequentialLevels = levels.filter((l) => !l.alwaysUnlocked);
-  const studioLevels = levels.filter((l) => l.alwaysUnlocked);
+  const sequentialLevels = levels.filter((l) => l.id <= 8);
+  const studioLevels = levels.filter((l) => Boolean(l.quickWorkshop));
   const activeRecommendedLevel =
-    sequentialLevels.find((l) => l.id === progress.unlockedLevel) ?? sequentialLevels[0];
+    sequentialLevels.find(
+      (l) =>
+        (Boolean(l.alwaysUnlocked) || l.id <= progress.unlockedLevel) &&
+        !progress.levels[l.id].examPassed
+    ) ??
+    sequentialLevels.find((l) => l.id === progress.unlockedLevel) ??
+    sequentialLevels[0];
 
   const activeLvlProgress = progress.levels[activeRecommendedLevel.id];
   const activeProgressPct =
@@ -175,11 +183,27 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           <span className="text-[11px] font-mono text-[#F59E0B]">Doğrudan Açık</span>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           {studioLevels.map((level) => {
             const lp = progress.levels[level.id];
-            const isDictation = level.questionKind === 'dictation';
-            const Icon = isDictation ? PenLine : Drum;
+            const isNoteReading = level.questionKind === 'note_reading';
+            const isRhythm = level.questionKind === 'rhythm';
+            const isInterval = level.questionKind === 'interval';
+            const shortTitle = isNoteReading
+              ? 'Nota Okuma'
+              : isRhythm
+                ? 'Ritim & Ölçü'
+                : isInterval
+                  ? 'Temel Aralıklar'
+                  : 'Ezgi Diktesi';
+            const shortHint = isNoteReading
+              ? 'Sol & Fa anahtarı'
+              : isRhythm
+                ? 'Ölçü sayısı & vuruş'
+                : isInterval
+                  ? "2'li & 3'lü kulak"
+                  : 'Dizeğe nota yaz';
+
             return (
               <button
                 key={level.id}
@@ -189,7 +213,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="w-11 h-11 rounded-2xl bg-[#F59E0B]/14 border border-[#F59E0B]/30 flex items-center justify-center text-[#FCD34D]">
-                    <Icon className="w-5 h-5" />
+                    {isNoteReading ? (
+                      <TrebleClefIcon className="w-5 h-5" />
+                    ) : isRhythm ? (
+                      <Drum className="w-5 h-5" />
+                    ) : isInterval ? (
+                      <Headphones className="w-5 h-5" />
+                    ) : (
+                      <PenLine className="w-5 h-5" />
+                    )}
                   </div>
                   {lp.examPassed ? (
                     <span className="w-6 h-6 rounded-full bg-[#10B981]/20 text-[#34D399] flex items-center justify-center">
@@ -203,14 +235,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 <div>
                   <div className="text-[11px] font-mono text-[#F59E0B]">{level.numberLabel}</div>
                   <div className="font-editorial text-base sm:text-lg font-semibold text-[#F8F6F1] leading-snug mt-0.5">
-                    {isDictation ? 'Ezgi Diktesi' : 'Ritim Tekrarı'}
+                    {shortTitle}
                   </div>
                   <div className="text-[11px] text-[#94A3B8] mt-1 line-clamp-1">
                     {lp.bestExamScore > 0
                       ? `En iyi test: ${lp.bestExamScore}/${level.examQuestionCount}`
-                      : isDictation
-                        ? 'Dizeğe nota yaz'
-                        : 'Canlı vuruş tekrarı'}
+                      : shortHint}
                   </div>
                 </div>
               </button>
@@ -219,7 +249,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </div>
       </section>
 
-      {/* Android Learning Path: Progressive 5-Level Ear Training Map */}
+      {/* Progressive 8-Level Conservatory Path */}
       <section className="space-y-3">
         <div className="flex items-center justify-between px-1">
           <h2 className="text-sm font-semibold text-[#CBD5E1] tracking-wide uppercase">
@@ -238,10 +268,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           />
 
           {sequentialLevels.map((level) => {
-            const isUnlocked = level.id <= progress.unlockedLevel;
+            const isUnlocked = Boolean(level.alwaysUnlocked) || level.id <= progress.unlockedLevel;
             const lp = progress.levels[level.id];
             const isPassed = lp.examPassed;
-            const isCurrent = level.id === progress.unlockedLevel && !isPassed;
+            const isCurrent = level.id === activeRecommendedLevel.id && !isPassed;
             const practiceAcc =
               lp.practicedCount > 0
                 ? Math.round((lp.practiceCorrect / lp.practicedCount) * 100)

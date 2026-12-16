@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { pianoSynth } from '../audio/PianoSynthEngine';
 import { RhythmEvaluationResult } from '../components/RhythmTapStage';
 import { curriculumRepository, LEVEL_DEFINITIONS } from '../data/CurriculumRepository';
+import { buildMeasurePlaybackEvents } from '../data/timeSignatureBank';
 import {
   AppTab,
   EarQuestion,
@@ -15,7 +16,8 @@ import {
   UserProgress,
 } from '../types/music';
 
-const STORAGE_KEY = 'miyo_ear_training_progress_v1';
+const STORAGE_KEY = 'miyo_ear_training_progress_v2';
+const LEGACY_STORAGE_KEY_V1 = 'miyo_ear_training_progress_v1';
 
 function createInitialLevelProgress(): LevelProgress {
   return {
@@ -29,7 +31,7 @@ function createInitialLevelProgress(): LevelProgress {
 
 function createInitialProgress(): UserProgress {
   return {
-    unlockedLevel: 1,
+    unlockedLevel: 3,
     totalAnswered: 0,
     totalCorrect: 0,
     currentStreakDays: 1,
@@ -62,34 +64,75 @@ function createInitialProgress(): UserProgress {
 
 function loadProgress(): UserProgress {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return createInitialProgress();
-    const parsed = JSON.parse(raw) as Partial<UserProgress>;
     const base = createInitialProgress();
+    const rawV2 = window.localStorage.getItem(STORAGE_KEY);
+    if (rawV2) {
+      const parsed = JSON.parse(rawV2) as Partial<UserProgress>;
+      const unlocked = Math.max(3, Math.min(8, Number(parsed.unlockedLevel ?? 3))) as LevelId;
+      return {
+        ...base,
+        ...parsed,
+        unlockedLevel: unlocked,
+        levels: {
+          1: { ...base.levels[1], ...(parsed.levels?.[1] ?? {}) },
+          2: { ...base.levels[2], ...(parsed.levels?.[2] ?? {}) },
+          3: { ...base.levels[3], ...(parsed.levels?.[3] ?? {}) },
+          4: { ...base.levels[4], ...(parsed.levels?.[4] ?? {}) },
+          5: { ...base.levels[5], ...(parsed.levels?.[5] ?? {}) },
+          6: { ...base.levels[6], ...(parsed.levels?.[6] ?? {}) },
+          7: { ...base.levels[7], ...(parsed.levels?.[7] ?? {}) },
+          8: { ...base.levels[8], ...(parsed.levels?.[8] ?? {}) },
+          9: { ...base.levels[9], ...(parsed.levels?.[9] ?? {}) },
+        },
+        categories: {
+          note_reading: { ...base.categories.note_reading, ...(parsed.categories?.note_reading ?? {}) },
+          basic_intervals: { ...base.categories.basic_intervals, ...(parsed.categories?.basic_intervals ?? {}) },
+          perfect_intervals: { ...base.categories.perfect_intervals, ...(parsed.categories?.perfect_intervals ?? {}) },
+          wide_intervals: { ...base.categories.wide_intervals, ...(parsed.categories?.wide_intervals ?? {}) },
+          multi_note: { ...base.categories.multi_note, ...(parsed.categories?.multi_note ?? {}) },
+          chords: { ...base.categories.chords, ...(parsed.categories?.chords ?? {}) },
+          cadences: { ...base.categories.cadences, ...(parsed.categories?.cadences ?? {}) },
+          dictation: { ...base.categories.dictation, ...(parsed.categories?.dictation ?? {}) },
+          rhythm: { ...base.categories.rhythm, ...(parsed.categories?.rhythm ?? {}) },
+        },
+      };
+    }
+
+    // Seamlessly migrate legacy v1 level IDs to the reordered curriculum (1=Note, 2=Rhythm, 3=Basic, 4..8 shifted, 9=Dictation)
+    const rawV1 = window.localStorage.getItem(LEGACY_STORAGE_KEY_V1);
+    if (!rawV1) return base;
+    const old = JSON.parse(rawV1) as Partial<UserProgress>;
+    const oldUnlocked = Number(old.unlockedLevel ?? 1);
+    const migratedUnlocked = Math.max(
+      3,
+      Math.min(8, oldUnlocked >= 3 ? oldUnlocked + 1 : 3)
+    ) as LevelId;
+
     return {
       ...base,
-      ...parsed,
+      ...old,
+      unlockedLevel: migratedUnlocked,
       levels: {
-        1: { ...base.levels[1], ...(parsed.levels?.[1] ?? {}) },
-        2: { ...base.levels[2], ...(parsed.levels?.[2] ?? {}) },
-        3: { ...base.levels[3], ...(parsed.levels?.[3] ?? {}) },
-        4: { ...base.levels[4], ...(parsed.levels?.[4] ?? {}) },
-        5: { ...base.levels[5], ...(parsed.levels?.[5] ?? {}) },
-        6: { ...base.levels[6], ...(parsed.levels?.[6] ?? {}) },
-        7: { ...base.levels[7], ...(parsed.levels?.[7] ?? {}) },
-        8: { ...base.levels[8], ...(parsed.levels?.[8] ?? {}) },
-        9: { ...base.levels[9], ...(parsed.levels?.[9] ?? {}) },
+        1: { ...base.levels[1], ...(old.levels?.[1] ?? {}) },
+        2: { ...base.levels[2], ...(old.levels?.[9] ?? {}) },
+        3: { ...base.levels[3], ...(old.levels?.[2] ?? {}) },
+        4: { ...base.levels[4], ...(old.levels?.[3] ?? {}) },
+        5: { ...base.levels[5], ...(old.levels?.[4] ?? {}) },
+        6: { ...base.levels[6], ...(old.levels?.[5] ?? {}) },
+        7: { ...base.levels[7], ...(old.levels?.[6] ?? {}) },
+        8: { ...base.levels[8], ...(old.levels?.[7] ?? {}) },
+        9: { ...base.levels[9], ...(old.levels?.[8] ?? {}) },
       },
       categories: {
-        note_reading: { ...base.categories.note_reading, ...(parsed.categories?.note_reading ?? {}) },
-        basic_intervals: { ...base.categories.basic_intervals, ...(parsed.categories?.basic_intervals ?? {}) },
-        perfect_intervals: { ...base.categories.perfect_intervals, ...(parsed.categories?.perfect_intervals ?? {}) },
-        wide_intervals: { ...base.categories.wide_intervals, ...(parsed.categories?.wide_intervals ?? {}) },
-        multi_note: { ...base.categories.multi_note, ...(parsed.categories?.multi_note ?? {}) },
-        chords: { ...base.categories.chords, ...(parsed.categories?.chords ?? {}) },
-        cadences: { ...base.categories.cadences, ...(parsed.categories?.cadences ?? {}) },
-        dictation: { ...base.categories.dictation, ...(parsed.categories?.dictation ?? {}) },
-        rhythm: { ...base.categories.rhythm, ...(parsed.categories?.rhythm ?? {}) },
+        note_reading: { ...base.categories.note_reading, ...(old.categories?.note_reading ?? {}) },
+        basic_intervals: { ...base.categories.basic_intervals, ...(old.categories?.basic_intervals ?? {}) },
+        perfect_intervals: { ...base.categories.perfect_intervals, ...(old.categories?.perfect_intervals ?? {}) },
+        wide_intervals: { ...base.categories.wide_intervals, ...(old.categories?.wide_intervals ?? {}) },
+        multi_note: { ...base.categories.multi_note, ...(old.categories?.multi_note ?? {}) },
+        chords: { ...base.categories.chords, ...(old.categories?.chords ?? {}) },
+        cadences: { ...base.categories.cadences, ...(old.categories?.cadences ?? {}) },
+        dictation: { ...base.categories.dictation, ...(old.categories?.dictation ?? {}) },
+        rhythm: { ...base.categories.rhythm, ...(old.categories?.rhythm ?? {}) },
       },
     };
   } catch {
@@ -131,6 +174,9 @@ function getQuestionPromptBubble(q: EarQuestion): string {
   if (q.kind === 'dictation') {
     return `Ezgi Diktesi: İlk ses ${midiToSolfege(q.notes[0])}. Ezgiyi dinle ve duyduğun notaları Sol Anahtarlı dizek üzerindeki çizgi veya aralıklara sırayla yerleştir.`;
   }
+  if (q.kind === 'time_signature') {
+    return `Ölçü Sayısı (${q.timeSignatureData?.difficultyLabel ?? 'Karışık'}): Dizekteki nota değerlerini toplayıp 2/4, 3/4 veya 4/4 seç; istersen ‘Ölçüyü Dinle’ ile tartımı duyabilirsin!`;
+  }
   if (q.kind === 'rhythm') {
     return `Önce ${q.rhythm?.timeSignature} sayımını ve tartımı dinle; ardından ‘Tartımı Tekrarla’ya basıp aynı zamanlamayla vur.`;
   }
@@ -164,7 +210,7 @@ export function useMiyoViewModel() {
   // Miyo mascot state
   const [miyoMood, setMiyoMood] = useState<MiyoMood>('idle');
   const [miyoSpeech, setMiyoSpeech] = useState<string>(
-    'Hoş geldin! Seviye 01’den başlayabilir veya doğrudan Ezgi Diktesi ve Ritim Tekrarı atölyelerini deneyebilirsin.'
+    'Hoş geldin! Hızlı Atölyelerde Nota Okuma (01), Ritim & Ölçü (02), Temel Aralıklar (03) ve Ezgi Diktesi hemen açık.'
   );
 
   // Audio highlight state (for live staff, piano & rhythm pulse sync)
@@ -172,6 +218,7 @@ export function useMiyoViewModel() {
   const [activeChordIndex, setActiveChordIndex] = useState<number>(-1);
   const [rhythmCountInBeat, setRhythmCountInBeat] = useState<number>(-1);
   const [rhythmPatternBeat, setRhythmPatternBeat] = useState<number>(-1);
+  const [activeMeasureNoteIndex, setActiveMeasureNoteIndex] = useState<number>(-1);
   const [isPlayingAudio, setIsPlayingAudio] = useState<boolean>(false);
 
   const playEndTimerRef = useRef<number | null>(null);
@@ -205,10 +252,20 @@ export function useMiyoViewModel() {
       setIsPlayingAudio(true);
       setRhythmCountInBeat(-1);
       setRhythmPatternBeat(-1);
+      setActiveMeasureNoteIndex(-1);
 
       let durationMs = 1200;
 
-      if (question.kind === 'rhythm' && question.rhythm) {
+      if (question.kind === 'time_signature' && question.timeSignatureData) {
+        const bpm =
+          mode === 'slow_melodic'
+            ? Math.round(question.timeSignatureData.bpm * 0.75)
+            : question.timeSignatureData.bpm;
+        const events = buildMeasurePlaybackEvents(question.timeSignatureData);
+        durationMs = pianoSynth.playRhythmMeasure(events, bpm, {
+          onNoteIndex: (idx) => setActiveMeasureNoteIndex(idx),
+        });
+      } else if (question.kind === 'rhythm' && question.rhythm) {
         const bpm = mode === 'slow_melodic' ? Math.round(question.rhythm.bpm * 0.76) : question.rhythm.bpm;
         durationMs = pianoSynth.playRhythmPattern(
           question.rhythm.beatsPerMeasure,
@@ -258,6 +315,7 @@ export function useMiyoViewModel() {
         setActiveChordIndex(-1);
         setRhythmCountInBeat(-1);
         setRhythmPatternBeat(-1);
+        setActiveMeasureNoteIndex(-1);
         playEndTimerRef.current = null;
       }, durationMs + 60);
     },
@@ -277,7 +335,7 @@ export function useMiyoViewModel() {
       setMiyoMood('idle');
       setMiyoSpeech(getQuestionPromptBubble(q));
 
-      if (autoPlay && q.kind !== 'note_reading') {
+      if (autoPlay && q.kind !== 'note_reading' && q.kind !== 'time_signature') {
         window.setTimeout(() => {
           playQuestionAudio(q, 'default');
         }, 200);
@@ -298,6 +356,7 @@ export function useMiyoViewModel() {
       setActiveChordIndex(-1);
       setRhythmCountInBeat(-1);
       setRhythmPatternBeat(-1);
+      setActiveMeasureNoteIndex(-1);
 
       setActiveLevelId(levelId);
       setExerciseMode(mode);
@@ -335,6 +394,7 @@ export function useMiyoViewModel() {
       setActiveChordIndex(-1);
       setRhythmCountInBeat(-1);
       setRhythmPatternBeat(-1);
+      setActiveMeasureNoteIndex(-1);
       setActiveTab(tab);
 
       if (tab === 'exercise') {
@@ -352,7 +412,7 @@ export function useMiyoViewModel() {
         setMiyoMood('idle');
         const nextDef = curriculumRepository.getLevel(progress.unlockedLevel);
         setMiyoSpeech(
-          `İşitme yolunda ${nextDef.numberLabel} (${nextDef.title}) açık; ayrıca Ezgi Diktesi ve Ritim Tekrarı atölyelerine dilediğin an girebilirsin.`
+          `Nota Okuma (01), Ritim & Ölçü (02), Temel Aralıklar (03) ve Ezgi Diktesi hemen açık; sıradaki hedefin ${nextDef.numberLabel} (${nextDef.title}).`
         );
       }
     },
@@ -411,7 +471,9 @@ export function useMiyoViewModel() {
         setMiyoSpeech(
           currentQuestion.kind === 'note_reading'
             ? `Miyav! Harika okuma! ${currentQuestion.answerTitle} doğru cevap.`
-            : `Miyav! Harika kulak! ${currentQuestion.answerTitle} doğru cevap.`
+            : currentQuestion.kind === 'time_signature'
+              ? `Miyav! Harika ritim hesabı! ${currentQuestion.answerTitle} doğru cevap.`
+              : `Miyav! Harika kulak! ${currentQuestion.answerTitle} doğru cevap.`
         );
         setFeedback({
           isCorrect: true,
@@ -434,9 +496,10 @@ export function useMiyoViewModel() {
           headline: `Doğrusu: ${currentQuestion.answerTitle}`,
           detail: currentQuestion.theoryDetail,
         });
+        pianoSynth.playMiyoSadMeow(0);
         window.setTimeout(() => {
           playQuestionAudio(currentQuestion, 'slow_melodic');
-        }, 320);
+        }, 560);
       }
     },
     [currentQuestion, exerciseMode, feedback, playQuestionAudio, recordAttempt]
@@ -497,9 +560,10 @@ export function useMiyoViewModel() {
         headline: `Doğru Sesler: ${currentQuestion.answerTitle}`,
         detail: currentQuestion.theoryDetail,
       });
+      pianoSynth.playMiyoSadMeow(0);
       window.setTimeout(() => {
         playQuestionAudio(currentQuestion, 'slow_melodic');
-      }, 320);
+      }, 560);
     }
   }, [currentQuestion, exerciseMode, feedback, playQuestionAudio, recordAttempt, selectedNotes]);
 
@@ -568,9 +632,10 @@ export function useMiyoViewModel() {
         headline: `Doğru Ezgi: ${currentQuestion.answerTitle}`,
         detail: currentQuestion.theoryDetail,
       });
+      pianoSynth.playMiyoSadMeow(0);
       window.setTimeout(() => {
         playQuestionAudio(currentQuestion, 'slow_melodic');
-      }, 340);
+      }, 560);
     }
   }, [currentQuestion, dictationNotes, exerciseMode, feedback, playQuestionAudio, recordAttempt]);
 
@@ -601,9 +666,10 @@ export function useMiyoViewModel() {
           headline: `%${result.accuracyPercent} Uyum (${result.matchedCount}/${result.expectedCount} vuruş) · ${currentQuestion.answerTitle}`,
           detail: currentQuestion.theoryDetail,
         });
+        pianoSynth.playMiyoSadMeow(0);
         window.setTimeout(() => {
           playQuestionAudio(currentQuestion, 'slow_melodic');
-        }, 420);
+        }, 580);
       }
     },
     [currentQuestion, exerciseMode, feedback, playQuestionAudio, recordAttempt]
@@ -620,14 +686,14 @@ export function useMiyoViewModel() {
       const passed = score / total >= levelDef.examPassThreshold;
 
       let newlyUnlockedLevel: LevelId | null = null;
-      if (passed && activeLevelId < 7 && progress.unlockedLevel === activeLevelId) {
+      if (passed && activeLevelId < 8 && progress.unlockedLevel === activeLevelId) {
         newlyUnlockedLevel = (activeLevelId + 1) as LevelId;
       }
 
       setProgress((old) => {
         const oldLvl = old.levels[activeLevelId];
         const nextUnlocked =
-          passed && activeLevelId < 7
+          passed && activeLevelId < 8
             ? (Math.max(old.unlockedLevel, activeLevelId + 1) as LevelId)
             : old.unlockedLevel;
 
@@ -668,6 +734,7 @@ export function useMiyoViewModel() {
         setMiyoSpeech(
           `Bu denemede %${percentage} yaptın. Başarı için %80 gerekiyor; biraz pratik yapıp tekrar deneyelim!`
         );
+        pianoSynth.playMiyoSadMeow(0);
       }
       return;
     }
@@ -747,6 +814,7 @@ export function useMiyoViewModel() {
     activeChordIndex,
     rhythmCountInBeat,
     rhythmPatternBeat,
+    activeMeasureNoteIndex,
     isPlayingAudio,
   };
 }

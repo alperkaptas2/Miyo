@@ -434,7 +434,7 @@ export const MiyoCatMascot: React.FC<MiyoCatMascotProps> = ({
   }, []);
 
   const handlePetMiyo = () => {
-    pianoSynth.playMiyoPurrChime();
+    pianoSynth.playMiyoPurr();
     petPulseRef.current = 1;
     setIsPetted(true);
     if (petTimerRef.current !== null) {
@@ -1031,7 +1031,7 @@ export const MiyoCatMascot: React.FC<MiyoCatMascotProps> = ({
             </span>
             <span>
               {isPetted
-                ? 'Miyavlıyor...'
+                ? 'Mırlıyor...'
                 : accentLabel ??
                   (isHappy
                     ? 'Miyavlayarak kutluyor'

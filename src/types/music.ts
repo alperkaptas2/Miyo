@@ -17,7 +17,8 @@ export type QuestionKind =
   | 'chord'
   | 'cadence'
   | 'dictation'
-  | 'rhythm';
+  | 'rhythm'
+  | 'time_signature';
 
 export type PlaybackStyle = 'melodic' | 'harmonic' | 'progression' | 'rhythm';
 
@@ -68,6 +69,45 @@ export interface RhythmPatternData {
   characterTip: string;
 }
 
+export type RhythmNoteValue =
+  | 'whole'
+  | 'half'
+  | 'dotted_half'
+  | 'quarter'
+  | 'dotted_quarter'
+  | 'eighth'
+  | 'dotted_eighth'
+  | 'sixteenth';
+
+export interface RhythmGroupItem {
+  value: RhythmNoteValue;
+  /** Exact sounding duration in quarter-note beats */
+  beats: number;
+}
+
+export interface RhythmMeasureGroup {
+  items: RhythmGroupItem[];
+  /** Total beats occupied by this visual group */
+  totalBeats: number;
+  /** Draw conservatory triplet '3' bracket/numeral above group */
+  triplet?: boolean;
+  /** Short Turkish beat breakdown shown after answering (e.g., "1.5", "1 (Üçleme)") */
+  breakdownLabel: string;
+}
+
+export interface TimeSignatureQuestionData {
+  id: string;
+  timeSignature: '2/4' | '3/4' | '4/4';
+  beatsPerMeasure: 2 | 3 | 4;
+  difficulty: 'easy' | 'medium' | 'hard';
+  difficultyLabel: 'Kolay' | 'Orta' | 'İleri';
+  bpm: number;
+  groups: RhythmMeasureGroup[];
+  formulaText: string;
+  mathProof: string;
+  tip: string;
+}
+
 export interface EarQuestion {
   id: string;
   levelId: LevelId;
@@ -85,6 +125,8 @@ export interface EarQuestion {
   progressionLabels?: string[];
   /** Rhythm pattern metadata for rhythm repetition */
   rhythm?: RhythmPatternData;
+  /** Engraved rhythm measure data for time-signature identification (2/4, 3/4, 4/4) */
+  timeSignatureData?: TimeSignatureQuestionData;
   defaultPlayback: PlaybackStyle;
   /** For multiple choice levels */
   options?: AnswerOption[];
@@ -112,8 +154,10 @@ export interface LevelDefinition {
   subtitle: string;
   category: SkillCategory;
   questionKind: QuestionKind;
-  /** Standalone studio tracks (Dictation & Rhythm) are immediately accessible for practice & exam */
+  /** Immediately accessible without waiting for prior exam pass */
   alwaysUnlocked?: boolean;
+  /** Featured in the Home Screen "Hızlı Atölyeler" quick-launch grid */
+  quickWorkshop?: boolean;
   topics: string[];
   miyoIntroTitle: string;
   miyoIntroLines: string[];

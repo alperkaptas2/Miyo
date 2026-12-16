@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { pianoSynth } from '../audio/PianoSynthEngine';
 import { curriculumRepository, LEVEL_DEFINITIONS } from '../data/CurriculumRepository';
+import { buildMeasurePlaybackEvents } from '../data/timeSignatureBank';
 import {
   ClefType,
   diatonicStepToMidi,
@@ -1782,6 +1783,23 @@ export class MiyoMRScene {
           if (!this.disposed) this.playCurrentAudio('default');
         }, 280);
       }
+    } else if (q.kind === 'time_signature' && q.timeSignatureData) {
+      this.setClefVisual('treble');
+      this.choiceDeckGroup.visible = true;
+      this.buildChoicePadsForQuestion(q);
+      this.updateEaselHeader(
+        `${levelDef.numberLabel} · Ölçü Sayısı (${q.timeSignatureData.difficultyLabel})`,
+        q.timeSignatureData.formulaText
+      );
+      this.setMiyoFeedback(
+        'talking',
+        `Ölçü Sayısı: ${q.timeSignatureData.formulaText}. Değerleri topla veya Dinle'ye basıp 2/4, 3/4 ya da 4/4 seç!`
+      );
+      if (autoPlay) {
+        window.setTimeout(() => {
+          if (!this.disposed) this.playCurrentAudio('default');
+        }, 280);
+      }
     } else if (q.kind === 'rhythm' && q.rhythm) {
       this.setClefVisual('treble');
       this.rhythmDeckGroup.visible = true;
@@ -2024,6 +2042,16 @@ export class MiyoMRScene {
       return;
     }
 
+    if (q.kind === 'time_signature' && q.timeSignatureData) {
+      const bpm =
+        style === 'slow'
+          ? Math.round(q.timeSignatureData.bpm * 0.75)
+          : q.timeSignatureData.bpm;
+      const events = buildMeasurePlaybackEvents(q.timeSignatureData);
+      pianoSynth.playRhythmMeasure(events, bpm);
+      return;
+    }
+
     if (q.kind === 'rhythm' && q.rhythm) {
       const bpm = style === 'slow' ? Math.round(q.rhythm.bpm * 0.76) : q.rhythm.bpm;
       pianoSynth.playRhythmPattern(q.rhythm.beatsPerMeasure, q.rhythm.hitBeats, bpm, {
@@ -2082,7 +2110,7 @@ export class MiyoMRScene {
   }
 
   public clearCurrentWork(): void {
-    if (this.exerciseId === 5) {
+    if (this.exerciseId === 6) {
       this.selectedPianoMidis = [];
       this.resetPianoVisuals();
       this.clearDisplayNotes();
@@ -2090,16 +2118,16 @@ export class MiyoMRScene {
       this.emitSnapshot();
       return;
     }
-    if (this.exerciseId === 8 || this.exerciseId === 'free') {
+    if (this.exerciseId === 9 || this.exerciseId === 'free') {
       for (let i = 0; i < 4; i++) {
-        if (this.exerciseId === 8 && i === 0) continue;
+        if (this.exerciseId === 9 && i === 0) continue;
         this.removePlacedNote(i);
       }
       this.setMiyoFeedback('idle', 'Dizeği temizledim! Notaları tekrar elinle yerleştirebilirsin.');
       this.emitSnapshot();
       return;
     }
-    if (this.exerciseId === 9) {
+    if (this.exerciseId === 2 && this.currentQuestion?.kind === 'rhythm') {
       this.stopRhythmTimers();
       this.rhythmPhase = 'idle';
       this.rhythmRecordedBeats = [];
@@ -2179,12 +2207,12 @@ export class MiyoMRScene {
       this.triggerCelebrationShow(`Miyav! Doğru cevap: ${q.answerTitle}! Yeni soru için → Yeni'ye dokun.`, l1Pitch);
     } else {
       this.streakCount = 0;
-      pianoSynth.playNote(53, 0.35, 0, 0.38);
+      pianoSynth.playMiyoSadMeow(0);
       this.setMiyoFeedback('hint', q.miyoHintText);
       if (q.kind !== 'note_reading') {
         window.setTimeout(() => {
           if (!this.disposed) this.playCurrentAudio('slow');
-        }, 380);
+        }, 560);
       }
       this.emitSnapshot();
     }
@@ -2192,7 +2220,7 @@ export class MiyoMRScene {
 
   private handlePianoKeyPoke(midi: number): void {
     pianoSynth.playNote(midi, 0.95, 0, 0.68);
-    if (this.exerciseId !== 5 || !this.currentQuestion || this.answeredCurrent) return;
+    if (this.exerciseId !== 6 || !this.currentQuestion || this.answeredCurrent) return;
 
     const maxCount = this.currentQuestion.targetNoteCount ?? 2;
     if (this.selectedPianoMidis.includes(midi)) {
@@ -2253,10 +2281,11 @@ export class MiyoMRScene {
         this.triggerCelebrationShow(`Miyav! Mükemmel kulak! ${q.answerTitle} seslerini tam buldun!`);
       } else {
         this.streakCount = 0;
+        pianoSynth.playMiyoSadMeow(0);
         this.setMiyoFeedback('hint', q.miyoHintText);
         window.setTimeout(() => {
           if (!this.disposed) this.playCurrentAudio('slow');
-        }, 350);
+        }, 560);
       }
       this.emitSnapshot();
       return;
@@ -2283,10 +2312,11 @@ export class MiyoMRScene {
         this.triggerCelebrationShow(`Miyav! Kusursuz dikte: ${q.answerTitle}!`);
       } else {
         this.streakCount = 0;
+        pianoSynth.playMiyoSadMeow(0);
         this.setMiyoFeedback('hint', q.miyoHintText);
         window.setTimeout(() => {
           if (!this.disposed) this.playCurrentAudio('slow');
-        }, 350);
+        }, 560);
       }
       this.emitSnapshot();
       return;
@@ -2354,7 +2384,7 @@ export class MiyoMRScene {
     this.celebrationFX.triggerMiniSpark(new THREE.Vector3(0.12, 0.08, 0.185), 0xfbbf24);
 
     if (this.rhythmPhase !== 'recording' || !this.currentQuestion?.rhythm) {
-      if (this.rhythmPhase === 'idle' && this.exerciseId === 9) {
+      if (this.rhythmPhase === 'idle' && this.exerciseId === 2 && this.currentQuestion?.kind === 'rhythm') {
         this.setMiyoFeedback('talking', 'Harika vuruş! Tartımı kaydetmek için soldaki 🥁 Tekrarla tuşuna dokun.');
       }
       return;
@@ -2452,7 +2482,7 @@ export class MiyoMRScene {
     withFeedback: boolean
   ): void {
     if (slotIndex < 0 || slotIndex >= 4) return;
-    if (this.exerciseId === 8 && slotIndex === 0 && !locked) return;
+    if (this.exerciseId === 9 && slotIndex === 0 && !locked) return;
 
     this.removePlacedNote(slotIndex);
 
@@ -2546,8 +2576,8 @@ export class MiyoMRScene {
   }
 
   private petMiyo(): void {
-    pianoSynth.playMiyoMeow(0, 'happy');
-    this.setMiyoFeedback('happy', 'Miyav! Beni sevdiğin için çok mutlu oldum, harika gidiyorsun!');
+    pianoSynth.playMiyoPurr(0);
+    this.setMiyoFeedback('happy', 'Mırrr... Beni sevdiğin için çok mutlu oldum, harika gidiyorsun!');
     this.celebrationFX.triggerMiniSpark(new THREE.Vector3(-0.33, 0.22, -0.04), 0xfbbf24);
   }
 
@@ -2568,7 +2598,7 @@ export class MiyoMRScene {
         if (action === 'menu') this.toggleExerciseMenu();
         else if (action === 'listen') this.playCurrentAudio('default');
         else if (action === 'slow') {
-          if (this.exerciseId === 8 || this.exerciseId === 'free') this.playUserPlacedNotes();
+          if (this.exerciseId === 9 || this.exerciseId === 'free') this.playUserPlacedNotes();
           else this.playCurrentAudio('slow');
         } else if (action === 'check') this.checkCurrentAnswer();
         else if (action === 'clear') this.clearCurrentWork();
@@ -2663,7 +2693,7 @@ export class MiyoMRScene {
       let bestSlot = 0;
       let bestDist = Infinity;
       for (let s = 0; s < 4; s++) {
-        if (this.exerciseId === 8 && s === 0) continue;
+        if (this.exerciseId === 9 && s === 0) continue;
         const d = Math.abs(_localPos.x - STAFF_SLOT_X[s]);
         if (d < bestDist) {
           bestDist = d;
@@ -3198,6 +3228,7 @@ export class MiyoMRScene {
       MR_EXERCISE_CATALOG.find((e) => e.id === this.exerciseId) ?? MR_EXERCISE_CATALOG[0];
     this.onStateChange({
       exerciseId: this.exerciseId,
+      questionKind: this.currentQuestion?.kind,
       exerciseTitle:
         this.exerciseId === 'free'
           ? 'Serbest 3D Dizek'

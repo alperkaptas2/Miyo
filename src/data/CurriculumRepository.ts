@@ -11,6 +11,7 @@ import {
   SpelledStaffNote,
   StaffAccidental,
 } from '../types/music';
+import { TIME_SIGNATURE_LIBRARY } from './timeSignatureBank';
 
 export interface IntervalSpec {
   id: string;
@@ -47,6 +48,8 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
     subtitle: 'Sol ve Fa anahtarında farklı oktavlarda, diyez, bemol, natürel ve ek çizgili notalar',
     category: 'note_reading',
     questionKind: 'note_reading',
+    alwaysUnlocked: true,
+    quickWorkshop: true,
     topics: ['Sol & Fa Anahtarı', 'Farklı Oktavlar', 'Diyez · Bemol · Natürel', 'Ek Çizgiler', 'A–D Seçenekleri'],
     miyoIntroTitle: 'Miyo ile Nota Okuma: Sol ve Fa Anahtarı',
     miyoIntroLines: [
@@ -61,10 +64,32 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
   {
     id: 2,
     numberLabel: 'Seviye 02',
+    title: 'Ritim Tekrarı ve Ölçü Sayısı',
+    subtitle: '2/4, 3/4, 4/4 ölçü sayısı bulma (1’likten 16’lığa, noktalı notalar, üçlemeler) ve canlı tartım tekrarı',
+    category: 'rhythm',
+    questionKind: 'rhythm',
+    alwaysUnlocked: true,
+    quickWorkshop: true,
+    topics: ['Ölçü Sayısı (2/4 · 3/4 · 4/4)', '1’lik – 16’lık & Noktalı Notalar', 'Üçlemeler', 'Canlı Vuruş Pedi'],
+    miyoIntroTitle: 'Ritim Temeli: Ölçü Sayısı ve Tartım',
+    miyoIntroLines: [
+      "Müzikte nota okuma kadar temel olan ikinci basamaktayız: ölçü sayısı okuma ve canlı tartım tekrarı!",
+      "Ölçü sayısı soruları kolaydan karmaşığa ilerler: önce 1’lik, 2’lik ve 4’lükler; ardından 8’lik, 16’lık ve noktalı notalar; ileri aşamada ise üçlemeler seni bekler.",
+      "Noktalı nota kendi süresinin yarısı kadar uzar; sekizlik üçleme 1 vuruş, dörtlük üçleme ise 2 vuruş değerindedir."
+    ],
+    miyoFocusTip: "Ölçü sayısını hesaplarken her grubu dörtlük vuruş cinsinden topla (1’lik=4, 2’lik=2, 4’lük=1, 8’lik=0.5, 16’lık=0.25); tartım tekrarında ise iç nabzını sabit tut.",
+    examQuestionCount: 10,
+    examPassThreshold: 0.8,
+  },
+  {
+    id: 3,
+    numberLabel: 'Seviye 03',
     title: 'Temel Aralıklar',
     subtitle: "12 tonda Büyük/Küçük 2'li ve 3'lü aralıkları melodik ve armonik tanıma",
     category: 'basic_intervals',
     questionKind: 'interval',
+    alwaysUnlocked: true,
+    quickWorkshop: true,
     topics: ["Küçük 2'li", "Büyük 2'li", "Küçük 3'lü", "Büyük 3'lü", '12 Kromatik Kök'],
     miyoIntroTitle: 'Miyo ile İşitme: İkililer ve Üçlüler',
     miyoIntroLines: [
@@ -77,8 +102,8 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
     examPassThreshold: 0.8,
   },
   {
-    id: 3,
-    numberLabel: 'Seviye 03',
+    id: 4,
+    numberLabel: 'Seviye 04',
     title: "4'lü ve 5'li Aralıklar",
     subtitle: "2'li ve 3'lülere ek olarak Tam 4'lü, Triton (Aug4/Dim5) ve Tam 5'li aralıkları",
     category: 'perfect_intervals',
@@ -95,8 +120,8 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
     examPassThreshold: 0.8,
   },
   {
-    id: 4,
-    numberLabel: 'Seviye 04',
+    id: 5,
+    numberLabel: 'Seviye 05',
     title: "Geniş Aralıklar (6'lı, 7'li, 8'li)",
     subtitle: "12 tonda Küçük/Büyük 6'lı, Küçük/Büyük 7'li ve Oktav (8'li) aralıkları",
     category: 'wide_intervals',
@@ -113,8 +138,8 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
     examPassThreshold: 0.8,
   },
   {
-    id: 5,
-    numberLabel: 'Seviye 05',
+    id: 6,
+    numberLabel: 'Seviye 06',
     title: 'Çoklu Ses İşitme',
     subtitle: 'Konservatuvar hazırlık: Aynı anda çalınan 2 ve 3 sesi piyano ve dizekte bulma',
     category: 'multi_note',
@@ -131,8 +156,8 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
     examPassThreshold: 0.8,
   },
   {
-    id: 6,
-    numberLabel: 'Seviye 06',
+    id: 7,
+    numberLabel: 'Seviye 07',
     title: 'Akor Tanıma ve Çevrimler',
     subtitle: 'Kök durum ve çevrimlerde Majör, Minör, Eksik, Artık ve Yedili akorlar',
     category: 'chords',
@@ -149,8 +174,8 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
     examPassThreshold: 0.8,
   },
   {
-    id: 7,
-    numberLabel: 'Seviye 07',
+    id: 8,
+    numberLabel: 'Seviye 08',
     title: 'Kadanslar ve İleri İşitme',
     subtitle: 'I–IV–V–I yürüyüşleriyle Tam, Yarım, Plagal ve Kırık Kadans çözümleme',
     category: 'cadences',
@@ -167,13 +192,14 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
     examPassThreshold: 0.8,
   },
   {
-    id: 8,
-    numberLabel: 'Seviye 08',
+    id: 9,
+    numberLabel: 'Seviye 09',
     title: 'Ezgi Diktesi (Dizeğe Yazma)',
     subtitle: 'Duyduğun melodik cümleyi etkileşimli Sol Anahtarlı Dizek üzerine tek tek işaretle',
     category: 'dictation',
     questionKind: 'dictation',
     alwaysUnlocked: true,
+    quickWorkshop: true,
     topics: ['Etkileşimli Dizek', '3–4 Notalık Ezgi', 'Diyez & Bemol Yazımı', 'Yazdığını Dinle'],
     miyoIntroTitle: 'Yazma Atölyesi: Duyduğunu Dizeğe İşaretle',
     miyoIntroLines: [
@@ -182,25 +208,6 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
       "Kontrol etmeden önce ‘Yazdığımı Dinle’ düğmesine basıp kendi notalarını orijinal ezgiyle karşılaştırabilirsin."
     ],
     miyoFocusTip: "Notaları yerleştirirken her adımda bir önceki sesle arasındaki mesafeyi (yanaşık adım mı, atlama mı) dinle.",
-    examQuestionCount: 10,
-    examPassThreshold: 0.8,
-  },
-  {
-    id: 9,
-    numberLabel: 'Seviye 09',
-    title: 'Ritim Tekrarı ve Tartım',
-    subtitle: '2/4, 3/4 ve 4/4 tartım kalıplarını metronom eşliğinde vuruşla tekrarlama',
-    category: 'rhythm',
-    questionKind: 'rhythm',
-    alwaysUnlocked: true,
-    topics: ['2/4 · 3/4 · 4/4 Ölçü', 'İzmir & Ankara Tartımları', 'Senkop & Esler', 'Canlı Vuruş Pedi'],
-    miyoIntroTitle: 'Ritim Atölyesi: Tartımı Yakala ve Tekrarla',
-    miyoIntroLines: [
-      "Konservatuvar sınavlarının vazgeçilmezi ritim tekrarına hazır mısın? Önce bir ölçülük metronom sayımı, ardından tahta blok tartımı çalacak.",
-      "Tartımı dinledikten sonra ‘Tekrarla’ya bas; sayım bittiği anda büyük vuruş pedine (veya Boşluk tuşuna) aynı zamanlamayla dokun.",
-      "Acele etme: ‘Yavaş Çal’ ile tartımı ağırlaştırıp dörtlük, sekizlik ve onaltılık bölmeleri netçe hissedebilirsin."
-    ],
-    miyoFocusTip: "Vuruşları sayarken içinden ‘1 - 2 - 3 - 4’ nabzını sabit tut; sekizlikler vuruşun tam ortasına, onaltılıklar çeyrek bölmelere düşer.",
     examQuestionCount: 10,
     examPassThreshold: 0.8,
   },
@@ -572,6 +579,9 @@ export function buildCadenceProgression(tonicMidi: number, spec: CadenceSpec): n
  * covering all 12 chromatic pitch classes.
  */
 export class CurriculumRepository {
+  private lastTimeSignatureId: string | null = null;
+  private lastRhythmPatternId: string | null = null;
+
   public getLevels(): LevelDefinition[] {
     return LEVEL_DEFINITIONS;
   }
@@ -585,21 +595,24 @@ export class CurriculumRepository {
       case 1:
         return this.generateNoteReadingQuestion(previousAnswerId);
       case 2:
-        return this.generateIntervalQuestion(2, 1, previousAnswerId);
+        // Interleave easy-to-complex Time Signature reading (2/4, 3/4, 4/4) with live Rhythm Repetition
+        return questionIndex % 2 === 0
+          ? this.generateTimeSignatureQuestion(questionIndex)
+          : this.generateRhythmQuestion(previousAnswerId);
       case 3:
-        return this.generateIntervalQuestion(3, 2, previousAnswerId);
+        return this.generateIntervalQuestion(3, 1, previousAnswerId);
       case 4:
-        return this.generateIntervalQuestion(4, 3, previousAnswerId);
+        return this.generateIntervalQuestion(4, 2, previousAnswerId);
       case 5:
-        return this.generateMultiNoteQuestion(questionIndex);
+        return this.generateIntervalQuestion(5, 3, previousAnswerId);
       case 6:
-        return this.generateChordQuestion(previousAnswerId);
+        return this.generateMultiNoteQuestion(questionIndex);
       case 7:
-        return this.generateCadenceQuestion(previousAnswerId);
+        return this.generateChordQuestion(previousAnswerId);
       case 8:
-        return this.generateDictationQuestion(questionIndex);
+        return this.generateCadenceQuestion(previousAnswerId);
       case 9:
-        return this.generateRhythmQuestion(previousAnswerId);
+        return this.generateDictationQuestion(questionIndex);
     }
   }
 
@@ -771,13 +784,13 @@ export class CurriculumRepository {
   }
 
   private generateIntervalQuestion(
-    levelId: 2 | 3 | 4,
+    levelId: 3 | 4 | 5,
     intervalTier: 1 | 2 | 3,
     previousAnswerId?: string
   ): EarQuestion {
-    // Tier 1 (Level 2): 2nds & 3rds
-    // Tier 2 (Level 3): Cumulative 2nds & 3rds + 4ths, Triton & 5ths (weighted ~68% toward 4ths & 5ths)
-    // Tier 3 (Level 4): Wide intervals (6ths, 7ths & Octave)
+    // Tier 1 (Level 3): 2nds & 3rds
+    // Tier 2 (Level 4): Cumulative 2nds & 3rds + 4ths, Triton & 5ths (weighted ~68% toward 4ths & 5ths)
+    // Tier 3 (Level 5): Wide intervals (6ths, 7ths & Octave)
     const optionPool =
       intervalTier === 2
         ? INTERVAL_LIBRARY.filter((i) => i.level === 1 || i.level === 2)
@@ -890,8 +903,8 @@ export class CurriculumRepository {
     const solfegeList = notes.map((n) => midiToSolfege(n)).join(' – ');
 
     return {
-      id: `q-l5-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      levelId: 5,
+      id: `q-l6-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      levelId: 6,
       kind: 'multi_note',
       category: 'multi_note',
       prompt: `Aynı anda basılan ${targetNoteCount} sesi piyano tuşlarından bul`,
@@ -945,8 +958,8 @@ export class CurriculumRepository {
     const invLabel = inversionLabels[inversionIndex];
 
     return {
-      id: `q-l6-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      levelId: 6,
+      id: `q-l7-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      levelId: 7,
       kind: 'chord',
       category: 'chords',
       prompt: 'Duyduğun akorun türünü seç',
@@ -982,8 +995,8 @@ export class CurriculumRepository {
     const tonalityName = `${midiToSolfege(tonicMidi, false)} Majör`;
 
     return {
-      id: `q-l7-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      levelId: 7,
+      id: `q-l8-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      levelId: 8,
       kind: 'cadence',
       category: 'cadences',
       prompt: 'Akor yürüyüşünün sonundaki kadans türünü belirle',
@@ -1034,8 +1047,8 @@ export class CurriculumRepository {
     const solfegeSeq = notes.map((m) => midiToSolfege(m)).join(' – ');
 
     return {
-      id: `q-l8-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      levelId: 8,
+      id: `q-l9-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      levelId: 9,
       kind: 'dictation',
       category: 'dictation',
       prompt: `Duyduğun ${noteCount} notalık ezgiyi dizek üzerine sırayla işaretle`,
@@ -1051,15 +1064,65 @@ export class CurriculumRepository {
     };
   }
 
-  private generateRhythmQuestion(previousAnswerId?: string): EarQuestion {
-    const filtered = previousAnswerId
-      ? RHYTHM_LIBRARY.filter((r) => r.id !== previousAnswerId)
-      : RHYTHM_LIBRARY;
-    const spec = pickRandom(filtered.length > 0 ? filtered : RHYTHM_LIBRARY);
+  private generateTimeSignatureQuestion(questionIndex: number): EarQuestion {
+    // Progressive difficulty wave: Kolay (Q1, Q3) -> Orta (Q5, Q7) -> İleri (Q9), then mixed cycle
+    const tsStep = Math.floor(questionIndex / 2);
+    const tier: 'easy' | 'medium' | 'hard' =
+      tsStep <= 1
+        ? 'easy'
+        : tsStep <= 3
+          ? 'medium'
+          : tsStep === 4
+            ? 'hard'
+            : tsStep % 4 === 0
+              ? 'easy'
+              : tsStep % 4 === 1
+                ? 'medium'
+                : 'hard';
+
+    const tierPool = TIME_SIGNATURE_LIBRARY.filter((m) => m.difficulty === tier);
+    const filtered = this.lastTimeSignatureId
+      ? tierPool.filter((m) => m.id !== this.lastTimeSignatureId)
+      : tierPool;
+    const spec = pickRandom(filtered.length > 0 ? filtered : tierPool);
+    this.lastTimeSignatureId = spec.id;
+
+    const options: AnswerOption[] = [
+      { id: '2/4', label: '2/4', sublabel: '2 dörtlük vuruş', letter: 'A' },
+      { id: '3/4', label: '3/4', sublabel: '3 dörtlük vuruş', letter: 'B' },
+      { id: '4/4', label: '4/4', sublabel: '4 dörtlük vuruş', letter: 'C' },
+    ];
 
     return {
-      id: `q-l9-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      levelId: 9,
+      id: `q-l2-ts-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      levelId: 2,
+      kind: 'time_signature',
+      category: 'rhythm',
+      prompt: 'Bu ölçünün doğru ölçü sayısını seç (2/4, 3/4, 4/4)',
+      notes: [],
+      timeSignatureData: spec,
+      defaultPlayback: 'rhythm',
+      options,
+      correctOptionId: spec.timeSignature,
+      answerTitle: `${spec.timeSignature} Ölçü`,
+      theoryDetail: `${spec.formulaText} · ${spec.mathProof}`,
+      miyoHintText: `Bu ölçü ${spec.timeSignature} idi (${spec.mathProof}). ${spec.tip}`,
+      rootLabel: spec.timeSignature,
+      presentationBadge: `Ölçü Sayısı · ${spec.difficultyLabel}`,
+    };
+  }
+
+  private generateRhythmQuestion(previousAnswerId?: string): EarQuestion {
+    const excludeId = this.lastRhythmPatternId ?? previousAnswerId;
+    const filtered = excludeId
+      ? RHYTHM_LIBRARY.filter((r) => r.id !== excludeId)
+      : RHYTHM_LIBRARY;
+    const spec = pickRandom(filtered.length > 0 ? filtered : RHYTHM_LIBRARY);
+    this.lastRhythmPatternId = spec.id;
+
+    return {
+      id: `q-l2-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      levelId: 2,
       kind: 'rhythm',
       category: 'rhythm',
       prompt: `${spec.timeSignature} ölçüsündeki tartımı dinle ve vuruş pediyle tekrarla`,

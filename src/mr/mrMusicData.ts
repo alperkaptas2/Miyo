@@ -1,4 +1,4 @@
-import { diatonicStepToMidi, LevelId, MiyoMood } from '../types/music';
+import { diatonicStepToMidi, LevelId, MiyoMood, QuestionKind } from '../types/music';
 
 /**
  * Every exercise available inside the Quest 3S MR / VR Tabletop Conservatory:
@@ -17,14 +17,14 @@ export interface MRExerciseMenuEntry {
 
 export const MR_EXERCISE_CATALOG: MRExerciseMenuEntry[] = [
   { id: 1, shortCode: '01', label: 'Nota Okuma', subtitle: 'Sol & Fa · A-D', accentHex: '#F59E0B' },
-  { id: 2, shortCode: '02', label: 'Temel Aralık', subtitle: "2'li & 3'lü", accentHex: '#FBBF24' },
-  { id: 3, shortCode: '03', label: "4'lü & 5'li", subtitle: 'T4 · Triton · T5', accentHex: '#34D399' },
-  { id: 4, shortCode: '04', label: 'Geniş Aralık', subtitle: "6'lı · 7'li · 8'li", accentHex: '#38BDF8' },
-  { id: 5, shortCode: '05', label: 'Çoklu Ses', subtitle: '3D Piyano', accentHex: '#818CF8' },
-  { id: 6, shortCode: '06', label: 'Akorlar', subtitle: 'Kök & Çevrim', accentHex: '#C084FC' },
-  { id: 7, shortCode: '07', label: 'Kadanslar', subtitle: 'I-IV-V-I', accentHex: '#F472B6' },
-  { id: 8, shortCode: '08', label: 'Ezgi Diktesi', subtitle: 'Elle Dizeğe At', accentHex: '#FB923C' },
-  { id: 9, shortCode: '09', label: 'Ritim Tekrarı', subtitle: '3D Vuruş Pedi', accentHex: '#2DD4BF' },
+  { id: 2, shortCode: '02', label: 'Ritim & Ölçü', subtitle: 'Ölçü & Vuruş', accentHex: '#2DD4BF' },
+  { id: 3, shortCode: '03', label: 'Temel Aralık', subtitle: "2'li & 3'lü", accentHex: '#FBBF24' },
+  { id: 4, shortCode: '04', label: "4'lü & 5'li", subtitle: 'T4 · Triton · T5', accentHex: '#34D399' },
+  { id: 5, shortCode: '05', label: 'Geniş Aralık', subtitle: "6'lı · 7'li · 8'li", accentHex: '#38BDF8' },
+  { id: 6, shortCode: '06', label: 'Çoklu Ses', subtitle: '3D Piyano', accentHex: '#818CF8' },
+  { id: 7, shortCode: '07', label: 'Akorlar', subtitle: 'Kök & Çevrim', accentHex: '#C084FC' },
+  { id: 8, shortCode: '08', label: 'Kadanslar', subtitle: 'I-IV-V-I', accentHex: '#F472B6' },
+  { id: 9, shortCode: '09', label: 'Ezgi Diktesi', subtitle: 'Elle Dizeğe At', accentHex: '#FB923C' },
   { id: 'free', shortCode: '♪', label: 'Serbest Dizek', subtitle: 'Özgür Beste', accentHex: '#EAB308' },
 ];
 
@@ -56,6 +56,7 @@ export const MR_MAX_STAFF_STEP = 10; // La5 (ledger line above)
 
 export interface MRSceneStateSnapshot {
   exerciseId: MRExerciseId;
+  questionKind?: QuestionKind;
   exerciseTitle: string;
   exerciseSubtitle: string;
   questionPrompt: string;

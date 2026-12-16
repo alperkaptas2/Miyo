@@ -1,0 +1,555 @@
+import React from 'react';
+import { RhythmNoteValue, TimeSignatureQuestionData } from '../types/music';
+import { TrebleClefStaffGlyph } from './TrebleClefIcon';
+
+interface RhythmMeasureNotationProps {
+  measure: TimeSignatureQuestionData;
+  revealed: boolean;
+  isCorrect?: boolean;
+  activeNoteIndex?: number;
+  className?: string;
+}
+
+interface PositionedNote {
+  flatIndex: number;
+  value: RhythmNoteValue;
+  beats: number;
+  x: number;
+  stemX: number;
+}
+
+interface PositionedGroup {
+  notes: PositionedNote[];
+  triplet: boolean;
+  totalBeats: number;
+  breakdownLabel: string;
+  centerX: number;
+}
+
+function isHollowNote(val: RhythmNoteValue): boolean {
+  return val === 'whole' || val === 'half' || val === 'dotted_half';
+}
+
+function hasDot(val: RhythmNoteValue): boolean {
+  return val === 'dotted_half' || val === 'dotted_quarter' || val === 'dotted_eighth';
+}
+
+function beamCountOf(val: RhythmNoteValue): number {
+  if (val === 'sixteenth') return 2;
+  if (val === 'eighth' || val === 'dotted_eighth') return 1;
+  return 0;
+}
+
+/**
+ * RhythmMeasureNotation
+ * Pure vector conservatory-engraved SVG measure renderer supporting whole (1'lik),
+ * half (2'lik), dotted half, quarter (4'lük), dotted quarter, beamed/flagged eighth (8'lik),
+ * dotted eighth, beamed/flagged sixteenth (16'lık), and bracketed eighth/quarter triplets (üçleme).
+ */
+export const RhythmMeasureNotation: React.FC<RhythmMeasureNotationProps> = ({
+  measure,
+  revealed,
+  isCorrect,
+  activeNoteIndex = -1,
+  className = '',
+}) => {
+  // Staff geometry (5 crisp ivory lines, span = 48px, identical line spacing to MusicalStaff)
+  const SVG_W = 560;
+  const SVG_H = 166;
+  const LINE_YS = [54, 66, 78, 90, 102]; // Line 5 (top) -> Line 1 (bottom), Line 2 (Sol) = 90
+  const NOTE_Y = 78; // Middle staff line (Si4) for balanced classical rhythmic engraving
+  const STEM_TOP_Y = 38; // Clean 40px upward stems
+
+  // Compute balanced, collision-free horizontal layout across x = 132 .. 522
+  const CONTENT_LEFT = 132;
+  const CONTENT_RIGHT = 524;
+  const CONTENT_SPAN = CONTENT_RIGHT - CONTENT_LEFT;
+
+  // Assign visual slot weights so 16th/triplet notes stay airy while whole/half notes breathe
+  const itemVisualWeight = (val: RhythmNoteValue, isTriplet: boolean): number => {
+    if (isTriplet) return val === 'quarter' ? 1.45 : 1.0;
+    switch (val) {
+      case 'whole':
+        return 3.4;
+      case 'dotted_half':
+        return 2.6;
+      case 'half':
+        return 2.15;
+      case 'dotted_quarter':
+        return 1.75;
+      case 'quarter':
+        return 1.38;
+      case 'dotted_eighth':
+        return 1.15;
+      case 'eighth':
+        return 1.02;
+      case 'sixteenth':
+        return 0.88;
+    }
+  };
+
+  const GROUP_GAP_WEIGHT = 0.55;
+  const totalWeight = measure.groups.reduce((acc, grp, gIdx) => {
+    const itemsW = grp.items.reduce(
+      (sum, it) => sum + itemVisualWeight(it.value, Boolean(grp.triplet)),
+      0
+    );
+    return acc + itemsW + (gIdx > 0 ? GROUP_GAP_WEIGHT : 0);
+  }, 0);
+
+  const unitPx = CONTENT_SPAN / Math.max(totalWeight, 1);
+
+  let cursor = 0;
+  let flatCounter = 0;
+  const positionedGroups: PositionedGroup[] = measure.groups.map((grp, gIdx) => {
+    if (gIdx > 0) {
+      cursor += GROUP_GAP_WEIGHT;
+    }
+    const groupStart = cursor;
+    const notes: PositionedNote[] = grp.items.map((it) => {
+      const w = itemVisualWeight(it.value, Boolean(grp.triplet));
+      const x = CONTENT_LEFT + (cursor + w * 0.44) * unitPx;
+      const stemX = x + 6.9;
+      cursor += w;
+      const positioned: PositionedNote = {
+        flatIndex: flatCounter++,
+        value: it.value,
+        beats: it.beats,
+        x,
+        stemX,
+      };
+      return positioned;
+    });
+    const groupEnd = cursor;
+    const centerX = CONTENT_LEFT + ((groupStart + groupEnd) / 2) * unitPx;
+
+    return {
+      notes,
+      triplet: Boolean(grp.triplet),
+      totalBeats: grp.totalBeats,
+      breakdownLabel: grp.breakdownLabel,
+      centerX,
+    };
+  });
+
+  const [topNum, botNum] = measure.timeSignature.split('/');
+
+  const difficultyTone =
+    measure.difficulty === 'easy'
+      ? 'text-[#34D399]'
+      : measure.difficulty === 'medium'
+        ? 'text-[#FBBF24]'
+        : 'text-[#FB7185]';
+
+  return (
+    <div className={`rounded-2xl bg-[#111B30] border border-[#F8FAFC]/8 px-4 py-3.5 space-y-2.5 ${className}`}>
+      {/* Unboxed Conservatory Metadata Header */}
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#94A3B8]">
+        <div className="flex items-center gap-2">
+          <span className="font-medium text-[#FCD34D]">Ölçü Okuma</span>
+          <span aria-hidden="true" className="text-[#475569]">·</span>
+          <span className={`font-semibold ${difficultyTone}`}>{measure.difficultyLabel} Seviye</span>
+        </div>
+        <span className="font-mono tabular-nums text-[#CBD5E1]">
+          {revealed ? measure.mathProof : 'Ölçü sayısını (?) bul'}
+        </span>
+      </div>
+
+      {/* Crisp Scroll-Safe Engraved Measure SVG */}
+      <div className="w-full overflow-x-auto">
+        <svg
+          viewBox={`0 0 ${SVG_W} ${SVG_H}`}
+          className="w-full min-w-[420px] h-[168px] sm:h-[186px] select-none"
+          role="img"
+          aria-label="Ritim ölçüsü nota gösterimi"
+        >
+          {/* 5 Ivory Staff Lines */}
+          {LINE_YS.map((ly) => (
+            <line
+              key={ly}
+              x1="16"
+              y1={ly}
+              x2={SVG_W - 16}
+              y2={ly}
+              stroke="#F8FAFC"
+              strokeOpacity="0.25"
+              strokeWidth="1.25"
+            />
+          ))}
+
+          {/* Left Opening Barline & Right Closing Double Barline */}
+          <line x1="16" y1="54" x2="16" y2="102" stroke="#F8FAFC" strokeOpacity="0.4" strokeWidth="1.8" />
+          <line x1={SVG_W - 22} y1="54" x2={SVG_W - 22} y2="102" stroke="#F8FAFC" strokeOpacity="0.32" strokeWidth="1.3" />
+          <line x1={SVG_W - 16} y1="54" x2={SVG_W - 16} y2="102" stroke="#F8FAFC" strokeOpacity="0.55" strokeWidth="2.8" />
+
+          {/* Clean Inline SVG Sol Anahtarı anchored mathematically to Line 2 (y = 90) */}
+          <g transform="translate(20, 24.86) scale(0.8571)" aria-hidden="true">
+            <TrebleClefStaffGlyph color="#F59E0B" opacity={0.94} />
+          </g>
+
+          {/* Time Signature Slot: Mystery '?' before answer, Stacked 4/4 · 3/4 · 2/4 after answer */}
+          {revealed ? (
+            <g aria-label={`Ölçü sayısı ${measure.timeSignature}`}>
+              <rect
+                x="72"
+                y="49"
+                width="36"
+                height="58"
+                rx="8"
+                fill={isCorrect ? 'rgba(16, 185, 129, 0.14)' : 'rgba(245, 158, 11, 0.16)'}
+                stroke={isCorrect ? 'rgba(52, 211, 153, 0.5)' : 'rgba(251, 191, 36, 0.55)'}
+                strokeWidth="1.2"
+              />
+              <text
+                x="90"
+                y="75"
+                textAnchor="middle"
+                fontSize="26"
+                fontWeight="700"
+                fill={isCorrect ? '#34D399' : '#FCD34D'}
+                fontFamily="Fraunces, Georgia, serif"
+              >
+                {topNum}
+              </text>
+              <text
+                x="90"
+                y="99"
+                textAnchor="middle"
+                fontSize="26"
+                fontWeight="700"
+                fill={isCorrect ? '#34D399' : '#FCD34D'}
+                fontFamily="Fraunces, Georgia, serif"
+              >
+                {botNum}
+              </text>
+            </g>
+          ) : (
+            <g aria-label="Bilinmeyen ölçü sayısı">
+              <rect
+                x="72"
+                y="50"
+                width="36"
+                height="56"
+                rx="9"
+                fill="rgba(245, 158, 11, 0.12)"
+                stroke="#F59E0B"
+                strokeOpacity="0.58"
+                strokeWidth="1.5"
+                strokeDasharray="4 3"
+              />
+              <text
+                x="90"
+                y="87"
+                textAnchor="middle"
+                fontSize="28"
+                fontWeight="700"
+                fill="#FBBF24"
+                fontFamily="Fraunces, Georgia, serif"
+              >
+                ?
+              </text>
+            </g>
+          )}
+
+          {/* Engraved Rhythmic Groups (Beams, Flags, Dots, Triplet Brackets & Noteheads) */}
+          {positionedGroups.map((group, gIdx) => {
+            const notes = group.notes;
+            const isBeamedGroup =
+              notes.length >= 2 && notes.every((n) => beamCountOf(n.value) >= 1);
+            const firstNote = notes[0];
+            const lastNote = notes[notes.length - 1];
+
+            // Compute secondary beam segments for 16th notes inside a beamed group
+            const secondaryBeams: Array<{ x1: number; x2: number }> = [];
+            if (isBeamedGroup) {
+              let i = 0;
+              while (i < notes.length) {
+                if (beamCountOf(notes[i].value) === 2) {
+                  const start = i;
+                  while (i + 1 < notes.length && beamCountOf(notes[i + 1].value) === 2) {
+                    i++;
+                  }
+                  const end = i;
+                  if (end > start) {
+                    secondaryBeams.push({
+                      x1: notes[start].stemX,
+                      x2: notes[end].stemX,
+                    });
+                  } else {
+                    // Single 16th paired with a dotted 8th: classic inward partial beamlet
+                    const stubDir = start === 0 ? 1 : -1;
+                    const stubLen = 11;
+                    secondaryBeams.push({
+                      x1: notes[start].stemX,
+                      x2: notes[start].stemX + stubDir * stubLen,
+                    });
+                  }
+                }
+                i++;
+              }
+            }
+
+            const isQuarterTriplet = group.triplet && !isBeamedGroup;
+            const groupActive = notes.some((n) => n.flatIndex === activeNoteIndex);
+            const beamStroke = groupActive ? '#FDE68A' : '#F8FAFC';
+
+            return (
+              <g key={`grp-${gIdx}`}>
+                {/* Primary & Secondary Beams */}
+                {isBeamedGroup && (
+                  <g>
+                    <line
+                      x1={firstNote.stemX - 0.8}
+                      y1={STEM_TOP_Y}
+                      x2={lastNote.stemX + 0.8}
+                      y2={STEM_TOP_Y}
+                      stroke={beamStroke}
+                      strokeWidth="4.6"
+                      strokeLinecap="butt"
+                    />
+                    {secondaryBeams.map((sb, sIdx) => (
+                      <line
+                        key={`sb-${sIdx}`}
+                        x1={sb.x1 - 0.6}
+                        y1={STEM_TOP_Y + 7.5}
+                        x2={sb.x2 + 0.6}
+                        y2={STEM_TOP_Y + 7.5}
+                        stroke={beamStroke}
+                        strokeWidth="4.2"
+                        strokeLinecap="butt"
+                      />
+                    ))}
+                  </g>
+                )}
+
+                {/* Conservatory Triplet Numeral / Bracket ('3') */}
+                {group.triplet && (
+                  <g aria-label="Üçleme">
+                    {isQuarterTriplet ? (
+                      <>
+                        {/* Full square bracket ┌── 3 ──┐ for quarter-note triplets */}
+                        <path
+                          d={`M ${firstNote.stemX - 4} ${STEM_TOP_Y - 8}
+                              L ${firstNote.stemX - 4} ${STEM_TOP_Y - 17}
+                              L ${(firstNote.stemX + lastNote.stemX) / 2 - 11} ${STEM_TOP_Y - 17}`}
+                          fill="none"
+                          stroke="#FBBF24"
+                          strokeWidth="1.6"
+                          strokeLinecap="round"
+                        />
+                        <path
+                          d={`M ${(firstNote.stemX + lastNote.stemX) / 2 + 11} ${STEM_TOP_Y - 17}
+                              L ${lastNote.stemX + 4} ${STEM_TOP_Y - 17}
+                              L ${lastNote.stemX + 4} ${STEM_TOP_Y - 8}`}
+                          fill="none"
+                          stroke="#FBBF24"
+                          strokeWidth="1.6"
+                          strokeLinecap="round"
+                        />
+                        <text
+                          x={(firstNote.stemX + lastNote.stemX) / 2}
+                          y={STEM_TOP_Y - 12}
+                          textAnchor="middle"
+                          fontSize="14"
+                          fontWeight="700"
+                          fontStyle="italic"
+                          fill="#FCD34D"
+                          fontFamily="Fraunces, Georgia, serif"
+                        >
+                          3
+                        </text>
+                      </>
+                    ) : (
+                      <>
+                        {/* Clean centered italic '3' with gentle wings above beamed eighth triplet */}
+                        <line
+                          x1={firstNote.stemX}
+                          y1={STEM_TOP_Y - 12}
+                          x2={(firstNote.stemX + lastNote.stemX) / 2 - 9}
+                          y2={STEM_TOP_Y - 12}
+                          stroke="#FBBF24"
+                          strokeOpacity="0.6"
+                          strokeWidth="1.3"
+                        />
+                        <line
+                          x1={(firstNote.stemX + lastNote.stemX) / 2 + 9}
+                          y1={STEM_TOP_Y - 12}
+                          x2={lastNote.stemX}
+                          y2={STEM_TOP_Y - 12}
+                          stroke="#FBBF24"
+                          strokeOpacity="0.6"
+                          strokeWidth="1.3"
+                        />
+                        <text
+                          x={(firstNote.stemX + lastNote.stemX) / 2}
+                          y={STEM_TOP_Y - 7}
+                          textAnchor="middle"
+                          fontSize="14"
+                          fontWeight="700"
+                          fontStyle="italic"
+                          fill="#FCD34D"
+                          fontFamily="Fraunces, Georgia, serif"
+                        >
+                          3
+                        </text>
+                      </>
+                    )}
+                  </g>
+                )}
+
+                {/* Individual Noteheads, Stems, Standalone Flags & Augmentation Dots */}
+                {notes.map((n) => {
+                  const isActive = n.flatIndex === activeNoteIndex;
+                  const hollow = isHollowNote(n.value);
+                  const dotted = hasDot(n.value);
+                  const noteColor = isActive ? '#FDE68A' : '#F8FAFC';
+                  const noteAccent = isActive ? '#F59E0B' : '#F8FAFC';
+                  const standaloneFlags = !isBeamedGroup ? beamCountOf(n.value) : 0;
+
+                  return (
+                    <g key={`n-${n.flatIndex}`}>
+                      {/* Soft Golden Playback Halo */}
+                      {isActive && (
+                        <ellipse
+                          cx={n.x}
+                          cy={NOTE_Y}
+                          rx="13.5"
+                          ry="9.5"
+                          fill="rgba(251, 191, 36, 0.35)"
+                        />
+                      )}
+
+                      {/* Stem (all notes except whole note) */}
+                      {n.value !== 'whole' && (
+                        <line
+                          x1={n.stemX}
+                          y1={NOTE_Y - 1}
+                          x2={n.stemX}
+                          y2={STEM_TOP_Y}
+                          stroke={noteColor}
+                          strokeWidth="1.8"
+                        />
+                      )}
+
+                      {/* Standalone Calligraphic Flag(s) for ungrouped 8th / 16th */}
+                      {standaloneFlags >= 1 && (
+                        <path
+                          d={`M ${n.stemX} ${STEM_TOP_Y}
+                              C ${n.stemX + 10} ${STEM_TOP_Y + 5}, ${n.stemX + 14} ${STEM_TOP_Y + 14}, ${n.stemX + 8} ${STEM_TOP_Y + 23}`}
+                          fill="none"
+                          stroke={noteColor}
+                          strokeWidth="2.4"
+                          strokeLinecap="round"
+                        />
+                      )}
+                      {standaloneFlags >= 2 && (
+                        <path
+                          d={`M ${n.stemX} ${STEM_TOP_Y + 8}
+                              C ${n.stemX + 10} ${STEM_TOP_Y + 13}, ${n.stemX + 14} ${STEM_TOP_Y + 21}, ${n.stemX + 8} ${STEM_TOP_Y + 29}`}
+                          fill="none"
+                          stroke={noteColor}
+                          strokeWidth="2.2"
+                          strokeLinecap="round"
+                        />
+                      )}
+
+                      {/* Notehead: Whole vs Half (Hollow) vs Solid Tilted Oval */}
+                      {n.value === 'whole' ? (
+                        <g>
+                          <ellipse
+                            cx={n.x}
+                            cy={NOTE_Y}
+                            rx="9.4"
+                            ry="6.1"
+                            fill="none"
+                            stroke={noteColor}
+                            strokeWidth="2.7"
+                          />
+                          <ellipse
+                            cx={n.x}
+                            cy={NOTE_Y}
+                            rx="4.6"
+                            ry="3.8"
+                            transform={`rotate(24 ${n.x} ${NOTE_Y})`}
+                            fill="#111B30"
+                          />
+                        </g>
+                      ) : hollow ? (
+                        <ellipse
+                          cx={n.x}
+                          cy={NOTE_Y}
+                          rx="7.8"
+                          ry="5.5"
+                          transform={`rotate(-18 ${n.x} ${NOTE_Y})`}
+                          fill="#111B30"
+                          stroke={noteColor}
+                          strokeWidth="2.3"
+                        />
+                      ) : (
+                        <ellipse
+                          cx={n.x}
+                          cy={NOTE_Y}
+                          rx="7.6"
+                          ry="5.4"
+                          transform={`rotate(-18 ${n.x} ${NOTE_Y})`}
+                          fill={noteColor}
+                          stroke={noteAccent}
+                          strokeWidth="0.6"
+                        />
+                      )}
+
+                      {/* Augmentation Dot (Noktalı Nota: +50% duration) */}
+                      {dotted && (
+                        <circle
+                          cx={n.x + 13.5}
+                          cy={NOTE_Y - 5}
+                          r="2.6"
+                          fill={isActive ? '#FDE68A' : '#FBBF24'}
+                        />
+                      )}
+                    </g>
+                  );
+                })}
+
+                {/* Post-Answer Per-Group Beat Value Readout Underneath the Staff */}
+                {revealed && (
+                  <g>
+                    {notes.length >= 2 && (
+                      <path
+                        d={`M ${firstNote.x - 5} 118 L ${firstNote.x - 5} 123 L ${lastNote.x + 5} 123 L ${lastNote.x + 5} 118`}
+                        fill="none"
+                        stroke="#F59E0B"
+                        strokeOpacity="0.45"
+                        strokeWidth="1.2"
+                      />
+                    )}
+                    <text
+                      x={group.centerX}
+                      y={142}
+                      textAnchor="middle"
+                      fontSize="11.5"
+                      fontWeight="600"
+                      fill="#FCD34D"
+                      fontFamily="JetBrains Mono, monospace"
+                    >
+                      {group.breakdownLabel}
+                    </text>
+                  </g>
+                )}
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+
+      {/* Quiet Unboxed Educational Footnote */}
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[#F8FAFC]/6 text-xs text-[#94A3B8]">
+        <span>
+          {revealed
+            ? measure.formulaText
+            : 'İpucu: 1’lik = 4 · 2’lik = 2 · 4’lük = 1 · 8’lik = ½ · 16’lık = ¼ · Nokta +½ ekler'}
+        </span>
+      </div>
+    </div>
+  );
+};

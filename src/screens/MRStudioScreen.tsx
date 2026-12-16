@@ -68,14 +68,14 @@ export const MRStudioScreen: React.FC = () => {
   };
 
   const showCheckButton =
-    snapshot?.exerciseId === 5 ||
-    snapshot?.exerciseId === 8 ||
+    snapshot?.exerciseId === 6 ||
     snapshot?.exerciseId === 9 ||
+    (snapshot?.exerciseId === 2 && snapshot?.questionKind === 'rhythm') ||
     snapshot?.exerciseId === 'free';
 
   const showClearButton =
-    snapshot?.exerciseId === 5 ||
-    snapshot?.exerciseId === 8 ||
+    snapshot?.exerciseId === 6 ||
+    snapshot?.exerciseId === 9 ||
     snapshot?.exerciseId === 'free';
 
   return (
@@ -263,7 +263,7 @@ export const MRStudioScreen: React.FC = () => {
                 <button
                   type="button"
                   onClick={() =>
-                    snapshot?.exerciseId === 8 || snapshot?.exerciseId === 'free'
+                    snapshot?.exerciseId === 9 || snapshot?.exerciseId === 'free'
                       ? sceneRef.current?.playUserPlacedNotes()
                       : sceneRef.current?.playCurrentAudio('slow')
                   }
@@ -271,7 +271,7 @@ export const MRStudioScreen: React.FC = () => {
                 >
                   <Play className="w-3.5 h-3.5 text-[#38BDF8]" />
                   <span>
-                    {snapshot?.exerciseId === 8 || snapshot?.exerciseId === 'free'
+                    {snapshot?.exerciseId === 9 || snapshot?.exerciseId === 'free'
                       ? 'Yazdığımı Çal'
                       : 'Yavaş'}
                   </span>
@@ -284,7 +284,7 @@ export const MRStudioScreen: React.FC = () => {
                     className="min-h-[36px] px-2.5 rounded-xl bg-[#065F46] border border-[#34D399]/50 text-[#ECFDF5] text-xs font-semibold flex items-center gap-1 whitespace-nowrap"
                   >
                     <Check className="w-3.5 h-3.5" />
-                    <span>{snapshot?.exerciseId === 9 ? 'Tekrarla' : 'Kontrol'}</span>
+                    <span>{snapshot?.questionKind === 'rhythm' ? 'Tekrarla' : 'Kontrol'}</span>
                   </button>
                 )}
 

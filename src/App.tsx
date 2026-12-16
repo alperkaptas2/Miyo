@@ -27,7 +27,7 @@ const NAV_ITEMS: Array<{
   { id: 'home', label: 'Seviyeler', icon: Compass },
   { id: 'exercise', label: 'Egzersiz', icon: Headphones },
   { id: 'piano', label: 'Piyano', icon: Piano },
-  { id: 'mr', label: 'MR Masa', icon: Glasses },
+  { id: 'mr', label: 'VR Modu', icon: Glasses },
   { id: 'stats', label: 'Gelişim', icon: BarChart3 },
 ];
 
@@ -35,7 +35,7 @@ const TAB_TITLES: Record<AppTab, string> = {
   home: 'MİYO',
   exercise: 'Egzersiz',
   piano: 'Piyano Stüdyosu',
-  mr: 'Quest 3S MR Masası',
+  mr: 'VR Modu',
   stats: 'Gelişim Karnesi',
 };
 
@@ -170,6 +170,7 @@ export default function App() {
             activeChordIndex={vm.activeChordIndex}
             rhythmCountInBeat={vm.rhythmCountInBeat}
             rhythmPatternBeat={vm.rhythmPatternBeat}
+            activeMeasureNoteIndex={vm.activeMeasureNoteIndex}
             isPlayingAudio={vm.isPlayingAudio}
             onBackToMap={() => vm.navigateTab('home')}
             onStartMode={vm.startLevel}

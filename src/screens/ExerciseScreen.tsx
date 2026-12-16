@@ -15,6 +15,7 @@ import {
 import { InteractiveDictationStaff } from '../components/InteractiveDictationStaff';
 import { MiyoCatMascot } from '../components/MiyoCatMascot';
 import { MusicalStaff, StaffNoteHighlight } from '../components/MusicalStaff';
+import { RhythmMeasureNotation } from '../components/RhythmMeasureNotation';
 import { RhythmEvaluationResult, RhythmTapStage } from '../components/RhythmTapStage';
 import { TrebleClefIcon } from '../components/TrebleClefIcon';
 import { VirtualPiano } from '../components/VirtualPiano';
@@ -48,6 +49,7 @@ interface ExerciseScreenProps {
   activeChordIndex: number;
   rhythmCountInBeat: number;
   rhythmPatternBeat: number;
+  activeMeasureNoteIndex: number;
   isPlayingAudio: boolean;
   onBackToMap: () => void;
   onStartMode: (levelId: LevelId, mode: ExerciseMode, skipIntro?: boolean) => void;
@@ -84,6 +86,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
   activeChordIndex,
   rhythmCountInBeat,
   rhythmPatternBeat,
+  activeMeasureNoteIndex,
   isPlayingAudio,
   onBackToMap,
   onStartMode,
@@ -117,6 +120,12 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
         const key = e.key.toUpperCase();
         if (key === 'A' || key === 'B' || key === 'C' || key === 'D') {
           const matched = question.options.find((o) => o.letter === key);
+          if (matched) {
+            e.preventDefault();
+            onSelectOption(matched.id);
+          }
+        } else if (question.kind === 'time_signature' && (key === '2' || key === '3' || key === '4')) {
+          const matched = question.options.find((o) => o.id === `${key}/4`);
           if (matched) {
             e.preventDefault();
             onSelectOption(matched.id);
@@ -457,6 +466,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
   const isMultiNote = question.kind === 'multi_note';
   const isDictation = question.kind === 'dictation';
   const isRhythm = question.kind === 'rhythm';
+  const isTimeSignature = question.kind === 'time_signature';
   const targetNoteCount = question.targetNoteCount ?? 2;
   const examTotal = level.examQuestionCount;
 
@@ -574,7 +584,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
             )}
 
             {/* Read-Only Staff Monitor (prominent on Level 01 Note Reading with Sol & Fa clefs) */}
-            {!isDictation && !isRhythm && (
+            {!isDictation && !isRhythm && !isTimeSignature && (
               <MusicalStaff
                 notes={staffData.notes}
                 clef={staffData.clef}
@@ -598,7 +608,9 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                     ? 'Çalınıyor...'
                     : isNoteReading
                       ? 'Notayı Dinle'
-                      : 'Tekrar Dinle'}
+                      : isTimeSignature
+                        ? 'Ölçüyü Dinle'
+                        : 'Tekrar Dinle'}
                 </span>
                 {!isRhythm && (
                   <span className="text-[11px] font-mono opacity-75 hidden sm:inline">
@@ -607,7 +619,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                 )}
               </button>
 
-              {isNoteReading ? null : isRhythm ? (
+              {isNoteReading ? null : isRhythm || isTimeSignature ? (
                 <button
                   type="button"
                   onClick={() => onPlayQuestion(question, 'slow_melodic')}
@@ -697,9 +709,23 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
               )}
             </div>
 
-            {/* Multiple Choice Options (Levels 1, 2, 4, 5) */}
+            {/* Engraved Rhythm Measure Notation for Time-Signature Questions */}
+            {isTimeSignature && question.timeSignatureData && (
+              <RhythmMeasureNotation
+                measure={question.timeSignatureData}
+                revealed={Boolean(feedback)}
+                isCorrect={feedback?.isCorrect}
+                activeNoteIndex={activeMeasureNoteIndex}
+              />
+            )}
+
+            {/* Multiple Choice Options (Levels 1, 2, 3, 4, 6, 7 & Level 9 Time Signature) */}
             {!isMultiNote && !isDictation && !isRhythm && question.options && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div
+                className={`grid gap-3 ${
+                  isTimeSignature ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-1 sm:grid-cols-2'
+                }`}
+              >
                 {question.options.map((opt) => {
                   const isCorrectOpt = opt.id === question.correctOptionId;
                   const isSelected = feedback?.selectedOptionId === opt.id;

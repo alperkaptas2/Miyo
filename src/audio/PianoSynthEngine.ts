@@ -502,13 +502,65 @@ export class PianoSynthEngine {
     return totalMs;
   }
 
+  /**
+   * Plays an engraved rhythmic measure with exact note durations (whole, half, quarter,
+   * eighth, sixteenth, dotted, and triplet subdivisions) on a steady concert pitch
+   * without a spoiler count-in, syncing each sounding note index to visual highlights.
+   */
+  public playRhythmMeasure(
+    events: Array<{ startBeat: number; durationBeats: number }>,
+    bpm: number,
+    options?: {
+      onNoteIndex?: (noteIndex: number) => void;
+    }
+  ): number {
+    this.stopAll();
+    const beatSec = 60 / bpm;
+    let maxEndSec = 0;
+
+    events.forEach((ev, idx) => {
+      const startSec = ev.startBeat * beatSec;
+      const durSec = Math.max(0.11, ev.durationBeats * beatSec * 0.92);
+      const isDownbeat = ev.startBeat < 0.001;
+      // Clear warm piano tone (Sol4 = MIDI 67) paired with subtle woody articulation
+      this.playNote(67, durSec, startSec, isDownbeat ? 0.66 : 0.52);
+      this.playRhythmTap(isDownbeat, startSec);
+
+      if (options?.onNoteIndex) {
+        const timer = window.setTimeout(() => {
+          options.onNoteIndex?.(idx);
+          this.scheduledTimers.delete(timer);
+        }, Math.round(startSec * 1000));
+        this.scheduledTimers.add(timer);
+      }
+
+      const endSec = startSec + ev.durationBeats * beatSec;
+      if (endSec > maxEndSec) {
+        maxEndSec = endSec;
+      }
+    });
+
+    const totalMs = Math.round((maxEndSec + 0.16) * 1000);
+    if (options?.onNoteIndex) {
+      const clearTimer = window.setTimeout(() => {
+        options.onNoteIndex?.(-1);
+        this.scheduledTimers.delete(clearTimer);
+      }, totalMs);
+      this.scheduledTimers.add(clearTimer);
+    }
+
+    return totalMs;
+  }
+
   private breathBuffer: AudioBuffer | null = null;
+  private pinkNoiseBuffer: AudioBuffer | null = null;
+  private glottalWave: PeriodicWave | null = null;
 
   private getBreathBuffer(ctx: AudioContext): AudioBuffer {
     if (this.breathBuffer && this.breathBuffer.sampleRate === ctx.sampleRate) {
       return this.breathBuffer;
     }
-    const length = Math.floor(ctx.sampleRate * 0.65);
+    const length = Math.floor(ctx.sampleRate * 0.75);
     const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
     const data = buffer.getChannelData(0);
     for (let i = 0; i < length; i++) {
@@ -519,167 +571,355 @@ export class PianoSynthEngine {
   }
 
   /**
-   * Synthesizes a single expressive kitten meow ("mi-ya-v") using parallel vocal-tract
-   * formant filters (F1/F2/F3), glottal harmonics, subtle breathiness, and curved pitch glide.
+   * Warm 1/f pink noise buffer for lush, organic feline purr & soft breath texture.
+   */
+  private getPinkNoiseBuffer(ctx: AudioContext): AudioBuffer {
+    if (this.pinkNoiseBuffer && this.pinkNoiseBuffer.sampleRate === ctx.sampleRate) {
+      return this.pinkNoiseBuffer;
+    }
+    const length = Math.floor(ctx.sampleRate * 2.2);
+    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    let b0 = 0;
+    let b1 = 0;
+    let b2 = 0;
+    let b3 = 0;
+    let b4 = 0;
+    let b5 = 0;
+    let b6 = 0;
+    for (let i = 0; i < length; i++) {
+      const white = Math.random() * 2 - 1;
+      b0 = 0.99886 * b0 + white * 0.0555179;
+      b1 = 0.99332 * b1 + white * 0.0750759;
+      b2 = 0.96900 * b2 + white * 0.1538520;
+      b3 = 0.86650 * b3 + white * 0.3104856;
+      b4 = 0.55000 * b4 + white * 0.5329522;
+      b5 = -0.7616 * b5 - white * 0.0168980;
+      data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.11;
+      b6 = white * 0.115926;
+    }
+    this.pinkNoiseBuffer = buffer;
+    return buffer;
+  }
+
+  /**
+   * Smooth Rosenberg-inspired feline vocal-fold waveform (rich warm fundamental & soft upper
+   * harmonics without the harsh metallic buzz of a raw sawtooth wave).
+   */
+  private getGlottalWave(ctx: AudioContext): PeriodicWave {
+    if (this.glottalWave) return this.glottalWave;
+    const real = new Float32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    const imag = new Float32Array([0, 1.0, 0.76, 0.48, 0.30, 0.18, 0.11, 0.065, 0.038, 0.02, 0.01]);
+    this.glottalWave = ctx.createPeriodicWave(real, imag, { disableNormalization: false });
+    return this.glottalWave;
+  }
+
+  /**
+   * Synthesizes a warm, expressive feline voice using a custom glottal PeriodicWave,
+   * initial throat trill ("mrr-"), velvety parallel oral/nasal formants, and pink breath.
    */
   private synthesizeMeowVoice(
     ctx: AudioContext,
     startTime: number,
     pitchScale: number,
     durationSec: number,
-    volume: number
+    volume: number,
+    expression: 'happy' | 'chirp' | 'sad' = 'happy'
   ): void {
     if (!this.compressor) return;
 
     const dur = durationSec;
-    const endTime = startTime + dur + 0.04;
+    const endTime = startTime + dur + 0.05;
 
-    // 1. Glottal vocal source (sawtooth harmonics + soft triangle fundamental)
-    const sawOsc = ctx.createOscillator();
-    const triOsc = ctx.createOscillator();
-    const sawGain = ctx.createGain();
-    const triGain = ctx.createGain();
+    // 1. Warm feline glottal source + subtle sub-body sine
+    const glottalOsc = ctx.createOscillator();
+    const warmSine = ctx.createOscillator();
+    glottalOsc.setPeriodicWave(this.getGlottalWave(ctx));
+    warmSine.type = 'sine';
+
+    const glottalGain = ctx.createGain();
+    const sineGain = ctx.createGain();
     const voiceBus = ctx.createGain();
 
-    sawOsc.type = 'sawtooth';
-    triOsc.type = 'triangle';
-    sawGain.gain.setValueAtTime(0.58, startTime);
-    triGain.gain.setValueAtTime(0.42, startTime);
+    glottalGain.gain.setValueAtTime(0.72, startTime);
+    sineGain.gain.setValueAtTime(0.28, startTime);
 
-    // Expressive happy kitten pitch contour: m(530) -> mi(745) -> ya(825) -> aa(635) -> v(450)
+    // Pitch contour tailored to feline emotion
     const schedulePitch = (param: AudioParam) => {
-      param.setValueAtTime(530 * pitchScale, startTime);
-      param.exponentialRampToValueAtTime(745 * pitchScale, startTime + dur * 0.14);
-      param.exponentialRampToValueAtTime(830 * pitchScale, startTime + dur * 0.36);
-      param.exponentialRampToValueAtTime(630 * pitchScale, startTime + dur * 0.72);
-      param.exponentialRampToValueAtTime(445 * pitchScale, startTime + dur);
+      if (expression === 'chirp') {
+        // Sweet affectionate upward greeting chirp ("mrrp!")
+        param.setValueAtTime(440 * pitchScale, startTime);
+        param.exponentialRampToValueAtTime(610 * pitchScale, startTime + dur * 0.45);
+        param.exponentialRampToValueAtTime(845 * pitchScale, startTime + dur * 0.85);
+        param.exponentialRampToValueAtTime(790 * pitchScale, startTime + dur);
+      } else if (expression === 'sad') {
+        // Gentle, unmistakable drooping sad cat sigh ("mrrr-owww...")
+        param.setValueAtTime(510 * pitchScale, startTime);
+        param.exponentialRampToValueAtTime(545 * pitchScale, startTime + dur * 0.16);
+        param.exponentialRampToValueAtTime(420 * pitchScale, startTime + dur * 0.56);
+        param.exponentialRampToValueAtTime(305 * pitchScale, startTime + dur);
+      } else {
+        // Warm, sweet happy kitten meow ("mrr-iyaa-v")
+        param.setValueAtTime(475 * pitchScale, startTime);
+        param.exponentialRampToValueAtTime(695 * pitchScale, startTime + dur * 0.16);
+        param.exponentialRampToValueAtTime(795 * pitchScale, startTime + dur * 0.36);
+        param.exponentialRampToValueAtTime(640 * pitchScale, startTime + dur * 0.72);
+        param.exponentialRampToValueAtTime(485 * pitchScale, startTime + dur);
+      }
     };
-    schedulePitch(sawOsc.frequency);
-    schedulePitch(triOsc.frequency);
+    schedulePitch(glottalOsc.frequency);
+    schedulePitch(warmSine.frequency);
 
-    // Subtle organic vocal vibrato (~6.2 Hz)
+    // Subtle organic throat trill (27 Hz flutter on the opening "mrr-" consonant)
+    const trillOsc = ctx.createOscillator();
+    const trillGain = ctx.createGain();
+    trillOsc.type = 'sine';
+    trillOsc.frequency.setValueAtTime(expression === 'sad' ? 23 : 28, startTime);
+    trillGain.gain.setValueAtTime(expression === 'chirp' ? 26 : 18, startTime);
+    trillGain.gain.exponentialRampToValueAtTime(0.5, startTime + Math.min(0.14, dur * 0.34));
+    trillOsc.connect(trillGain);
+    trillGain.connect(glottalOsc.frequency);
+    trillGain.connect(warmSine.frequency);
+
+    // Natural feline vocal vibrato (~5.6 Hz)
     const vibOsc = ctx.createOscillator();
     const vibGain = ctx.createGain();
     vibOsc.type = 'sine';
-    vibOsc.frequency.setValueAtTime(6.2, startTime);
-    vibGain.gain.setValueAtTime(2, startTime);
-    vibGain.gain.linearRampToValueAtTime(11 * pitchScale, startTime + dur * 0.32);
-    vibGain.gain.linearRampToValueAtTime(5 * pitchScale, startTime + dur);
+    vibOsc.frequency.setValueAtTime(expression === 'sad' ? 4.4 : 5.8, startTime);
+    vibGain.gain.setValueAtTime(1.5, startTime);
+    vibGain.gain.linearRampToValueAtTime(8.5 * pitchScale, startTime + dur * 0.35);
+    vibGain.gain.linearRampToValueAtTime(4.0 * pitchScale, startTime + dur);
     vibOsc.connect(vibGain);
-    vibGain.connect(sawOsc.frequency);
-    vibGain.connect(triOsc.frequency);
+    vibGain.connect(glottalOsc.frequency);
+    vibGain.connect(warmSine.frequency);
 
-    sawOsc.connect(sawGain);
-    triOsc.connect(triGain);
-    sawGain.connect(voiceBus);
-    triGain.connect(voiceBus);
+    glottalOsc.connect(glottalGain);
+    warmSine.connect(sineGain);
+    glottalGain.connect(voiceBus);
+    sineGain.connect(voiceBus);
 
-    // Soft airy breath layer for organic feline realism
+    // Velvety pink-noise breathiness
     const breathSrc = ctx.createBufferSource();
-    breathSrc.buffer = this.getBreathBuffer(ctx);
+    breathSrc.buffer = this.getPinkNoiseBuffer(ctx);
     const breathFilter = ctx.createBiquadFilter();
     breathFilter.type = 'bandpass';
-    breathFilter.frequency.setValueAtTime(2150, startTime);
-    breathFilter.Q.setValueAtTime(1.6, startTime);
+    breathFilter.frequency.setValueAtTime(expression === 'sad' ? 1450 : 1950, startTime);
+    breathFilter.Q.setValueAtTime(1.4, startTime);
     const breathGain = ctx.createGain();
-    breathGain.gain.setValueAtTime(0.032, startTime);
+    breathGain.gain.setValueAtTime(0.055, startTime);
     breathSrc.connect(breathFilter);
     breathFilter.connect(breathGain);
     breathGain.connect(voiceBus);
 
-    // 2. Parallel vocal-tract formant filters sculpting "m -> i -> y -> a -> v"
-    const warmthFilter = ctx.createBiquadFilter();
-    warmthFilter.type = 'lowpass';
-    warmthFilter.frequency.setValueAtTime(3450, startTime);
-    warmthFilter.Q.setValueAtTime(0.7, startTime);
+    // 2. Velvety vocal-tract formants (moderate Q so it stays warm, organic & never metallic)
+    const warmthLP = ctx.createBiquadFilter();
+    warmthLP.type = 'lowpass';
+    warmthLP.frequency.setValueAtTime(expression === 'sad' ? 2350 : 3050, startTime);
+    warmthLP.Q.setValueAtTime(0.65, startTime);
 
-    // Formant 1 (mouth opening: closed 'm/i' -> wide 'a' -> closed 'v')
     const f1 = ctx.createBiquadFilter();
     const f1Gain = ctx.createGain();
     f1.type = 'bandpass';
-    f1.Q.setValueAtTime(4.0, startTime);
-    f1.frequency.setValueAtTime(430, startTime);
-    f1.frequency.exponentialRampToValueAtTime(560, startTime + dur * 0.16);
-    f1.frequency.exponentialRampToValueAtTime(1060, startTime + dur * 0.42);
-    f1.frequency.exponentialRampToValueAtTime(740, startTime + dur * 0.78);
-    f1.frequency.exponentialRampToValueAtTime(480, startTime + dur);
-    f1Gain.gain.setValueAtTime(1.2, startTime);
+    f1.Q.setValueAtTime(2.5, startTime);
+    if (expression === 'sad') {
+      f1.frequency.setValueAtTime(520, startTime);
+      f1.frequency.exponentialRampToValueAtTime(760, startTime + dur * 0.25);
+      f1.frequency.exponentialRampToValueAtTime(420, startTime + dur);
+    } else if (expression === 'chirp') {
+      f1.frequency.setValueAtTime(420, startTime);
+      f1.frequency.exponentialRampToValueAtTime(840, startTime + dur);
+    } else {
+      f1.frequency.setValueAtTime(460, startTime);
+      f1.frequency.exponentialRampToValueAtTime(980, startTime + dur * 0.36);
+      f1.frequency.exponentialRampToValueAtTime(660, startTime + dur * 0.76);
+      f1.frequency.exponentialRampToValueAtTime(480, startTime + dur);
+    }
+    f1Gain.gain.setValueAtTime(1.15, startTime);
 
-    // Formant 2 (tongue position: high front 'ee' -> mid 'aa' -> back rounded 'oo/v')
     const f2 = ctx.createBiquadFilter();
     const f2Gain = ctx.createGain();
     f2.type = 'bandpass';
-    f2.Q.setValueAtTime(5.0, startTime);
-    f2.frequency.setValueAtTime(1880, startTime);
-    f2.frequency.exponentialRampToValueAtTime(2440, startTime + dur * 0.16);
-    f2.frequency.exponentialRampToValueAtTime(1580, startTime + dur * 0.44);
-    f2.frequency.exponentialRampToValueAtTime(1040, startTime + dur * 0.8);
-    f2.frequency.exponentialRampToValueAtTime(860, startTime + dur);
-    f2Gain.gain.setValueAtTime(0.95, startTime);
+    f2.Q.setValueAtTime(3.1, startTime);
+    if (expression === 'sad') {
+      f2.frequency.setValueAtTime(1520, startTime);
+      f2.frequency.exponentialRampToValueAtTime(1180, startTime + dur * 0.45);
+      f2.frequency.exponentialRampToValueAtTime(820, startTime + dur);
+    } else if (expression === 'chirp') {
+      f2.frequency.setValueAtTime(1450, startTime);
+      f2.frequency.exponentialRampToValueAtTime(2150, startTime + dur);
+    } else {
+      f2.frequency.setValueAtTime(1950, startTime);
+      f2.frequency.exponentialRampToValueAtTime(2280, startTime + dur * 0.16);
+      f2.frequency.exponentialRampToValueAtTime(1480, startTime + dur * 0.46);
+      f2.frequency.exponentialRampToValueAtTime(940, startTime + dur);
+    }
+    f2Gain.gain.setValueAtTime(0.82, startTime);
 
-    // Formant 3 (sweet kitten clarity)
-    const f3 = ctx.createBiquadFilter();
-    const f3Gain = ctx.createGain();
-    f3.type = 'bandpass';
-    f3.Q.setValueAtTime(4.5, startTime);
-    f3.frequency.setValueAtTime(3050, startTime);
-    f3.frequency.exponentialRampToValueAtTime(2680, startTime + dur);
-    f3Gain.gain.setValueAtTime(0.28, startTime);
+    // Subtle chest body bypass keeps voice natural and full
+    const bodyBypass = ctx.createGain();
+    bodyBypass.gain.setValueAtTime(0.24, startTime);
 
     voiceBus.connect(f1);
     voiceBus.connect(f2);
-    voiceBus.connect(f3);
+    voiceBus.connect(bodyBypass);
     f1.connect(f1Gain);
     f2.connect(f2Gain);
-    f3.connect(f3Gain);
-    f1Gain.connect(warmthFilter);
-    f2Gain.connect(warmthFilter);
-    f3Gain.connect(warmthFilter);
+    f1Gain.connect(warmthLP);
+    f2Gain.connect(warmthLP);
+    bodyBypass.connect(warmthLP);
 
-    // 3. Curved vocal envelope
+    // 3. Soft rounded vocal envelope
     const envGain = ctx.createGain();
     envGain.gain.setValueAtTime(0.0001, startTime);
-    envGain.gain.linearRampToValueAtTime(volume * 0.58, startTime + dur * 0.11);
-    envGain.gain.linearRampToValueAtTime(volume, startTime + dur * 0.3);
-    envGain.gain.exponentialRampToValueAtTime(volume * 0.68, startTime + dur * 0.68);
+    envGain.gain.linearRampToValueAtTime(volume * 0.65, startTime + dur * 0.12);
+    envGain.gain.linearRampToValueAtTime(volume, startTime + dur * 0.28);
+    envGain.gain.exponentialRampToValueAtTime(volume * 0.62, startTime + dur * 0.72);
     envGain.gain.exponentialRampToValueAtTime(0.0001, startTime + dur);
 
-    warmthFilter.connect(envGain);
+    warmthLP.connect(envGain);
     envGain.connect(this.compressor);
 
-    sawOsc.start(startTime);
-    triOsc.start(startTime);
+    glottalOsc.start(startTime);
+    warmSine.start(startTime);
+    trillOsc.start(startTime);
     vibOsc.start(startTime);
     breathSrc.start(startTime);
 
-    sawOsc.stop(endTime);
-    triOsc.stop(endTime);
+    glottalOsc.stop(endTime);
+    warmSine.stop(endTime);
+    trillOsc.stop(endTime);
     vibOsc.stop(endTime);
     breathSrc.stop(endTime);
   }
 
   /**
-   * Plays Miyo's adorable synthesized kitten meow ("Miyav!") on correct answers or petting.
+   * Plays Miyo's sweet, lifelike happy cat meow ("Mrr-iyav!") on correct answers.
    */
   public playMiyoMeow(startOffsetSec = 0, variant: 'happy' | 'excited' = 'happy'): void {
     const ctx = this.ensureContext();
     if (!this.compressor || this.muted) return;
 
     const now = ctx.currentTime + Math.max(0, startOffsetSec);
-    // Slight organic pitch variation so Miyo sounds lively across repeated correct answers
-    const pitchScale = 0.96 + Math.random() * 0.09;
+    const pitchScale = 0.96 + Math.random() * 0.08;
 
     if (variant === 'excited') {
-      // Joyful double chirp ("Mrr-miyav!") for exam graduation
-      this.synthesizeMeowVoice(ctx, now, pitchScale * 1.1, 0.21, 0.42);
-      this.synthesizeMeowVoice(ctx, now + 0.2, pitchScale * 1.02, 0.48, 0.54);
+      // Affectionate upward chirp ("Mrrp!") + joyful singing meow ("Miyav!")
+      this.synthesizeMeowVoice(ctx, now, pitchScale * 1.04, 0.17, 0.36, 'chirp');
+      this.synthesizeMeowVoice(ctx, now + 0.18, pitchScale * 1.02, 0.44, 0.48, 'happy');
     } else {
-      this.synthesizeMeowVoice(ctx, now, pitchScale, 0.46, 0.5);
+      this.synthesizeMeowVoice(ctx, now, pitchScale, 0.42, 0.45, 'happy');
     }
   }
 
   /**
-   * Celebratory Miyo meow alias (used across exercises, MR stage, and petting Miyo).
+   * Plays a lush, realistic cat purring rumble (26 Hz laryngeal pulse across inhale/exhale)
+   * preceded by a tiny affectionate "mrrp" trill when petting/touching Miyo.
+   */
+  public playMiyoPurr(durationSec = 1.75): void {
+    const ctx = this.ensureContext();
+    if (!this.compressor || this.muted) return;
+
+    const now = ctx.currentTime;
+    const endTime = now + durationSec + 0.08;
+
+    // 1. Tiny affectionate greeting chirp ("mrrp") as hand touches Miyo
+    this.synthesizeMeowVoice(ctx, now + 0.02, 0.92 + Math.random() * 0.06, 0.15, 0.22, 'chirp');
+
+    // 2. Dual-phase warm vibrating cat purr (~26 Hz AM chest rumble + filtered pink noise)
+    const purrBus = ctx.createGain();
+    const rumbleOsc1 = ctx.createOscillator();
+    const rumbleOsc2 = ctx.createOscillator();
+    rumbleOsc1.type = 'triangle';
+    rumbleOsc2.type = 'sine';
+    rumbleOsc1.frequency.setValueAtTime(52, now);
+    rumbleOsc2.frequency.setValueAtTime(104, now);
+
+    const rumbleGain1 = ctx.createGain();
+    const rumbleGain2 = ctx.createGain();
+    rumbleGain1.gain.setValueAtTime(0.32, now);
+    rumbleGain2.gain.setValueAtTime(0.14, now);
+
+    rumbleOsc1.connect(rumbleGain1);
+    rumbleOsc2.connect(rumbleGain2);
+    rumbleGain1.connect(purrBus);
+    rumbleGain2.connect(purrBus);
+
+    // Warm resonant throat rattle noise (180–460 Hz)
+    const pinkSrc = ctx.createBufferSource();
+    pinkSrc.buffer = this.getPinkNoiseBuffer(ctx);
+    const purrBP = ctx.createBiquadFilter();
+    purrBP.type = 'bandpass';
+    purrBP.frequency.setValueAtTime(290, now);
+    purrBP.Q.setValueAtTime(1.5, now);
+
+    const purrLP = ctx.createBiquadFilter();
+    purrLP.type = 'lowpass';
+    purrLP.frequency.setValueAtTime(620, now);
+
+    const noiseGain = ctx.createGain();
+    noiseGain.gain.setValueAtTime(0.95, now);
+
+    pinkSrc.connect(purrBP);
+    purrBP.connect(purrLP);
+    purrLP.connect(noiseGain);
+    noiseGain.connect(purrBus);
+
+    // Characteristic ~26 Hz feline purr amplitude modulation (distinct "prrrrrr" pulse)
+    const modGain = ctx.createGain();
+    modGain.gain.setValueAtTime(0.55, now);
+
+    const purrLfo = ctx.createOscillator();
+    const purrLfoDepth = ctx.createGain();
+    purrLfo.type = 'sine';
+    purrLfo.frequency.setValueAtTime(26.5, now);
+    purrLfo.frequency.linearRampToValueAtTime(24.0, now + durationSec * 0.52);
+    purrLfo.frequency.linearRampToValueAtTime(26.0, now + durationSec * 0.78);
+    purrLfo.frequency.linearRampToValueAtTime(23.5, now + durationSec);
+    purrLfoDepth.gain.setValueAtTime(0.42, now);
+
+    purrLfo.connect(purrLfoDepth);
+    purrLfoDepth.connect(modGain.gain);
+
+    // Two gentle breathing swells (inhale purr -> soft exhale purr)
+    const breathEnv = ctx.createGain();
+    breathEnv.gain.setValueAtTime(0.0001, now);
+    breathEnv.gain.linearRampToValueAtTime(0.52, now + 0.24);
+    breathEnv.gain.linearRampToValueAtTime(0.46, now + 0.68);
+    breathEnv.gain.linearRampToValueAtTime(0.14, now + 0.86); // tiny breath turn
+    breathEnv.gain.linearRampToValueAtTime(0.44, now + 1.12);
+    breathEnv.gain.linearRampToValueAtTime(0.36, now + durationSec - 0.28);
+    breathEnv.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+
+    purrBus.connect(modGain);
+    modGain.connect(breathEnv);
+    breathEnv.connect(this.compressor);
+
+    rumbleOsc1.start(now);
+    rumbleOsc2.start(now);
+    pinkSrc.start(now);
+    purrLfo.start(now);
+
+    rumbleOsc1.stop(endTime);
+    rumbleOsc2.stop(endTime);
+    pinkSrc.stop(endTime);
+    purrLfo.stop(endTime);
+  }
+
+  /**
+   * Plays a gentle, sympathetic disappointed descending cat sound ("Mrrr-owww...")
+   * when an answer is incorrect — unmistakable negative feedback in Miyo's own voice.
+   */
+  public playMiyoSadMeow(startOffsetSec = 0): void {
+    const ctx = this.ensureContext();
+    if (!this.compressor || this.muted) return;
+
+    const now = ctx.currentTime + Math.max(0, startOffsetSec);
+    const pitchScale = 0.94 + Math.random() * 0.06;
+    this.synthesizeMeowVoice(ctx, now, pitchScale, 0.5, 0.4, 'sad');
+  }
+
+  /**
+   * Celebratory Miyo meow alias (used across exercises & MR stage).
    */
   public playMiyoPurrChime(): void {
     this.playMiyoMeow(0, 'happy');

@@ -11,6 +11,7 @@ interface StatsScreenProps {
 
 const CATEGORY_LABELS: Record<SkillCategory, string> = {
   note_reading: 'Nota Okuma (Sol & Fa Anahtarı)',
+  rhythm: 'Ritim Tekrarı ve Ölçü Sayısı',
   basic_intervals: "Temel Aralıklar (2'li & 3'lü)",
   perfect_intervals: "4'lü ve 5'li Aralıklar",
   wide_intervals: "Geniş Aralıklar (6'lı, 7'li & 8'li)",
@@ -18,7 +19,6 @@ const CATEGORY_LABELS: Record<SkillCategory, string> = {
   chords: 'Akor Tanıma ve Çevrimler',
   cadences: 'Armonik Kadanslar',
   dictation: 'Ezgi Diktesi (Dizeğe Yazma)',
-  rhythm: 'Ritim Tekrarı ve Tartım',
 };
 
 export const StatsScreen: React.FC<StatsScreenProps> = ({
