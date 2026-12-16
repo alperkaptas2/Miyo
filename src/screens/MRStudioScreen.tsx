@@ -7,6 +7,7 @@ import {
   Glasses,
   Hand,
   Info,
+  LampCeiling,
   LayoutGrid,
   Play,
   RotateCcw,
@@ -321,6 +322,20 @@ export const MRStudioScreen: React.FC = () => {
                 >
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>Fişek Test</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => sceneRef.current?.toggleStageAtmosphere()}
+                  aria-label="Konser salonu veya sade MR görünümü arasında geç"
+                  className={`min-h-[36px] px-2.5 rounded-xl border text-xs font-medium flex items-center gap-1 whitespace-nowrap ${
+                    snapshot?.stageAtmosphere === 'concert'
+                      ? 'bg-[#312E81] border-[#818CF8]/60 text-[#E0E7FF]'
+                      : 'bg-[#152036] border-[#F8F6F1]/12 text-[#CBD5E1]'
+                  }`}
+                >
+                  <LampCeiling className="w-3.5 h-3.5 text-[#FCD34D]" />
+                  <span>{snapshot?.stageAtmosphere === 'concert' ? 'Konser Sahnesi' : 'Sade MR'}</span>
                 </button>
 
                 <button

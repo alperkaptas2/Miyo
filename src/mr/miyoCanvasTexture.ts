@@ -743,14 +743,20 @@ export function createChoicePadTexture(
   const ctx = canvas.getContext('2d');
   if (ctx) {
     ctx.scale(dpr, dpr);
-    const bg =
-      state === 'correct'
-        ? '#065F46'
-        : state === 'wrong'
-          ? '#881337'
-          : state === 'active'
-            ? '#78350F'
-            : '#132038';
+    const bgGrad = ctx.createLinearGradient(0, 0, width, height);
+    if (state === 'correct') {
+      bgGrad.addColorStop(0, 'rgba(6, 95, 70, 0.94)');
+      bgGrad.addColorStop(1, 'rgba(4, 65, 50, 0.96)');
+    } else if (state === 'wrong') {
+      bgGrad.addColorStop(0, 'rgba(136, 19, 55, 0.94)');
+      bgGrad.addColorStop(1, 'rgba(92, 13, 40, 0.96)');
+    } else if (state === 'active') {
+      bgGrad.addColorStop(0, 'rgba(146, 64, 14, 0.94)');
+      bgGrad.addColorStop(1, 'rgba(92, 39, 10, 0.96)');
+    } else {
+      bgGrad.addColorStop(0, 'rgba(24, 40, 72, 0.92)');
+      bgGrad.addColorStop(1, 'rgba(12, 22, 42, 0.96)');
+    }
     const border =
       state === 'correct'
         ? '#34D399'
@@ -758,15 +764,24 @@ export function createChoicePadTexture(
           ? '#FB7185'
           : state === 'active'
             ? '#FBBF24'
-            : '#3B5278';
+            : 'rgba(148, 197, 255, 0.45)';
 
-    ctx.fillStyle = bg;
+    ctx.fillStyle = bgGrad;
     ctx.strokeStyle = border;
-    ctx.lineWidth = 6;
+    ctx.lineWidth = 5;
     ctx.beginPath();
     ctx.roundRect(6, 6, width - 12, height - 12, 24);
     ctx.fill();
     ctx.stroke();
+
+    // Frosted-glass upper specular highlight sweep
+    const sheenGrad = ctx.createLinearGradient(0, 8, 0, height * 0.48);
+    sheenGrad.addColorStop(0, 'rgba(255, 255, 255, 0.16)');
+    sheenGrad.addColorStop(1, 'rgba(255, 255, 255, 0.0)');
+    ctx.fillStyle = sheenGrad;
+    ctx.beginPath();
+    ctx.roundRect(10, 10, width - 20, height * 0.42, 20);
+    ctx.fill();
 
     let textStartX = 24;
     if (badge) {
@@ -830,13 +845,24 @@ export function createEaselHeaderTexture(
   const ctx = canvas.getContext('2d');
   if (ctx) {
     ctx.scale(2, 2);
-    ctx.fillStyle = 'rgba(13, 22, 40, 0.94)';
+    const hdrGrad = ctx.createLinearGradient(0, 0, 768, 128);
+    hdrGrad.addColorStop(0, 'rgba(18, 32, 60, 0.94)');
+    hdrGrad.addColorStop(1, 'rgba(10, 18, 36, 0.96)');
+    ctx.fillStyle = hdrGrad;
     ctx.strokeStyle = '#F59E0B';
     ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.roundRect(6, 6, 756, 116, 26);
     ctx.fill();
     ctx.stroke();
+
+    const hdrSheen = ctx.createLinearGradient(0, 8, 0, 56);
+    hdrSheen.addColorStop(0, 'rgba(255, 255, 255, 0.13)');
+    hdrSheen.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = hdrSheen;
+    ctx.beginPath();
+    ctx.roundRect(10, 10, 748, 48, 22);
+    ctx.fill();
 
     ctx.fillStyle = '#FCD34D';
     ctx.font = '700 32px system-ui, -apple-system, sans-serif';

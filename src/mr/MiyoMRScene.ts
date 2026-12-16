@@ -5,6 +5,12 @@ import { pianoSynth } from '../audio/PianoSynthEngine';
 import { curriculumRepository, LEVEL_DEFINITIONS } from '../data/CurriculumRepository';
 import { buildMeasurePlaybackEvents } from '../data/timeSignatureBank';
 import {
+  buildWrongChoiceExplanation,
+  buildWrongDictationExplanation,
+  buildWrongMultiNoteExplanation,
+  buildWrongRhythmExplanation,
+} from '../data/wrongAnswerExplainer';
+import {
   ClefType,
   diatonicStepToMidi,
   EarQuestion,
@@ -21,15 +27,18 @@ import {
   createChoicePadTexture,
   createClefCanvasTexture,
   createEaselHeaderTexture,
-  MiyoAvatarTexture,
   MiyoSpeechBubbleTexture,
 } from './miyoCanvasTexture';
+import { MRAcousticFX } from './mrAcousticFX';
 import { MRCelebrationFX } from './mrCelebrationFX';
+import { MRConservatoryStage } from './mrConservatoryStage';
+import { MRHologramRhythmPanel } from './mrHologramRhythmCanvas';
 import {
   createHumanHandSharedAssets,
   MRHumanHandSharedAssets,
   MRHumanHandVisual,
 } from './mrHumanHand';
+import { MiyoCat3D } from './mrMiyoCat3D';
 import {
   MR_EXERCISE_CATALOG,
   MR_MAX_STAFF_STEP,
@@ -156,9 +165,14 @@ export class MiyoMRScene {
   private readonly stageTargetPos = new THREE.Vector3(0, 0, 0);
   private readonly stageTargetQuat = new THREE.Quaternion();
   private readonly celebrationFX: MRCelebrationFX;
+  private conservatoryStage!: MRConservatoryStage;
+  private acousticFX!: MRAcousticFX;
+  private hologramRhythm!: MRHologramRhythmPanel;
+  private stageAtmosphere: 'concert' | 'passthrough' = 'concert';
 
   // Staff Easel & Dual Clef
   private readonly staffFrame = new THREE.Group();
+  private readonly pitchStaffElementsGroup = new THREE.Group();
   private readonly placedNotesGroup = new THREE.Group();
   private readonly displayNotesGroup = new THREE.Group();
   private readonly slotGuideMeshes: THREE.Mesh[] = [];
@@ -168,6 +182,7 @@ export class MiyoMRScene {
   private accTextures!: Record<'sharp' | 'flat' | 'natural', THREE.CanvasTexture>;
   private headerBannerMat!: THREE.MeshBasicMaterial;
   private currentHeaderTex: THREE.CanvasTexture | null = null;
+  private rhythmPlaybackHitIndex = 0;
 
   // Ghost snap preview for grab-and-drop notes
   private ghostNoteGroup!: THREE.Group;
@@ -176,9 +191,9 @@ export class MiyoMRScene {
   private ghostBadgeMat!: THREE.MeshBasicMaterial;
   private lastGhostLabel = '';
 
-  // Miyo & live 3D speech bubble
+  // Full 3D Animated Scottish Fold Miyo Sculpture & live 3D speech bubble
   private readonly miyoGroup = new THREE.Group();
-  private miyoAvatarTexture!: MiyoAvatarTexture;
+  private miyoCat3D!: MiyoCat3D;
   private speechBubbleTexture!: MiyoSpeechBubbleTexture;
   private speechBubbleMesh!: THREE.Mesh;
   private miyoHitMesh!: THREE.Mesh;
@@ -274,6 +289,7 @@ export class MiyoMRScene {
   private brassMat!: THREE.MeshPhysicalMaterial;
   private walnutMat!: THREE.MeshStandardMaterial;
   private ebonyMat!: THREE.MeshPhysicalMaterial;
+  private frostedGlassMat!: THREE.MeshPhysicalMaterial;
 
   constructor(container: HTMLElement, onStateChange: (snapshot: MRSceneStateSnapshot) => void) {
     this.container = container;
@@ -330,9 +346,18 @@ export class MiyoMRScene {
     this.initMaterials();
     this.initLights();
     this.buildVirtualConservatoryTable();
+    this.conservatoryStage = new MRConservatoryStage();
+    this.scene.add(this.conservatoryStage.root);
     this.buildPlacementReticle();
     this.celebrationFX = new MRCelebrationFX(this.stageRoot, this.maxAniso);
     this.buildTabletopStage();
+    this.acousticFX = new MRAcousticFX(
+      this.stageRoot,
+      this.staffFrame,
+      STAFF_WIDTH,
+      STAFF_BOTTOM_LINE_Y,
+      STAFF_LINE_STEP_Y
+    );
     this.setupXRInputs();
     this.bindDOMEvents();
 
@@ -370,28 +395,43 @@ export class MiyoMRScene {
   private initMaterials(): void {
     this.brassMat = this.trackMat(
       new THREE.MeshPhysicalMaterial({
-        color: 0xf5b942,
-        metalness: 0.9,
-        roughness: 0.2,
-        clearcoat: 0.35,
+        color: 0xf7c352,
+        metalness: 0.94,
+        roughness: 0.16,
+        clearcoat: 0.45,
+        clearcoatRoughness: 0.12,
+        anisotropy: 0.85,
       })
     );
 
     this.walnutMat = this.trackMat(
       new THREE.MeshStandardMaterial({
         color: 0x3b261b,
-        roughness: 0.56,
-        metalness: 0.06,
+        roughness: 0.52,
+        metalness: 0.08,
       })
     );
 
     this.ebonyMat = this.trackMat(
       new THREE.MeshPhysicalMaterial({
-        color: 0x111827,
-        roughness: 0.22,
-        metalness: 0.12,
-        clearcoat: 0.85,
-        clearcoatRoughness: 0.12,
+        color: 0x0f172a,
+        roughness: 0.14,
+        metalness: 0.14,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.08,
+      })
+    );
+
+    this.frostedGlassMat = this.trackMat(
+      new THREE.MeshPhysicalMaterial({
+        color: 0x1e3a5f,
+        roughness: 0.18,
+        metalness: 0.08,
+        clearcoat: 0.95,
+        clearcoatRoughness: 0.1,
+        iridescence: 0.28,
+        transparent: true,
+        opacity: 0.82,
       })
     );
 
@@ -615,27 +655,16 @@ export class MiyoMRScene {
     brassCollar.position.y = 0.022;
     this.miyoGroup.add(brassCollar);
 
-    this.miyoAvatarTexture = new MiyoAvatarTexture(this.maxAniso);
-
-    const miyoPlane = new THREE.Mesh(
-      this.trackGeo(new THREE.PlaneGeometry(0.21, 0.246)),
-      this.trackMat(
-        new THREE.MeshBasicMaterial({
-          map: this.miyoAvatarTexture.texture,
-          transparent: true,
-          alphaTest: 0.05,
-          side: THREE.DoubleSide,
-        })
-      )
-    );
-    miyoPlane.position.set(0, 0.142, 0);
-    this.miyoGroup.add(miyoPlane);
+    // Full 3D Sculpted Animated Scottish Fold Miyo Sculpture seated atop the plinth!
+    this.miyoCat3D = new MiyoCat3D(this.maxAniso);
+    this.miyoCat3D.root.position.set(0, 0.022, 0);
+    this.miyoGroup.add(this.miyoCat3D.root);
 
     this.miyoHitMesh = new THREE.Mesh(
-      this.trackGeo(new THREE.BoxGeometry(0.18, 0.22, 0.09)),
+      this.trackGeo(new THREE.BoxGeometry(0.18, 0.26, 0.16)),
       this.trackMat(new THREE.MeshBasicMaterial({ visible: false }))
     );
-    this.miyoHitMesh.position.set(0, 0.14, 0);
+    this.miyoHitMesh.position.set(0, 0.145, 0);
     this.miyoHitMesh.userData = { kind: 'miyo' };
     this.miyoGroup.add(this.miyoHitMesh);
 
@@ -652,7 +681,7 @@ export class MiyoMRScene {
 
     this.speechBubbleTexture = new MiyoSpeechBubbleTexture(this.maxAniso);
     this.speechBubbleMesh = new THREE.Mesh(
-      this.trackGeo(new THREE.PlaneGeometry(0.36, 0.142)),
+      this.trackGeo(new THREE.PlaneGeometry(0.37, 0.146)),
       this.trackMat(
         new THREE.MeshBasicMaterial({
           map: this.speechBubbleTexture.texture,
@@ -662,7 +691,7 @@ export class MiyoMRScene {
         })
       )
     );
-    this.speechBubbleMesh.position.set(0.02, 0.35, 0.02);
+    this.speechBubbleMesh.position.set(0.02, 0.365, 0.02);
     this.speechBubbleMesh.renderOrder = 10;
     this.miyoGroup.add(this.speechBubbleMesh);
 
@@ -747,14 +776,16 @@ export class MiyoMRScene {
     headerMesh.position.set(0, 0.188, 0.006);
     this.staffFrame.add(headerMesh);
 
-    // 5 Brushed-Gold Cylindrical Staff Lines (steps 0, 2, 4, 6, 8)
+    // 5 Brushed-Gold Cylindrical Staff Lines + Clef grouped so Hologram Rhythm Board can swap cleanly
+    this.staffFrame.add(this.pitchStaffElementsGroup);
+
     const lineGeo = this.trackGeo(new THREE.CylinderGeometry(0.0017, 0.0017, STAFF_WIDTH - 0.02, 12));
     for (let i = 0; i < 5; i++) {
       const step = i * 2;
       const lineMesh = new THREE.Mesh(lineGeo, this.brassMat);
       lineMesh.rotation.z = Math.PI / 2;
       lineMesh.position.set(0, this.stepToLocalY(step), 0.006);
-      this.staffFrame.add(lineMesh);
+      this.pitchStaffElementsGroup.add(lineMesh);
     }
 
     // Dynamic Treble / Bass Clef Plane
@@ -765,10 +796,7 @@ export class MiyoMRScene {
         depthWrite: false,
       })
     );
-    // Dynamic Treble / Bass Clef Plane:
-    // Exact height = 16 diatonic steps centered on Line 3 (step = 4) so:
-    //  - Bass Clef dot sits dead-on Line 4 (step 6) with twin dots in Space 4 (step 7) & Space 3 (step 5)
-    //  - Treble Clef spiral wraps Line 2 (step 2) with full unclipped top loop inside the easel board!
+    // Exact height = 16 diatonic steps centered on Line 3 (step = 4)
     const clefPlaneHeight = STAFF_LINE_STEP_Y * 16; // 0.2048m (steps -4 .. +12)
     const clefPlaneWidth = clefPlaneHeight * 0.5; // matches 512x1024 aspect ratio (0.1024m)
     const clefPlane = new THREE.Mesh(
@@ -776,7 +804,11 @@ export class MiyoMRScene {
       this.clefPlaneMat
     );
     clefPlane.position.set(-0.186, this.stepToLocalY(4), 0.011);
-    this.staffFrame.add(clefPlane);
+    this.pitchStaffElementsGroup.add(clefPlane);
+
+    // Holographic 3D Rhythm & Time-Signature Engraving Board (Level 02)
+    this.hologramRhythm = new MRHologramRhythmPanel(this.maxAniso);
+    this.staffFrame.add(this.hologramRhythm.mesh);
 
     // 4 Vertical Slot Guides (shown in Dictation & Free Sandbox)
     const slotGuideGeo = this.trackGeo(new THREE.PlaneGeometry(0.056, 0.195));
@@ -924,25 +956,19 @@ export class MiyoMRScene {
     this.exerciseMenuGroup.rotation.x = -0.12;
     this.exerciseMenuGroup.visible = false;
 
-    // Sculpted walnut & brass floating console backing
+    // Sculpted frosted-glass & brushed-brass floating console backing
     const panelFrame = new THREE.Mesh(
-      this.trackGeo(new THREE.BoxGeometry(0.76, 0.34, 0.016)),
-      this.walnutMat
+      this.trackGeo(new THREE.BoxGeometry(0.764, 0.344, 0.012)),
+      this.brassMat
     );
-    panelFrame.position.z = -0.014;
+    panelFrame.position.z = -0.016;
     this.exerciseMenuGroup.add(panelFrame);
 
     const panelInner = new THREE.Mesh(
-      this.trackGeo(new THREE.BoxGeometry(0.735, 0.315, 0.01)),
-      this.trackMat(
-        new THREE.MeshStandardMaterial({
-          color: 0x0d172b,
-          roughness: 0.72,
-          metalness: 0.12,
-        })
-      )
+      this.trackGeo(new THREE.BoxGeometry(0.742, 0.322, 0.012)),
+      this.frostedGlassMat
     );
-    panelInner.position.z = -0.006;
+    panelInner.position.z = -0.007;
     this.exerciseMenuGroup.add(panelInner);
 
     // Header title strip
@@ -1079,12 +1105,13 @@ export class MiyoMRScene {
 
       const mat = this.trackMat(
         new THREE.MeshPhysicalMaterial({
-          color: 0xf8f6f1,
+          color: 0xfbf8f1,
           emissive: 0x000000,
           emissiveIntensity: 0,
-          roughness: 0.24,
+          roughness: 0.14,
           metalness: 0.02,
-          clearcoat: 0.7,
+          clearcoat: 0.96,
+          clearcoatRoughness: 0.08,
         })
       );
       const mesh = new THREE.Mesh(whiteGeo, mat);
@@ -1538,10 +1565,7 @@ export class MiyoMRScene {
       this.hitTestSource = null;
       this.hitTestSourceRequested = false;
 
-      this.virtualEnvGroup.visible = false;
-      this.scene.background = null;
-      this.scene.fog = null;
-      this.renderer.setClearColor(0x000000, 0);
+      this.setStageAtmosphere('passthrough', false);
 
       this.isPlacementMode = true;
       this.isAnchoredOnTable = false;
@@ -1557,10 +1581,7 @@ export class MiyoMRScene {
         this.hitTestSourceRequested = false;
         this.handTrackingActive = false;
         this.reticleGroup.visible = false;
-        this.virtualEnvGroup.visible = true;
-        this.scene.background = new THREE.Color(0x0b1221);
-        this.scene.fog = new THREE.FogExp2(0x0b1221, 0.22);
-        this.renderer.setClearColor(0x0b1221, 1);
+        this.setStageAtmosphere('concert', false);
         this.isPlacementMode = false;
         this.isAnchoredOnTable = true;
         this.stageRoot.visible = true;
@@ -1602,6 +1623,42 @@ export class MiyoMRScene {
     if (this.xrSession) {
       await this.xrSession.end();
     }
+  }
+
+  /**
+   * Switches between the full VR Conservatory Concert Hall Atmosphere and clean MR / Passthrough tabletop mode.
+   */
+  public setStageAtmosphere(mode: 'concert' | 'passthrough', emit = true): void {
+    this.stageAtmosphere = mode;
+    const isConcert = mode === 'concert';
+
+    if (this.xrSession) {
+      this.virtualEnvGroup.visible = isConcert;
+      this.conservatoryStage.setVisible(isConcert);
+      this.scene.background = isConcert ? new THREE.Color(0x0b1221) : null;
+      this.scene.fog = isConcert ? new THREE.FogExp2(0x0b1221, 0.19) : null;
+      this.renderer.setClearColor(isConcert ? 0x0b1221 : 0x000000, isConcert ? 1 : 0);
+    } else {
+      this.virtualEnvGroup.visible = true;
+      this.conservatoryStage.setVisible(isConcert);
+      this.scene.background = new THREE.Color(isConcert ? 0x091020 : 0x0b1221);
+      this.scene.fog = new THREE.FogExp2(isConcert ? 0x091020 : 0x0b1221, isConcert ? 0.16 : 0.22);
+      this.renderer.setClearColor(isConcert ? 0x091020 : 0x0b1221, 1);
+    }
+
+    if (emit) {
+      this.setMiyoFeedback(
+        'talking',
+        isConcert
+          ? 'Konservatuvar Sahne atmosferi açıldı! Akustik ahşap salon ve sahne spotları hazır.'
+          : 'Sade MR Masa görünümüne geçildi.'
+      );
+      this.emitSnapshot();
+    }
+  }
+
+  public toggleStageAtmosphere(): void {
+    this.setStageAtmosphere(this.stageAtmosphere === 'concert' ? 'passthrough' : 'concert', true);
   }
 
   public togglePlacementMode(): void {
@@ -1689,6 +1746,8 @@ export class MiyoMRScene {
     this.noteTrayGroup.visible = false;
     this.rhythmDeckGroup.visible = false;
     this.slotGuideMeshes.forEach((m) => (m.visible = false));
+    this.hologramRhythm.hide();
+    this.pitchStaffElementsGroup.visible = true;
 
     if (this.exerciseId === 'free') {
       this.currentQuestion = null;
@@ -1784,7 +1843,8 @@ export class MiyoMRScene {
         }, 280);
       }
     } else if (q.kind === 'time_signature' && q.timeSignatureData) {
-      this.setClefVisual('treble');
+      this.pitchStaffElementsGroup.visible = false;
+      this.hologramRhythm.showTimeSignature(q.timeSignatureData, false);
       this.choiceDeckGroup.visible = true;
       this.buildChoicePadsForQuestion(q);
       this.updateEaselHeader(
@@ -1793,7 +1853,7 @@ export class MiyoMRScene {
       );
       this.setMiyoFeedback(
         'talking',
-        `Ölçü Sayısı: ${q.timeSignatureData.formulaText}. Değerleri topla veya Dinle'ye basıp 2/4, 3/4 ya da 4/4 seç!`
+        `Holografik ölçüye bak! Nota değerlerini topla veya Dinle'ye basıp 2/4, 3/4 ya da 4/4 seç!`
       );
       if (autoPlay) {
         window.setTimeout(() => {
@@ -1801,7 +1861,8 @@ export class MiyoMRScene {
         }, 280);
       }
     } else if (q.kind === 'rhythm' && q.rhythm) {
-      this.setClefVisual('treble');
+      this.pitchStaffElementsGroup.visible = false;
+      this.hologramRhythm.showRhythmPattern(q.rhythm, false);
       this.rhythmDeckGroup.visible = true;
       this.updateDrumHeadLabel(`${q.rhythm.timeSignature} PED`, '#F59E0B');
       this.setMiyoFeedback(
@@ -1954,14 +2015,21 @@ export class MiyoMRScene {
     const totalW = cols * padW + (cols - 1) * gapX;
     const totalD = rows * padD + (rows - 1) * gapZ;
 
-    // Sculpted console tray beneath the choice pads
+    // Sculpted translucent frosted-glass console tray with brushed-brass trim beneath choice pads
     const bed = new THREE.Mesh(
-      this.trackGeo(new THREE.BoxGeometry(totalW + 0.04, 0.014, totalD + 0.036)),
-      this.walnutMat
+      this.trackGeo(new THREE.BoxGeometry(totalW + 0.044, 0.014, totalD + 0.04)),
+      this.frostedGlassMat
     );
     bed.position.y = 0.007;
     bed.receiveShadow = true;
     this.choiceDeckGroup.add(bed);
+
+    const bedTrim = new THREE.Mesh(
+      this.trackGeo(new THREE.BoxGeometry(totalW + 0.048, 0.005, totalD + 0.044)),
+      this.brassMat
+    );
+    bedTrim.position.y = 0.0025;
+    this.choiceDeckGroup.add(bedTrim);
 
     opts.forEach((opt, idx) => {
       const col = idx % cols;
@@ -1974,7 +2042,7 @@ export class MiyoMRScene {
 
       const body = new THREE.Mesh(
         this.trackGeo(new THREE.BoxGeometry(padW, 0.018, padD)),
-        this.ebonyMat
+        this.frostedGlassMat
       );
       body.castShadow = true;
       padGroup.add(body);
@@ -2039,6 +2107,7 @@ export class MiyoMRScene {
     pianoSynth.stopAll();
     if (q.kind === 'note_reading' && q.notes[0] !== undefined) {
       pianoSynth.playNote(q.notes[0], 1.15, 0, 0.72);
+      this.acousticFX.triggerStaffWave(1.0, 0xfbbf24);
       return;
     }
 
@@ -2048,13 +2117,23 @@ export class MiyoMRScene {
           ? Math.round(q.timeSignatureData.bpm * 0.75)
           : q.timeSignatureData.bpm;
       const events = buildMeasurePlaybackEvents(q.timeSignatureData);
-      pianoSynth.playRhythmMeasure(events, bpm);
+      const durMs = pianoSynth.playRhythmMeasure(events, bpm, {
+        onNoteIndex: (idx) => {
+          if (this.disposed) return;
+          this.hologramRhythm.setActiveNoteIndex(idx);
+          this.acousticFX.triggerStaffWave(0.85, 0x38bdf8);
+        },
+      });
+      window.setTimeout(() => {
+        if (!this.disposed) this.hologramRhythm.setActiveNoteIndex(-1);
+      }, durMs + 120);
       return;
     }
 
     if (q.kind === 'rhythm' && q.rhythm) {
       const bpm = style === 'slow' ? Math.round(q.rhythm.bpm * 0.76) : q.rhythm.bpm;
-      pianoSynth.playRhythmPattern(q.rhythm.beatsPerMeasure, q.rhythm.hitBeats, bpm, {
+      this.rhythmPlaybackHitIndex = 0;
+      const durMs = pianoSynth.playRhythmPattern(q.rhythm.beatsPerMeasure, q.rhythm.hitBeats, bpm, {
         withCountIn: true,
         onCountInBeat: (b) => {
           if (b >= 0) {
@@ -2064,9 +2143,15 @@ export class MiyoMRScene {
         },
         onPatternHit: () => {
           this.drumPulse = 1.0;
+          this.hologramRhythm.setActiveNoteIndex(this.rhythmPlaybackHitIndex);
+          this.rhythmPlaybackHitIndex += 1;
+          this.acousticFX.triggerStaffWave(0.95, 0x2dd4bf);
           this.updateDrumHeadLabel('DİNLE ♪', '#F59E0B');
         },
       });
+      window.setTimeout(() => {
+        if (!this.disposed) this.hologramRhythm.setActiveNoteIndex(-1);
+      }, durMs + 140);
       return;
     }
 
@@ -2074,6 +2159,15 @@ export class MiyoMRScene {
       pianoSynth.playProgression(q.progression, {
         slowMelodic: style === 'slow',
         chordStepSec: style === 'slow' ? 1.3 : 0.94,
+        onChordHighlight: (_midis, idx) => {
+          if (this.disposed) return;
+          this.acousticFX.triggerStaffWave(1.05, idx === 3 ? 0x34d399 : 0xfbbf24);
+          this.acousticFX.triggerNoteBeam(
+            new THREE.Vector3(-0.08 + idx * 0.1, 0.04, 0.14),
+            new THREE.Vector3(-0.02 + idx * 0.09, 0.18, -0.07),
+            idx === 3 ? 0x34d399 : 0xfbbf24
+          );
+        },
       });
       return;
     }
@@ -2082,9 +2176,32 @@ export class MiyoMRScene {
       pianoSynth.playMelodic(q.notes, {
         stepSec: style === 'slow' ? 0.74 : 0.54,
         noteDurationSec: style === 'slow' ? 1.25 : 1.0,
+        onHighlight: (midis) => {
+          if (this.disposed || midis.length === 0) return;
+          const norm = THREE.MathUtils.clamp((midis[0] - 60) / 24, 0, 1);
+          this.acousticFX.triggerNoteBeam(
+            new THREE.Vector3(-0.14 + norm * 0.36, 0.04, 0.15),
+            new THREE.Vector3(-0.06 + norm * 0.28, 0.16 + norm * 0.07, -0.07),
+            0x38bdf8
+          );
+        },
       });
     } else {
-      pianoSynth.playHarmonic(q.notes, { durationSec: 1.85 });
+      pianoSynth.playHarmonic(q.notes, {
+        durationSec: 1.85,
+        onHighlight: (midis) => {
+          if (this.disposed) return;
+          this.acousticFX.triggerStaffWave(1.15, 0xfbbf24);
+          midis.slice(0, 3).forEach((m, idx) => {
+            const norm = THREE.MathUtils.clamp((m - 60) / 24, 0, 1);
+            this.acousticFX.triggerNoteBeam(
+              new THREE.Vector3(-0.12 + norm * 0.32, 0.04, 0.16),
+              new THREE.Vector3(-0.04 + idx * 0.09, 0.16 + norm * 0.06, -0.07),
+              0xfbbf24
+            );
+          });
+        },
+      });
     }
   }
 
@@ -2197,9 +2314,11 @@ export class MiyoMRScene {
       if (oldMap) oldMap.dispose();
     });
 
-    // Reveal notes on 3D staff for interval/chord
+    // Reveal notes on 3D staff for interval/chord or holographic breakdown for time_signature
     if (q.kind === 'interval' || q.kind === 'chord') {
       this.renderMidiNotesOnStaff(q.notes, isCorrect ? 0x34d399 : 0xf59e0b);
+    } else if (q.kind === 'time_signature') {
+      this.hologramRhythm.setRevealed(true);
     }
 
     if (isCorrect) {
@@ -2208,7 +2327,7 @@ export class MiyoMRScene {
     } else {
       this.streakCount = 0;
       pianoSynth.playMiyoSadMeow(0);
-      this.setMiyoFeedback('hint', q.miyoHintText);
+      this.setMiyoFeedback('hint', buildWrongChoiceExplanation(q, optionId));
       if (q.kind !== 'note_reading') {
         window.setTimeout(() => {
           if (!this.disposed) this.playCurrentAudio('slow');
@@ -2220,6 +2339,22 @@ export class MiyoMRScene {
 
   private handlePianoKeyPoke(midi: number): void {
     pianoSynth.playNote(midi, 0.95, 0, 0.68);
+    // Launch a rising luminous golden beam from the pressed 3D piano key straight up to the staff!
+    const pressedKey = this.pianoKeys.find((k) => k.midi === midi);
+    if (pressedKey) {
+      const origin = new THREE.Vector3(
+        this.pianoDeckGroup.position.x + pressedKey.mesh.position.x,
+        this.pianoDeckGroup.position.y + pressedKey.restY + 0.015,
+        this.pianoDeckGroup.position.z + pressedKey.mesh.position.z
+      );
+      const norm = THREE.MathUtils.clamp((midi - 60) / 24, 0, 1);
+      const target = new THREE.Vector3(
+        -0.06 + norm * 0.34,
+        0.145 + norm * 0.085,
+        -0.075
+      );
+      this.acousticFX.triggerNoteBeam(origin, target, pressedKey.isBlack ? 0x38bdf8 : 0xfbbf24);
+    }
     if (this.exerciseId !== 6 || !this.currentQuestion || this.answeredCurrent) return;
 
     const maxCount = this.currentQuestion.targetNoteCount ?? 2;
@@ -2282,7 +2417,7 @@ export class MiyoMRScene {
       } else {
         this.streakCount = 0;
         pianoSynth.playMiyoSadMeow(0);
-        this.setMiyoFeedback('hint', q.miyoHintText);
+        this.setMiyoFeedback('hint', buildWrongMultiNoteExplanation(user, target, false));
         window.setTimeout(() => {
           if (!this.disposed) this.playCurrentAudio('slow');
         }, 560);
@@ -2313,7 +2448,8 @@ export class MiyoMRScene {
       } else {
         this.streakCount = 0;
         pianoSynth.playMiyoSadMeow(0);
-        this.setMiyoFeedback('hint', q.miyoHintText);
+        const userMidis = this.placedSteps.map((s) => diatonicStepToMidi(s ?? 0));
+        this.setMiyoFeedback('hint', buildWrongDictationExplanation(userMidis, q.notes, false));
         window.setTimeout(() => {
           if (!this.disposed) this.playCurrentAudio('slow');
         }, 560);
@@ -2435,16 +2571,19 @@ export class MiyoMRScene {
 
     if (isCorrect) {
       this.answeredCurrent = true;
+      this.hologramRhythm.setRevealed(true);
       this.updateDrumHeadLabel(`%${accuracyPct} ★`, '#34D399');
       this.triggerCelebrationShow(
         `Miyav! Harika ritim! %${accuracyPct} uyumla ${q.rhythm.name} tartımını yakaladın!`
       );
     } else {
       this.streakCount = 0;
+      pianoSynth.playMiyoSadMeow(0);
+      this.hologramRhythm.setRevealed(true);
       this.updateDrumHeadLabel(`%${accuracyPct}`, '#FB7185');
       this.setMiyoFeedback(
         'hint',
-        `%${accuracyPct} uyum (${matched}/${expected.length} vuruş). ${q.miyoHintText}`
+        buildWrongRhythmExplanation(q, taps.length, matched, expected.length, accuracyPct)
       );
       this.emitSnapshot();
     }
@@ -2555,7 +2694,7 @@ export class MiyoMRScene {
   private setMiyoFeedback(mood: MiyoMood, text: string): void {
     this.miyoMood = mood;
     this.miyoSpeech = text;
-    this.miyoAvatarTexture.setMood(mood);
+    this.miyoCat3D.setMood(mood);
     this.speechBubbleTexture.setText(text, mood);
     this.speechScale = 0.84;
     this.speechBounceVel = 4.2;
@@ -2568,7 +2707,7 @@ export class MiyoMRScene {
       this.speechTimer = window.setTimeout(() => {
         if (!this.disposed && this.miyoMood === 'talking') {
           this.miyoMood = 'idle';
-          this.miyoAvatarTexture.setMood('idle');
+          this.miyoCat3D.setMood('idle');
         }
       }, 3600);
     }
@@ -2577,8 +2716,10 @@ export class MiyoMRScene {
 
   private petMiyo(): void {
     pianoSynth.playMiyoPurr(0);
+    this.miyoCat3D.triggerPurrBounce();
     this.setMiyoFeedback('happy', 'Mırrr... Beni sevdiğin için çok mutlu oldum, harika gidiyorsun!');
-    this.celebrationFX.triggerMiniSpark(new THREE.Vector3(-0.33, 0.22, -0.04), 0xfbbf24);
+    this.celebrationFX.triggerMiniSpark(new THREE.Vector3(-0.33, 0.24, -0.04), 0xfbbf24);
+    this.acousticFX.triggerTouchRipple(new THREE.Vector3(-0.33, 0.04, -0.055), 0xfbbf24, false, 4.2);
   }
 
   private triggerPokable(target: PokableTarget): void {
@@ -2586,9 +2727,25 @@ export class MiyoMRScene {
     if (now - target.lastTriggeredAt < target.cooldownMs) return;
     target.lastTriggeredAt = now;
 
-    // Tactile spring depression on the 3D button/key
+    // Tactile spring depression + luminous expanding touch ripple ring on the touched 3D control!
     if (target.kind !== 'miyo') {
       target.visualGroup.position.y = target.restLocalY - 0.008;
+      target.mesh.getWorldPosition(_vec3C);
+      this.stageRoot.worldToLocal(_vec3C);
+      const rippleColor =
+        target.kind === 'piano_key'
+          ? 0x38bdf8
+          : target.kind === 'drum_pad' || target.kind === 'drum_start'
+            ? 0x2dd4bf
+            : target.kind === 'menu_item'
+              ? 0x818cf8
+              : 0xfbbf24;
+      this.acousticFX.triggerTouchRipple(
+        _vec3C,
+        rippleColor,
+        target.kind === 'menu_item',
+        target.kind === 'drum_pad' ? 5.0 : 2.8
+      );
     }
 
     switch (target.kind) {
@@ -3156,13 +3313,15 @@ export class MiyoMRScene {
       this.stageRoot.quaternion.slerp(this.stageTargetQuat, k);
     }
 
-    // 3. Animate Miyo standee & spring-bounce speech bubble
-    this.miyoAvatarTexture.update(elapsed);
+    // 3. Animate 3D Scottish Fold Miyo Sculpture, Conservatory Dust Motes & Acoustic FX
+    this.miyoCat3D.update(elapsed, dt);
+    this.conservatoryStage.update(elapsed);
+    this.acousticFX.update(elapsed, dt);
     const springF = (1 - this.speechScale) * 48 - this.speechBounceVel * 7;
     this.speechBounceVel += springF * dt;
     this.speechScale = THREE.MathUtils.clamp(this.speechScale + this.speechBounceVel * dt, 0.72, 1.18);
     this.speechBubbleMesh.scale.setScalar(this.speechScale);
-    this.speechBubbleMesh.position.y = 0.35 + Math.sin(elapsed * 2.4) * 0.004;
+    this.speechBubbleMesh.position.y = 0.365 + Math.sin(elapsed * 2.4) * 0.004;
 
     // 4. Gentle idle float on note tray sculptures & placed notes
     if (this.noteTrayGroup.visible) {
@@ -3247,6 +3406,7 @@ export class MiyoMRScene {
       streakCount: this.streakCount,
       answeredCurrent: this.answeredCurrent,
       rhythmPhase: this.rhythmPhase,
+      stageAtmosphere: this.stageAtmosphere,
     });
   }
 
@@ -3273,12 +3433,15 @@ export class MiyoMRScene {
 
     this.controls.dispose();
     this.celebrationFX.dispose();
+    this.conservatoryStage.dispose();
+    this.acousticFX.dispose();
+    this.hologramRhythm.dispose();
+    this.miyoCat3D.dispose();
     this.handTrackers.forEach((ht) => ht.humanHand.dispose());
     if (this.humanHandAssets) {
       this.humanHandAssets.dispose();
       this.humanHandAssets = null;
     }
-    this.miyoAvatarTexture.dispose();
     this.speechBubbleTexture.dispose();
     if (this.currentHeaderTex) this.currentHeaderTex.dispose();
     if (this.currentDrumStatusTex) this.currentDrumStatusTex.dispose();

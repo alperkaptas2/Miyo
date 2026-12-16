@@ -72,4 +72,5 @@ export interface MRSceneStateSnapshot {
   streakCount: number;
   answeredCurrent: boolean;
   rhythmPhase: 'idle' | 'countin' | 'recording';
+  stageAtmosphere: 'concert' | 'passthrough';
 }

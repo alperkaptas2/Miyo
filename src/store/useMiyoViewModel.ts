@@ -4,6 +4,12 @@ import { RhythmEvaluationResult } from '../components/RhythmTapStage';
 import { curriculumRepository, LEVEL_DEFINITIONS } from '../data/CurriculumRepository';
 import { buildMeasurePlaybackEvents } from '../data/timeSignatureBank';
 import {
+  buildWrongChoiceExplanation,
+  buildWrongDictationExplanation,
+  buildWrongMultiNoteExplanation,
+  buildWrongRhythmExplanation,
+} from '../data/wrongAnswerExplainer';
+import {
   AppTab,
   EarQuestion,
   ExamResultSummary,
@@ -489,7 +495,7 @@ export function useMiyoViewModel() {
         }
       } else {
         setMiyoMood('hint');
-        setMiyoSpeech(currentQuestion.miyoHintText);
+        setMiyoSpeech(buildWrongChoiceExplanation(currentQuestion, optionId));
         setFeedback({
           isCorrect: false,
           selectedOptionId: optionId,
@@ -553,7 +559,7 @@ export function useMiyoViewModel() {
       pianoSynth.playMiyoPurrChime();
     } else {
       setMiyoMood('hint');
-      setMiyoSpeech(currentQuestion.miyoHintText);
+      setMiyoSpeech(buildWrongMultiNoteExplanation(userSorted, targetSorted, true));
       setFeedback({
         isCorrect: false,
         selectedNotes: userSorted,
@@ -625,7 +631,7 @@ export function useMiyoViewModel() {
       pianoSynth.playMiyoPurrChime();
     } else {
       setMiyoMood('hint');
-      setMiyoSpeech(currentQuestion.miyoHintText);
+      setMiyoSpeech(buildWrongDictationExplanation(userSeq, currentQuestion.notes, true));
       setFeedback({
         isCorrect: false,
         selectedNotes: userSeq,
@@ -660,7 +666,15 @@ export function useMiyoViewModel() {
         pianoSynth.playMiyoPurrChime();
       } else {
         setMiyoMood('hint');
-        setMiyoSpeech(currentQuestion.miyoHintText);
+        setMiyoSpeech(
+          buildWrongRhythmExplanation(
+            currentQuestion,
+            result.userBeats.length,
+            result.matchedCount,
+            result.expectedCount,
+            result.accuracyPercent
+          )
+        );
         setFeedback({
           isCorrect: false,
           headline: `%${result.accuracyPercent} Uyum (${result.matchedCount}/${result.expectedCount} vuruş) · ${currentQuestion.answerTitle}`,
