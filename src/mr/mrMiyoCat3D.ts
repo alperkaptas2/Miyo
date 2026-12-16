@@ -41,53 +41,55 @@ export class MiyoCat3D {
   private nextBlinkAt = 2.6;
 
   constructor(maxAnisotropy = 4) {
-    // ── Shared Sculpted PBR Materials ──────────────────────────────────────────
+    // ── Shared Sculpted Plush Grey Scottish Fold PBR Materials ─────────────────
+    // Calibrated for ACESFilmicToneMapping + warm conservatory spotlights so the
+    // coat reads unmistakably as rich velvety smoky blue-grey Scottish Fold fur.
     const furMainMat = this.trackMat(
       new THREE.MeshPhysicalMaterial({
-        color: 0xbac5d8,
-        roughness: 0.78,
-        metalness: 0.02,
-        sheen: 0.85,
-        sheenRoughness: 0.65,
-        sheenColor: new THREE.Color(0xe6edf9),
+        color: 0x6c7a8e,
+        roughness: 0.88,
+        metalness: 0.0,
+        sheen: 0.62,
+        sheenRoughness: 0.78,
+        sheenColor: new THREE.Color(0x9aa8bc),
       })
     );
 
     const furDarkMat = this.trackMat(
       new THREE.MeshPhysicalMaterial({
-        color: 0x8f9db5,
-        roughness: 0.82,
-        metalness: 0.02,
-        sheen: 0.65,
-        sheenRoughness: 0.7,
-        sheenColor: new THREE.Color(0xd2dced),
+        color: 0x4b586b,
+        roughness: 0.9,
+        metalness: 0.0,
+        sheen: 0.48,
+        sheenRoughness: 0.82,
+        sheenColor: new THREE.Color(0x7c8ca3),
       })
     );
 
-    const creamFurMat = this.trackMat(
+    const furSoftSilverMat = this.trackMat(
       new THREE.MeshPhysicalMaterial({
-        color: 0xf7f3ea,
-        roughness: 0.82,
-        metalness: 0.01,
-        sheen: 0.75,
-        sheenRoughness: 0.7,
-        sheenColor: new THREE.Color(0xffffff),
+        color: 0xa6b2c2,
+        roughness: 0.88,
+        metalness: 0.0,
+        sheen: 0.55,
+        sheenRoughness: 0.78,
+        sheenColor: new THREE.Color(0xcbd5e3),
       })
     );
 
     const pinkSoftMat = this.trackMat(
       new THREE.MeshStandardMaterial({
-        color: 0xf472b6,
-        roughness: 0.45,
+        color: 0xd98092,
+        roughness: 0.48,
         metalness: 0.02,
       })
     );
 
     const cheekMat = this.trackMat(
       new THREE.MeshBasicMaterial({
-        color: 0xfb7185,
+        color: 0xf49ba8,
         transparent: true,
-        opacity: 0.34,
+        opacity: 0.28,
         depthWrite: false,
       })
     );
@@ -105,11 +107,11 @@ export class MiyoCat3D {
 
     const collarMat = this.trackMat(
       new THREE.MeshPhysicalMaterial({
-        color: 0x881337,
-        roughness: 0.65,
+        color: 0x131e36,
+        roughness: 0.62,
         metalness: 0.08,
-        sheen: 0.8,
-        sheenColor: new THREE.Color(0xfda4af),
+        sheen: 0.75,
+        sheenColor: new THREE.Color(0x475569),
       })
     );
 
@@ -127,7 +129,7 @@ export class MiyoCat3D {
       new THREE.MeshPhysicalMaterial({
         color: 0xf59e0b,
         emissive: 0x78350f,
-        emissiveIntensity: 0.25,
+        emissiveIntensity: 0.28,
         roughness: 0.08,
         metalness: 0.05,
         clearcoat: 1.0,
@@ -149,16 +151,16 @@ export class MiyoCat3D {
 
     const darkInkMat = this.trackMat(
       new THREE.MeshStandardMaterial({
-        color: 0x1e293b,
+        color: 0x1e273a,
         roughness: 0.35,
       })
     );
 
     const whiskerMat = this.trackMat(
       new THREE.MeshStandardMaterial({
-        color: 0xf8fafc,
-        roughness: 0.35,
-        metalness: 0.05,
+        color: 0xd5deea,
+        roughness: 0.38,
+        metalness: 0.04,
       })
     );
 
@@ -186,49 +188,49 @@ export class MiyoCat3D {
     // ── 2. Sculpted Seated Scottish Fold Torso (LatheGeometry) ─────────────────
     const torsoPoints = [
       new THREE.Vector2(0.002, 0.0),
-      new THREE.Vector2(0.048, 0.004),
-      new THREE.Vector2(0.062, 0.024),
-      new THREE.Vector2(0.064, 0.052),
-      new THREE.Vector2(0.056, 0.082),
-      new THREE.Vector2(0.042, 0.106),
-      new THREE.Vector2(0.032, 0.118),
+      new THREE.Vector2(0.05, 0.004),
+      new THREE.Vector2(0.064, 0.024),
+      new THREE.Vector2(0.066, 0.052),
+      new THREE.Vector2(0.058, 0.082),
+      new THREE.Vector2(0.044, 0.106),
+      new THREE.Vector2(0.033, 0.118),
       new THREE.Vector2(0.002, 0.122),
     ];
     const torsoMesh = new THREE.Mesh(
       this.trackGeo(new THREE.LatheGeometry(torsoPoints, 28)),
       furMainMat
     );
-    torsoMesh.scale.set(1.02, 1.0, 0.94);
+    torsoMesh.scale.set(1.03, 1.0, 0.96);
     torsoMesh.castShadow = true;
     torsoMesh.receiveShadow = true;
     this.bodyPivot.add(torsoMesh);
 
-    // Plush cream belly oval
+    // Soft silver-grey fluffy chest patch (matching 2D Miyo's Scottish Fold chest)
     const bellyMesh = new THREE.Mesh(
-      this.trackGeo(new THREE.SphereGeometry(0.045, 22, 16)),
-      creamFurMat
+      this.trackGeo(new THREE.SphereGeometry(0.041, 22, 16)),
+      furSoftSilverMat
     );
-    bellyMesh.scale.set(0.84, 1.06, 0.56);
-    bellyMesh.position.set(0, 0.055, 0.036);
+    bellyMesh.scale.set(0.8, 1.02, 0.52);
+    bellyMesh.position.set(0, 0.058, 0.038);
     this.bodyPivot.add(bellyMesh);
 
-    // Haunches (seated back leg puffs)
+    // Seated grey haunches (plush back leg puffs)
     for (const side of [-1, 1]) {
       const haunch = new THREE.Mesh(
-        this.trackGeo(new THREE.SphereGeometry(0.034, 18, 14)),
+        this.trackGeo(new THREE.SphereGeometry(0.035, 18, 14)),
         furDarkMat
       );
       haunch.scale.set(0.88, 0.85, 1.06);
-      haunch.position.set(side * 0.042, 0.024, -0.006);
+      haunch.position.set(side * 0.043, 0.024, -0.006);
       haunch.castShadow = true;
       this.bodyPivot.add(haunch);
     }
 
     // ── 3. Articulated Front Paws ──────────────────────────────────────────────
     const buildPaw = (pivot: THREE.Group, x: number) => {
-      pivot.position.set(x, 0.045, 0.042);
+      pivot.position.set(x, 0.045, 0.043);
       const arm = new THREE.Mesh(
-        this.trackGeo(new THREE.CapsuleGeometry(0.014, 0.026, 8, 14)),
+        this.trackGeo(new THREE.CapsuleGeometry(0.0145, 0.026, 8, 14)),
         furMainMat
       );
       arm.position.set(0, -0.018, 0.004);
@@ -238,9 +240,9 @@ export class MiyoCat3D {
 
       const pawMit = new THREE.Mesh(
         this.trackGeo(new THREE.SphereGeometry(0.0165, 16, 12)),
-        creamFurMat
+        furSoftSilverMat
       );
-      pawMit.scale.set(1.05, 0.72, 1.24);
+      pawMit.scale.set(1.06, 0.72, 1.22);
       pawMit.position.set(0, -0.036, 0.014);
       pawMit.castShadow = true;
       pivot.add(pawMit);
@@ -249,7 +251,7 @@ export class MiyoCat3D {
     buildPaw(this.leftPawPivot, -0.03);
     buildPaw(this.rightPawPivot, 0.03);
 
-    // ── 4. Plush Curved Swaying Tail (TubeGeometry) ────────────────────────────
+    // ── 4. Plush Grey Curved Swaying Tail (TubeGeometry) ───────────────────────
     this.tailPivot.position.set(0.024, 0.022, -0.046);
     const tailCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(0, 0, 0),
@@ -259,23 +261,36 @@ export class MiyoCat3D {
       new THREE.Vector3(0.036, 0.122, 0.022),
     ]);
     const tailMesh = new THREE.Mesh(
-      this.trackGeo(new THREE.TubeGeometry(tailCurve, 22, 0.0125, 12, false)),
-      furDarkMat
+      this.trackGeo(new THREE.TubeGeometry(tailCurve, 22, 0.0138, 12, false)),
+      furMainMat
     );
     tailMesh.castShadow = true;
     this.tailPivot.add(tailMesh);
 
+    // Soft charcoal tabby rings along the plush grey tail
+    for (const t of [0.35, 0.62, 0.85]) {
+      const pt = tailCurve.getPoint(t);
+      const tan = tailCurve.getTangent(t);
+      const ring = new THREE.Mesh(
+        this.trackGeo(new THREE.TorusGeometry(0.0136, 0.0028, 8, 16)),
+        furDarkMat
+      );
+      ring.position.copy(pt);
+      ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), tan);
+      this.tailPivot.add(ring);
+    }
+
     const tailTip = new THREE.Mesh(
-      this.trackGeo(new THREE.SphereGeometry(0.0135, 14, 10)),
-      creamFurMat
+      this.trackGeo(new THREE.SphereGeometry(0.0142, 14, 10)),
+      furDarkMat
     );
     tailTip.position.set(0.036, 0.122, 0.022);
     this.tailPivot.add(tailTip);
     this.bodyPivot.add(this.tailPivot);
 
-    // ── 5. Crimson Velvet Collar + Swinging 24k Gold Sol Anahtarı Medallion ───
+    // ── 5. Midnight Velvet Collar + Swinging 24k Gold Sol Anahtarı Medallion ───
     const collar = new THREE.Mesh(
-      this.trackGeo(new THREE.TorusGeometry(0.038, 0.0072, 12, 32)),
+      this.trackGeo(new THREE.TorusGeometry(0.039, 0.0072, 12, 32)),
       collarMat
     );
     collar.rotation.x = Math.PI / 2 + 0.16;
@@ -283,95 +298,121 @@ export class MiyoCat3D {
     this.bodyPivot.add(collar);
 
     const collarTrim = new THREE.Mesh(
-      this.trackGeo(new THREE.TorusGeometry(0.041, 0.0022, 8, 32)),
+      this.trackGeo(new THREE.TorusGeometry(0.042, 0.0022, 8, 32)),
       goldMat
     );
     collarTrim.rotation.x = Math.PI / 2 + 0.16;
     collarTrim.position.set(0, 0.105, 0.006);
     this.bodyPivot.add(collarTrim);
 
-    this.medallionPivot.position.set(0, 0.102, 0.046);
+    this.medallionPivot.position.set(0, 0.102, 0.047);
     const medalDisc = new THREE.Mesh(
-      this.trackGeo(new THREE.CylinderGeometry(0.014, 0.014, 0.0045, 24)),
+      this.trackGeo(new THREE.CylinderGeometry(0.0145, 0.0145, 0.0045, 24)),
       goldMat
     );
     medalDisc.rotation.x = Math.PI / 2;
     medalDisc.position.y = -0.014;
     this.medallionPivot.add(medalDisc);
 
-    // Crisp Sol Anahtarı emblem etched onto medallion front
+    // Crisp Sol Anahtarı emblem (midnight enamel + 24k gold clef, matching 2D Miyo)
     const medalTex = this.createMedallionEmblemTexture(maxAnisotropy);
     const medalFace = new THREE.Mesh(
-      this.trackGeo(new THREE.CircleGeometry(0.0125, 22)),
+      this.trackGeo(new THREE.CircleGeometry(0.0124, 22)),
       this.trackMat(new THREE.MeshBasicMaterial({ map: medalTex, transparent: true }))
     );
     medalFace.position.set(0, -0.014, 0.0028);
     this.medallionPivot.add(medalFace);
     this.bodyPivot.add(this.medallionPivot);
 
-    // ── 6. Articulated Round Scottish Fold Head ────────────────────────────────
+    // ── 6. Articulated Owl-Round Grey Scottish Fold Head ───────────────────────
     this.headGroup.position.set(0, 0.156, 0.008);
     this.bodyPivot.add(this.headGroup);
 
     const headSphere = new THREE.Mesh(
-      this.trackGeo(new THREE.SphereGeometry(0.064, 30, 22)),
+      this.trackGeo(new THREE.SphereGeometry(0.065, 32, 24)),
       furMainMat
     );
-    headSphere.scale.set(1.12, 0.96, 1.0);
+    headSphere.scale.set(1.14, 0.95, 1.0);
     headSphere.castShadow = true;
     headSphere.receiveShadow = true;
     this.headGroup.add(headSphere);
 
-    // Subtle tabby forehead stripes
+    // Plush chubby Scottish Fold cheek puffs for unmistakable round owl-face silhouette
+    for (const side of [-1, 1]) {
+      const cheekTuft = new THREE.Mesh(
+        this.trackGeo(new THREE.SphereGeometry(0.032, 18, 14)),
+        furMainMat
+      );
+      cheekTuft.scale.set(1.12, 0.82, 0.92);
+      cheekTuft.position.set(side * 0.046, -0.016, 0.018);
+      cheekTuft.castShadow = true;
+      this.headGroup.add(cheekTuft);
+    }
+
+    // Subtle darker charcoal-grey tabby forehead stripes
     for (const dx of [-0.013, 0, 0.013]) {
       const stripe = new THREE.Mesh(
-        this.trackGeo(new THREE.CapsuleGeometry(0.0026, 0.015, 6, 8)),
+        this.trackGeo(new THREE.CapsuleGeometry(0.0027, 0.016, 6, 8)),
         furDarkMat
       );
-      stripe.position.set(dx, 0.044, 0.044 - Math.abs(dx) * 0.25);
+      stripe.position.set(dx, 0.044, 0.045 - Math.abs(dx) * 0.25);
       stripe.rotation.x = -0.45;
       stripe.rotation.z = -dx * 5;
       this.headGroup.add(stripe);
     }
 
-    // Characteristic Folded Scottish Fold Ears
+    // Signature Tightly Folded-Down Rounded Scottish Fold Ear Caps
     const buildFoldedEar = (pivot: THREE.Group, side: -1 | 1) => {
-      pivot.position.set(side * 0.052, 0.038, 0.004);
+      pivot.position.set(side * 0.048, 0.043, 0.004);
 
-      const earOuter = new THREE.Mesh(
-        this.trackGeo(new THREE.ConeGeometry(0.025, 0.036, 16)),
+      // Soft rounded ear cap hugging the top-side of the head and folding forward-down
+      const earCap = new THREE.Mesh(
+        this.trackGeo(new THREE.SphereGeometry(0.025, 18, 14)),
         furDarkMat
       );
-      earOuter.scale.set(1.05, 0.85, 0.56);
-      earOuter.position.set(side * 0.008, 0.006, 0.006);
-      // Fold forward and slightly outward — classic Scottish Fold silhouette!
-      earOuter.rotation.z = -side * 1.12;
-      earOuter.rotation.x = 0.62;
-      earOuter.castShadow = true;
-      pivot.add(earOuter);
+      earCap.scale.set(1.18, 0.62, 0.72);
+      earCap.position.set(side * 0.012, -0.004, 0.006);
+      earCap.rotation.z = -side * 0.62;
+      earCap.rotation.x = 0.42;
+      earCap.rotation.y = side * 0.24;
+      earCap.castShadow = true;
+      pivot.add(earCap);
 
-      const earInner = new THREE.Mesh(
-        this.trackGeo(new THREE.SphereGeometry(0.012, 12, 10)),
-        pinkSoftMat
+      // Tapered folded ear tip resting neatly forward over the temple
+      const earTip = new THREE.Mesh(
+        this.trackGeo(new THREE.ConeGeometry(0.017, 0.026, 14)),
+        furDarkMat
       );
-      earInner.scale.set(0.95, 0.45, 0.55);
-      earInner.position.set(side * 0.006, -0.002, 0.016);
-      earInner.rotation.z = -side * 0.4;
-      pivot.add(earInner);
+      earTip.scale.set(1.05, 0.85, 0.48);
+      earTip.position.set(side * 0.023, -0.015, 0.012);
+      earTip.rotation.z = -side * 2.28;
+      earTip.rotation.x = 0.38;
+      earTip.castShadow = true;
+      pivot.add(earTip);
+
+      // Subtle darker crease shadow tucked underneath the folded ear flap
+      const earFoldShadow = new THREE.Mesh(
+        this.trackGeo(new THREE.SphereGeometry(0.011, 10, 8)),
+        darkInkMat
+      );
+      earFoldShadow.scale.set(1.0, 0.38, 0.45);
+      earFoldShadow.position.set(side * 0.015, -0.013, 0.011);
+      earFoldShadow.rotation.z = -side * 0.5;
+      pivot.add(earFoldShadow);
 
       this.headGroup.add(pivot);
     };
     buildFoldedEar(this.leftEarPivot, -1);
     buildFoldedEar(this.rightEarPivot, 1);
 
-    // Twin Soft Cream Muzzle Puffs + Chin
+    // Twin Soft Silver-Grey Muzzle Puffs + Subtle Rosy Cheeks
     for (const side of [-1, 1]) {
       const puff = new THREE.Mesh(
-        this.trackGeo(new THREE.SphereGeometry(0.016, 16, 12)),
-        creamFurMat
+        this.trackGeo(new THREE.SphereGeometry(0.0165, 16, 12)),
+        furSoftSilverMat
       );
-      puff.scale.set(1.05, 0.85, 0.78);
-      puff.position.set(side * 0.012, -0.015, 0.056);
+      puff.scale.set(1.08, 0.86, 0.78);
+      puff.position.set(side * 0.0125, -0.015, 0.056);
       this.headGroup.add(puff);
 
       // Soft rosy cheek blush
@@ -380,28 +421,28 @@ export class MiyoCat3D {
         cheekMat
       );
       blush.scale.set(1.25, 0.72, 1);
-      blush.position.set(side * 0.044, -0.01, 0.051);
+      blush.position.set(side * 0.045, -0.011, 0.052);
       blush.rotation.y = side * 0.58;
       this.headGroup.add(blush);
     }
 
-    // Coral-Pink Nose
+    // Delicate Dusty-Pink Button Nose
     const nose = new THREE.Mesh(
       this.trackGeo(new THREE.ConeGeometry(0.0068, 0.008, 3)),
       pinkSoftMat
     );
     nose.rotation.x = Math.PI / 2;
     nose.rotation.z = Math.PI;
-    nose.position.set(0, -0.008, 0.067);
+    nose.position.set(0, -0.008, 0.068);
     this.headGroup.add(nose);
 
     // Articulated Mouth (scales open while talking/meowing)
     this.mouthMesh = new THREE.Mesh(
       this.trackGeo(new THREE.SphereGeometry(0.007, 12, 10)),
-      this.trackMat(new THREE.MeshStandardMaterial({ color: 0xbe123c, roughness: 0.4 }))
+      this.trackMat(new THREE.MeshStandardMaterial({ color: 0x7a3147, roughness: 0.45 }))
     );
     this.mouthMesh.scale.set(1.1, 0.22, 0.6);
-    this.mouthMesh.position.set(0, -0.023, 0.06);
+    this.mouthMesh.position.set(0, -0.023, 0.061);
     this.headGroup.add(this.mouthMesh);
 
     // Delicate 3D Whiskers (3 per side)
@@ -409,7 +450,7 @@ export class MiyoCat3D {
     for (const side of [-1, 1]) {
       [-0.008, -0.015, -0.022].forEach((wy, idx) => {
         const w = new THREE.Mesh(whiskerGeo, whiskerMat);
-        w.position.set(side * 0.036, wy, 0.052);
+        w.position.set(side * 0.037, wy, 0.053);
         w.rotation.z = Math.PI / 2 - side * (0.14 - idx * 0.14);
         w.rotation.y = -side * 0.28;
         this.headGroup.add(w);
@@ -607,11 +648,17 @@ export class MiyoCat3D {
     const ctx = canvas.getContext('2d');
     if (ctx) {
       ctx.clearRect(0, 0, 128, 128);
+      // Midnight enamel interior disc matching 2D Miyo's medallion
+      ctx.fillStyle = '#101A2F';
+      ctx.beginPath();
+      ctx.arc(64, 64, 58, 0, Math.PI * 2);
+      ctx.fill();
+
       ctx.translate(64, 64);
-      ctx.scale(0.82, 0.82);
+      ctx.scale(0.76, 0.76);
       ctx.translate(-32, -64);
-      ctx.strokeStyle = '#1E1B4B';
-      ctx.fillStyle = '#1E1B4B';
+      ctx.strokeStyle = '#FCD34D';
+      ctx.fillStyle = '#FCD34D';
       ctx.lineWidth = 6.2;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
