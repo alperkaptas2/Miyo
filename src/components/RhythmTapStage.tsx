@@ -16,6 +16,7 @@ interface RhythmTapStageProps {
   evaluated: boolean;
   listeningCountInBeat: number;
   listeningPatternBeat: number;
+  onBeforeStartRecording?: () => void;
   onEvaluateRhythm: (result: RhythmEvaluationResult) => void;
 }
 
@@ -78,6 +79,7 @@ export const RhythmTapStage: React.FC<RhythmTapStageProps> = ({
   evaluated,
   listeningCountInBeat,
   listeningPatternBeat,
+  onBeforeStartRecording,
   onEvaluateRhythm,
 }) => {
   const [phase, setPhase] = useState<TapPhase>('ready');
@@ -87,99 +89,138 @@ export const RhythmTapStage: React.FC<RhythmTapStageProps> = ({
   const [padFlash, setPadFlash] = useState(false);
 
   const phaseRef = useRef<TapPhase>('ready');
-  const recordStartPerfRef = useRef<number>(0);
+  const recordStartAudioSecRef = useRef<number>(0);
+  const beatSecRef = useRef<number>(60 / rhythm.bpm);
+  const lastCountInBeatRef = useRef<number>(-1);
   const tappedBeatsRef = useRef<number[]>([]);
-  const timersRef = useRef<number[]>([]);
   const rafRef = useRef<number | null>(null);
 
-  const beatMs = (60 / rhythm.bpm) * 1000;
-  const measureMs = rhythm.beatsPerMeasure * beatMs;
+  const beatSec = 60 / rhythm.bpm;
+  const measureSec = rhythm.beatsPerMeasure * beatSec;
 
-  const clearTimers = useCallback(() => {
-    timersRef.current.forEach((id) => window.clearTimeout(id));
-    timersRef.current = [];
+  const clearLoop = useCallback(() => {
     if (rafRef.current !== null) {
       window.cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
     }
   }, []);
 
-  // Reset stage cleanly whenever a new rhythm question loads
+  // Reset stage cleanly whenever a new rhythm question loads or component unmounts
   useEffect(() => {
-    clearTimers();
+    clearLoop();
     phaseRef.current = 'ready';
+    lastCountInBeatRef.current = -1;
     tappedBeatsRef.current = [];
+    beatSecRef.current = 60 / rhythm.bpm;
     setPhase('ready');
     setRecordCountInBeat(-1);
     setRecordProgress(0);
     setTappedBeats([]);
-    return () => clearTimers();
-  }, [rhythm.id, clearTimers]);
+    return () => {
+      clearLoop();
+      if (phaseRef.current === 'count_in' || phaseRef.current === 'recording') {
+        pianoSynth.stopAll();
+      }
+    };
+  }, [rhythm.id, rhythm.bpm, clearLoop]);
+
+  // If the student hits "Tekrar Dinle" while mid-count-in or recording, reset the pad stage cleanly
+  useEffect(() => {
+    if (
+      (listeningCountInBeat >= 0 || listeningPatternBeat >= 0) &&
+      (phaseRef.current === 'count_in' || phaseRef.current === 'recording')
+    ) {
+      clearLoop();
+      phaseRef.current = 'ready';
+      lastCountInBeatRef.current = -1;
+      tappedBeatsRef.current = [];
+      setPhase('ready');
+      setRecordCountInBeat(-1);
+      setRecordProgress(0);
+      setTappedBeats([]);
+    }
+  }, [listeningCountInBeat, listeningPatternBeat, clearLoop]);
 
   const finishRecording = useCallback(() => {
     if (phaseRef.current !== 'recording') return;
-    clearTimers();
+    clearLoop();
     phaseRef.current = 'done';
     setPhase('done');
     setRecordProgress(1);
     const result = evaluateTappedBeats(rhythm.hitBeats, tappedBeatsRef.current);
     onEvaluateRhythm(result);
-  }, [clearTimers, onEvaluateRhythm, rhythm.hitBeats]);
+  }, [clearLoop, onEvaluateRhythm, rhythm.hitBeats]);
 
   const startRecordingSession = useCallback(() => {
     if (evaluated) return;
-    pianoSynth.stopAll();
-    clearTimers();
+    onBeforeStartRecording?.();
+    clearLoop();
 
     tappedBeatsRef.current = [];
     setTappedBeats([]);
     setRecordProgress(0);
+    lastCountInBeatRef.current = 0;
     phaseRef.current = 'count_in';
     setPhase('count_in');
+    setRecordCountInBeat(0);
 
-    // 1-bar metronome count-in before recording opens
-    for (let b = 0; b < rhythm.beatsPerMeasure; b++) {
-      const tMs = Math.round(b * beatMs);
-      const id = window.setTimeout(() => {
-        pianoSynth.playMetronomeClick(b === 0, 0);
-        setRecordCountInBeat(b);
-      }, tMs);
-      timersRef.current.push(id);
-    }
+    // Schedule BOTH count-in bar (Hazırlan) AND recording bar (Sıra Sende) on ONE
+    // sample-accurate Web Audio timeline at exact rhythm.bpm (zero drift, zero gap)
+    const timeline = pianoSynth.scheduleMetronomeTimeline(
+      rhythm.beatsPerMeasure,
+      rhythm.bpm,
+      0.85,
+      0.36
+    );
+    recordStartAudioSecRef.current = timeline.recordStartAudioSec;
+    beatSecRef.current = timeline.beatSec;
 
-    // Enter recording phase right on beat 1 of bar 2
-    const startRecTimer = window.setTimeout(() => {
-      setRecordCountInBeat(-1);
-      phaseRef.current = 'recording';
-      setPhase('recording');
-      recordStartPerfRef.current = performance.now();
+    const tickRaf = () => {
+      if (phaseRef.current !== 'count_in' && phaseRef.current !== 'recording') return;
+      const audioNow = pianoSynth.getAudioTime();
 
-      // Subtle background metronome pulse during recording so student holds steady tempo
-      for (let b = 0; b < rhythm.beatsPerMeasure; b++) {
-        const pulseTimer = window.setTimeout(() => {
-          if (phaseRef.current === 'recording') {
-            pianoSynth.playMetronomeClick(b === 0, 0);
-          }
-        }, Math.round(b * beatMs));
-        timersRef.current.push(pulseTimer);
+      if (audioNow < timeline.recordStartAudioSec) {
+        const elapsedCountSec = Math.max(0, audioNow - timeline.countInStartAudioSec);
+        const currentBeat = Math.min(
+          rhythm.beatsPerMeasure - 1,
+          Math.floor(elapsedCountSec / timeline.beatSec)
+        );
+        if (currentBeat !== lastCountInBeatRef.current) {
+          lastCountInBeatRef.current = currentBeat;
+          setRecordCountInBeat(currentBeat);
+        }
+        rafRef.current = window.requestAnimationFrame(tickRaf);
+        return;
       }
 
-      const tickRaf = () => {
-        if (phaseRef.current !== 'recording') return;
-        const elapsed = performance.now() - recordStartPerfRef.current;
-        const pct = Math.min(1, elapsed / measureMs);
-        setRecordProgress(pct);
-        if (elapsed < measureMs + 240) {
-          rafRef.current = window.requestAnimationFrame(tickRaf);
-        } else {
-          finishRecording();
-        }
-      };
-      rafRef.current = window.requestAnimationFrame(tickRaf);
-    }, Math.round(measureMs));
+      if (phaseRef.current === 'count_in') {
+        phaseRef.current = 'recording';
+        lastCountInBeatRef.current = -1;
+        setRecordCountInBeat(-1);
+        setPhase('recording');
+      }
 
-    timersRef.current.push(startRecTimer);
-  }, [beatMs, clearTimers, evaluated, finishRecording, measureMs, rhythm.beatsPerMeasure]);
+      const elapsedRecSec = audioNow - timeline.recordStartAudioSec;
+      const pct = Math.max(0, Math.min(1, elapsedRecSec / measureSec));
+      setRecordProgress(pct);
+
+      if (elapsedRecSec < measureSec + 0.24) {
+        rafRef.current = window.requestAnimationFrame(tickRaf);
+      } else {
+        finishRecording();
+      }
+    };
+
+    rafRef.current = window.requestAnimationFrame(tickRaf);
+  }, [
+    clearLoop,
+    evaluated,
+    finishRecording,
+    measureSec,
+    onBeforeStartRecording,
+    rhythm.beatsPerMeasure,
+    rhythm.bpm,
+  ]);
 
   const handlePadHit = useCallback(() => {
     if (evaluated) return;
@@ -189,17 +230,26 @@ export const RhythmTapStage: React.FC<RhythmTapStageProps> = ({
     setPadFlash(true);
     window.setTimeout(() => setPadFlash(false), 120);
 
-    if (phaseRef.current !== 'recording') {
+    // Also accept a slight early anticipation (~110ms before beat 1 of bar 2) as beat 0
+    const audioNow = pianoSynth.getAudioTime();
+    const elapsedSec = audioNow - recordStartAudioSecRef.current;
+    if (phaseRef.current === 'count_in' && elapsedSec >= -0.11) {
+      phaseRef.current = 'recording';
+      lastCountInBeatRef.current = -1;
+      setRecordCountInBeat(-1);
+      setPhase('recording');
+    } else if (phaseRef.current !== 'recording') {
       return;
     }
 
-    const elapsedMs = performance.now() - recordStartPerfRef.current;
-    // Allow slight anticipation before beat 0 or gentle tail after last beat
-    const beatPos = Math.max(0, Math.min(rhythm.beatsPerMeasure - 0.05, elapsedMs / beatMs));
+    const beatPos = Math.max(
+      0,
+      Math.min(rhythm.beatsPerMeasure - 0.05, elapsedSec / beatSecRef.current)
+    );
     const next = [...tappedBeatsRef.current, beatPos];
     tappedBeatsRef.current = next;
     setTappedBeats(next);
-  }, [beatMs, evaluated, rhythm.beatsPerMeasure]);
+  }, [evaluated, rhythm.beatsPerMeasure]);
 
   // Allow keyboard tapping (Space / J / K) during recording
   useEffect(() => {
@@ -228,7 +278,7 @@ export const RhythmTapStage: React.FC<RhythmTapStageProps> = ({
     phase === 'count_in'
       ? `Hazırlan... ${recordCountInBeat + 1}`
       : phase === 'recording'
-        ? 'Şimdi Vur! (Kayıt Açık)'
+        ? 'SIRA SENDE! Şimdi Vur'
         : listeningCountInBeat >= 0
           ? `Sayım: ${listeningCountInBeat + 1}`
           : listeningPatternBeat >= 0
@@ -238,17 +288,50 @@ export const RhythmTapStage: React.FC<RhythmTapStageProps> = ({
               : 'Önce tartımı dinle, sonra Tekrarla’ya bas';
 
   return (
-    <div className="space-y-3.5 sm:space-y-5 mland:space-y-2.5">
+    <div className="space-y-[clamp(0.45rem,1.2vh,0.9rem)]">
+      {/* Unmistakable "SIRA SENDE!" Turn Alert Banner */}
+      {!evaluated && (phase === 'count_in' || phase === 'recording') && (
+        <div
+          role="status"
+          aria-live="assertive"
+          className={`rounded-xl border px-3 py-[clamp(0.35rem,0.9vh,0.55rem)] flex items-center justify-between gap-2 transition-all duration-150 ${
+            phase === 'recording'
+              ? 'bg-[#10B981]/18 border-[#34D399] text-[#ECFDF5] shadow-[0_0_24px_-6px_rgba(16,185,129,0.75)]'
+              : 'bg-[#F59E0B]/14 border-[#F59E0B]/55 text-[#FEF3C7]'
+          }`}
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <span
+              className={`w-2.5 h-2.5 rounded-full shrink-0 animate-pulse ${
+                phase === 'recording' ? 'bg-[#34D399]' : 'bg-[#FBBF24]'
+              }`}
+            />
+            <span className="font-editorial text-[clamp(0.85rem,2.1vh,1.08rem)] font-bold tracking-wide truncate">
+              {phase === 'recording'
+                ? 'SIRA SENDE!'
+                : `HAZIRLAN... (${Math.max(1, recordCountInBeat + 1)} / ${rhythm.beatsPerMeasure})`}
+            </span>
+          </div>
+          <span
+            className={`text-[clamp(0.65rem,1.45vh,0.78rem)] font-mono shrink-0 ${
+              phase === 'recording' ? 'text-[#6EE7B7]' : 'text-[#FCD34D]'
+            }`}
+          >
+            {phase === 'recording' ? 'Şimdi ritmi vur!' : 'Sayım bitince başla'}
+          </span>
+        </div>
+      )}
+
       {/* Measure Header & Live Metronome Beat Boxes */}
-      <div className="card-recessed rounded-2xl p-3.5 sm:p-5 mland:p-3 space-y-3 sm:space-y-4 mland:space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs">
-          <div className="flex items-center gap-2 font-mono text-[#CBD5E1]">
+      <div className="card-recessed rounded-2xl p-[clamp(0.55rem,1.4vh,1rem)] space-y-[clamp(0.45rem,1.1vh,0.8rem)]">
+        <div className="flex flex-wrap items-center justify-between gap-1.5 text-[clamp(0.66rem,1.45vh,0.78rem)]">
+          <div className="flex items-center gap-1.5 font-mono text-[#CBD5E1]">
             <span className="text-[#F59E0B] font-semibold">{rhythm.timeSignature} Ölçü</span>
             <span aria-hidden="true" className="text-[#475569]">·</span>
             <span>{rhythm.bpm} BPM</span>
           </div>
           <span
-            className={`font-medium ${
+            className={`font-semibold ${
               phase === 'recording'
                 ? 'text-[#34D399]'
                 : phase === 'count_in'
@@ -262,7 +345,7 @@ export const RhythmTapStage: React.FC<RhythmTapStageProps> = ({
 
         {/* Visual Metronome Beat Pulse Boxes */}
         <div
-          className="grid gap-2 sm:gap-2.5"
+          className="grid gap-1.5 sm:gap-2"
           style={{ gridTemplateColumns: `repeat(${rhythm.beatsPerMeasure}, minmax(0, 1fr))` }}
         >
           {Array.from({ length: rhythm.beatsPerMeasure }).map((_, bIdx) => {
@@ -271,7 +354,7 @@ export const RhythmTapStage: React.FC<RhythmTapStageProps> = ({
             return (
               <div
                 key={bIdx}
-                className={`rounded-xl border py-2 sm:py-2.5 mland:py-1.5 text-center font-mono tabular-nums transition-all duration-100 ${
+                className={`rounded-xl border py-[clamp(0.28rem,0.8vh,0.55rem)] text-center font-mono tabular-nums transition-all duration-100 ${
                   isActive
                     ? isCountPhase
                       ? 'bg-[#F59E0B]/20 border-[#F59E0B] text-[#FBBF24]'
@@ -279,8 +362,8 @@ export const RhythmTapStage: React.FC<RhythmTapStageProps> = ({
                     : 'bg-[#0F172A] border-[#F8FAFC]/8 text-[#64748B]'
                 }`}
               >
-                <div className="text-base sm:text-lg mland:text-sm font-semibold leading-none">{bIdx + 1}</div>
-                <div className="text-[9.5px] sm:text-[10px] mt-0.5 sm:mt-1 opacity-75">
+                <div className="text-[clamp(0.82rem,1.9vh,1.05rem)] font-semibold leading-none">{bIdx + 1}</div>
+                <div className="text-[clamp(0.56rem,1.2vh,0.65rem)] mt-0.5 opacity-75">
                   {bIdx === 0 ? 'Kuvvetli' : 'Vuruş'}
                 </div>
               </div>
@@ -289,8 +372,8 @@ export const RhythmTapStage: React.FC<RhythmTapStageProps> = ({
         </div>
 
         {/* Live Beat Timeline (User Taps + Post-Answer Target Comparison) */}
-        <div className="space-y-2 pt-0.5">
-          <div className="relative h-12 sm:h-14 mland:h-10 rounded-xl bg-[#0F172A] border border-[#F8FAFC]/8 overflow-hidden px-3">
+        <div className="space-y-1.5">
+          <div className="relative h-[clamp(2.25rem,5.4vh,3.1rem)] rounded-xl bg-[#0F172A] border border-[#F8FAFC]/8 overflow-hidden px-3">
             {/* Beat & Half-beat subtle vertical grid lines */}
             {Array.from({ length: rhythm.beatsPerMeasure * 2 }).map((_, subIdx) => {
               const pct = (subIdx / (rhythm.beatsPerMeasure * 2)) * 100;
@@ -321,7 +404,7 @@ export const RhythmTapStage: React.FC<RhythmTapStageProps> = ({
                   key={`target-${i}`}
                   style={{ left: `${(hb / rhythm.beatsPerMeasure) * 100}%` }}
                   title="Hedef vuruş"
-                  className="absolute top-2.5 -translate-x-1/2 w-3 h-3 rounded-full bg-[#10B981] ring-2 ring-[#10B981]/30"
+                  className="absolute top-2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-[#10B981] ring-2 ring-[#10B981]/30"
                 />
               ))}
 
@@ -333,8 +416,8 @@ export const RhythmTapStage: React.FC<RhythmTapStageProps> = ({
                   key={`user-${i}`}
                   style={{ left: `${(ub / rhythm.beatsPerMeasure) * 100}%` }}
                   className={`absolute ${
-                    evaluated ? 'bottom-2.5' : 'top-1/2 -translate-y-1/2'
-                  } -translate-x-1/2 w-3.5 h-3.5 rounded-full transition-transform ${
+                    evaluated ? 'bottom-2' : 'top-1/2 -translate-y-1/2'
+                  } -translate-x-1/2 w-3 h-3 rounded-full transition-transform ${
                     evaluated
                       ? matched
                         ? 'bg-[#FBBF24] ring-2 ring-[#FBBF24]/30'
@@ -346,22 +429,22 @@ export const RhythmTapStage: React.FC<RhythmTapStageProps> = ({
             })}
 
             {!evaluated && tappedBeats.length === 0 && phase !== 'recording' && (
-              <div className="h-full flex items-center justify-center text-xs text-[#64748B]">
+              <div className="h-full flex items-center justify-center text-[clamp(0.65rem,1.45vh,0.75rem)] text-[#64748B]">
                 Vuruşların zaman çizgisinde anlık görünür
               </div>
             )}
           </div>
 
           {evaluated && (
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#94A3B8]">
-              <div className="flex items-center gap-4">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#10B981]" />
-                  <span>Hedef ({rhythm.hitBeats.length} vuruş)</span>
+            <div className="flex flex-wrap items-center justify-between gap-1.5 text-[clamp(0.65rem,1.45vh,0.75rem)] text-[#94A3B8]">
+              <div className="flex items-center gap-3">
+                <span className="inline-flex items-center gap-1">
+                  <span className="w-2 h-2 rounded-full bg-[#10B981]" />
+                  <span>Hedef ({rhythm.hitBeats.length})</span>
                 </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#FBBF24]" />
-                  <span>Senin vuruşların ({tappedBeats.length})</span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="w-2 h-2 rounded-full bg-[#FBBF24]" />
+                  <span>Senin ({tappedBeats.length})</span>
                 </span>
               </div>
               <span className="font-mono text-[#F8FAFC] tracking-wider">
@@ -374,14 +457,14 @@ export const RhythmTapStage: React.FC<RhythmTapStageProps> = ({
 
       {/* Primary Action + Large Tactile Vuruş Pedi */}
       {!evaluated && (
-        <div className="space-y-2.5 sm:space-y-3">
+        <div className="space-y-1.5">
           {phase === 'ready' ? (
             <button
               type="button"
               onClick={startRecordingSession}
-              className="btn-gold w-full min-h-[54px] sm:min-h-[64px] mland:min-h-[48px] px-4 rounded-2xl text-sm sm:text-base flex items-center justify-center gap-2.5"
+              className="btn-gold w-full min-h-[clamp(2.75rem,6.4vh,3.6rem)] px-4 rounded-2xl text-[clamp(0.8rem,1.85vh,0.95rem)] flex items-center justify-center gap-2"
             >
-              <Play className="w-5 h-5 fill-current shrink-0" />
+              <Play className="w-4 h-4 fill-current shrink-0" />
               <span>Tartımı Tekrarla (Sayım ile Başlat)</span>
             </button>
           ) : (
@@ -392,21 +475,29 @@ export const RhythmTapStage: React.FC<RhythmTapStageProps> = ({
                 e.preventDefault();
                 handlePadHit();
               }}
-              className={`w-full min-h-[116px] sm:min-h-[132px] mland:min-h-[78px] px-3 rounded-2xl border-2 flex flex-col items-center justify-center gap-1.5 sm:gap-2 select-none touch-manipulation transition-all duration-75 ${
+              className={`w-full min-h-[clamp(4.8rem,12.5vh,7.4rem)] px-3 py-2 rounded-2xl border-2 flex flex-col items-center justify-center gap-1 select-none touch-manipulation transition-all duration-75 ${
                 phase === 'recording'
                   ? padFlash
                     ? 'bg-gradient-to-b from-[#FCD34D] to-[#F59E0B] border-[#FEF3C7] text-[#0B1221] scale-[0.985] shadow-[0_0_28px_-4px_rgba(245,158,11,0.75)]'
-                    : 'card-atelier-active text-[#F8F6F1] hover:border-[#FBBF24]'
+                    : 'bg-[#10B981]/14 border-[#34D399] text-[#F8F6F1] shadow-[0_0_24px_-8px_rgba(16,185,129,0.55)] hover:border-[#6EE7B7]'
                   : 'card-recessed border-[#F59E0B]/40 text-[#CBD5E1]'
               }`}
             >
-              <Drum className={`w-6 h-6 sm:w-7 sm:h-7 mland:w-5 mland:h-5 ${padFlash ? 'text-[#0B1221]' : 'text-[#F59E0B]'}`} />
-              <span className="font-editorial text-base sm:text-xl mland:text-base font-semibold text-center">
+              <Drum
+                className={`w-[clamp(1.25rem,3vh,1.7rem)] h-[clamp(1.25rem,3vh,1.7rem)] ${
+                  padFlash
+                    ? 'text-[#0B1221]'
+                    : phase === 'recording'
+                      ? 'text-[#34D399]'
+                      : 'text-[#F59E0B]'
+                }`}
+              />
+              <span className="font-editorial text-[clamp(0.9rem,2.2vh,1.2rem)] font-bold text-center leading-tight">
                 {phase === 'count_in'
-                  ? `Hazırlan... (${recordCountInBeat + 1} / ${rhythm.beatsPerMeasure})`
-                  : 'VURUŞ PEDİ — Dokun veya Boşluk’a Bas'}
+                  ? `Hazırlan... (${Math.max(1, recordCountInBeat + 1)} / ${rhythm.beatsPerMeasure})`
+                  : 'SIRA SENDE! — Dokun veya Boşluk’a Bas'}
               </span>
-              <span className="text-[11px] sm:text-xs font-mono opacity-80">
+              <span className="text-[clamp(0.65rem,1.45vh,0.76rem)] font-mono opacity-85">
                 {phase === 'recording'
                   ? `Kaydedilen vuruş: ${tappedBeats.length}`
                   : 'Sayım biter bitmez 1. vuruşla başla'}
@@ -419,9 +510,9 @@ export const RhythmTapStage: React.FC<RhythmTapStageProps> = ({
               <button
                 type="button"
                 onClick={startRecordingSession}
-                className="btn-surface min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs text-[#94A3B8] hover:text-[#F8F6F1] inline-flex items-center gap-1.5"
+                className="btn-surface min-h-[32px] px-3 py-1 rounded-xl text-[11px] text-[#94A3B8] hover:text-[#F8F6F1] inline-flex items-center gap-1.5"
               >
-                <RotateCcw className="w-3.5 h-3.5" />
+                <RotateCcw className="w-3 h-3" />
                 <span>Sayımı Baştan Al</span>
               </button>
             </div>

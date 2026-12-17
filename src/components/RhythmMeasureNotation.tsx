@@ -7,11 +7,17 @@ interface RhythmMeasureNotationProps {
   revealed: boolean;
   isCorrect?: boolean;
   activeNoteIndex?: number;
+  headerTitle?: string;
+  headerBadge?: string;
+  headerRightText?: string;
+  footerText?: string;
   className?: string;
 }
 
 interface PositionedNote {
   flatIndex: number;
+  /** Sounding hit index for audio sync (null for rests) */
+  soundIndex: number | null;
   value: RhythmNoteValue;
   beats: number;
   x: number;
@@ -51,6 +57,10 @@ export const RhythmMeasureNotation: React.FC<RhythmMeasureNotationProps> = ({
   revealed,
   isCorrect,
   activeNoteIndex = -1,
+  headerTitle,
+  headerBadge,
+  headerRightText,
+  footerText,
   className = '',
 }) => {
   // Staff geometry (5 crisp ivory lines, span = 48px, identical line spacing to MusicalStaff)
@@ -85,6 +95,8 @@ export const RhythmMeasureNotation: React.FC<RhythmMeasureNotationProps> = ({
         return 1.02;
       case 'sixteenth':
         return 0.88;
+      case 'quarter_rest':
+        return 1.25;
     }
   };
 
@@ -101,6 +113,7 @@ export const RhythmMeasureNotation: React.FC<RhythmMeasureNotationProps> = ({
 
   let cursor = 0;
   let flatCounter = 0;
+  let soundCounter = 0;
   const positionedGroups: PositionedGroup[] = measure.groups.map((grp, gIdx) => {
     if (gIdx > 0) {
       cursor += GROUP_GAP_WEIGHT;
@@ -111,8 +124,10 @@ export const RhythmMeasureNotation: React.FC<RhythmMeasureNotationProps> = ({
       const x = CONTENT_LEFT + (cursor + w * 0.44) * unitPx;
       const stemX = x + 6.9;
       cursor += w;
+      const isRest = it.value === 'quarter_rest';
       const positioned: PositionedNote = {
         flatIndex: flatCounter++,
+        soundIndex: isRest ? null : soundCounter++,
         value: it.value,
         beats: it.beats,
         x,
@@ -142,16 +157,28 @@ export const RhythmMeasureNotation: React.FC<RhythmMeasureNotationProps> = ({
         : 'text-[#FB7185]';
 
   return (
-    <div className={`rounded-2xl bg-[#111B30] border border-[#F8FAFC]/8 px-3 py-2.5 sm:px-4 sm:py-3.5 mland:px-3 mland:py-2 space-y-2 ${className}`}>
+    <div className={`rounded-xl sm:rounded-2xl bg-[#111B30] border border-[#F8FAFC]/8 px-2.5 py-1.5 sm:px-3 sm:py-2 space-y-1 ${className}`}>
       {/* Unboxed Conservatory Metadata Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs text-[#94A3B8]">
-        <div className="flex items-center gap-2">
-          <span className="font-medium text-[#FCD34D]">Ölçü Okuma</span>
+      <div className="flex flex-wrap items-center justify-between gap-1.5 text-[clamp(0.625rem,1.4vh,0.75rem)] text-[#94A3B8]">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <span
+            className={`font-semibold shrink-0 ${
+              revealed
+                ? isCorrect
+                  ? 'text-[#34D399]'
+                  : 'text-[#FCD34D]'
+                : 'text-[#FCD34D]'
+            }`}
+          >
+            {headerTitle ?? 'Ölçü Okuma'}
+          </span>
           <span aria-hidden="true" className="text-[#475569]">·</span>
-          <span className={`font-semibold ${difficultyTone}`}>{measure.difficultyLabel} Seviye</span>
+          <span className={`font-semibold truncate ${headerBadge ? 'text-[#CBD5E1]' : difficultyTone}`}>
+            {headerBadge ?? `${measure.difficultyLabel} Seviye`}
+          </span>
         </div>
-        <span className="font-mono tabular-nums text-[#CBD5E1]">
-          {revealed ? measure.mathProof : 'Ölçü sayısını (?) bul'}
+        <span className="font-mono tabular-nums text-[#CBD5E1] shrink-0">
+          {headerRightText ?? (revealed ? measure.mathProof : 'Ölçü sayısını (?) bul')}
         </span>
       </div>
 
@@ -159,7 +186,7 @@ export const RhythmMeasureNotation: React.FC<RhythmMeasureNotationProps> = ({
       <div className="w-full overflow-x-auto touch-pan-x">
         <svg
           viewBox={`0 0 ${SVG_W} ${SVG_H}`}
-          className="w-full min-w-[300px] h-auto max-h-[178px] sm:max-h-[186px] mland:max-h-[112px] select-none"
+          className="w-full min-w-[260px] h-[clamp(74px,13.5vh,126px)] landscape:h-[clamp(80px,22vh,138px)] max-h-[17.5vh] landscape:max-h-[28vh] select-none"
           role="img"
           aria-label="Ritim ölçüsü nota gösterimi"
         >
@@ -290,7 +317,9 @@ export const RhythmMeasureNotation: React.FC<RhythmMeasureNotationProps> = ({
             }
 
             const isQuarterTriplet = group.triplet && !isBeamedGroup;
-            const groupActive = notes.some((n) => n.flatIndex === activeNoteIndex);
+            const groupActive = notes.some(
+              (n) => n.soundIndex !== null && n.soundIndex === activeNoteIndex
+            );
             const beamStroke = groupActive ? '#FDE68A' : '#F8FAFC';
 
             return (
@@ -397,9 +426,30 @@ export const RhythmMeasureNotation: React.FC<RhythmMeasureNotationProps> = ({
                   </g>
                 )}
 
-                {/* Individual Noteheads, Stems, Standalone Flags & Augmentation Dots */}
+                {/* Individual Noteheads, Rests, Stems, Standalone Flags & Augmentation Dots */}
                 {notes.map((n) => {
-                  const isActive = n.flatIndex === activeNoteIndex;
+                  if (n.value === 'quarter_rest') {
+                    // Classic calligraphic quarter rest (Dörtlük Es) centered vertically on staff lines 2..4
+                    return (
+                      <g key={`n-${n.flatIndex}`} aria-label="Dörtlük es">
+                        <path
+                          d={`M ${n.x - 3} 59
+                              L ${n.x + 5.5} 69.5
+                              L ${n.x - 3.5} 79.5
+                              L ${n.x + 5} 89.5
+                              C ${n.x - 1.5} 88.5, ${n.x - 5.5} 92.5, ${n.x - 2.5} 98.5
+                              C ${n.x - 1} 101.2, ${n.x + 2.5} 102, ${n.x + 4.5} 101`}
+                          fill="none"
+                          stroke="#FBBF24"
+                          strokeWidth="2.9"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </g>
+                    );
+                  }
+
+                  const isActive = n.soundIndex !== null && n.soundIndex === activeNoteIndex;
                   const hollow = isHollowNote(n.value);
                   const dotted = hasDot(n.value);
                   const noteColor = isActive ? '#FDE68A' : '#F8FAFC';
@@ -543,11 +593,12 @@ export const RhythmMeasureNotation: React.FC<RhythmMeasureNotationProps> = ({
       </div>
 
       {/* Quiet Unboxed Educational Footnote */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[#F8FAFC]/6 text-xs text-[#94A3B8]">
-        <span>
-          {revealed
-            ? measure.formulaText
-            : 'İpucu: 1’lik = 4 · 2’lik = 2 · 4’lük = 1 · 8’lik = ½ · 16’lık = ¼ · Nokta +½ ekler'}
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 border-t border-[#F8FAFC]/6 text-[clamp(0.625rem,1.35vh,0.75rem)] text-[#94A3B8]">
+        <span className="truncate">
+          {footerText ??
+            (revealed
+              ? measure.formulaText
+              : 'İpucu: 1’lik = 4 · 2’lik = 2 · 4’lük = 1 · 8’lik = ½ · 16’lık = ¼ · Nokta +½ ekler')}
         </span>
       </div>
     </div>

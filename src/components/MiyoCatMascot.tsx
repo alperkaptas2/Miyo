@@ -9,13 +9,14 @@ interface MiyoCatMascotProps {
   size?: 'sm' | 'md' | 'lg';
   layout?: 'horizontal' | 'vertical';
   accentLabel?: string;
+  compact?: boolean;
   className?: string;
 }
 
 const SIZE_CLASS_MAP = {
-  sm: 'w-[74px] h-[74px] sm:w-[112px] sm:h-[112px] mland:w-[64px] mland:h-[64px]',
-  md: 'w-[120px] h-[120px] sm:w-[176px] sm:h-[176px] mland:w-[96px] mland:h-[96px]',
-  lg: 'w-[140px] h-[140px] sm:w-[216px] sm:h-[216px] mland:w-[108px] mland:h-[108px]',
+  sm: 'w-[clamp(48px,8.5vh,84px)] h-[clamp(48px,8.5vh,84px)]',
+  md: 'w-[clamp(72px,13vh,128px)] h-[clamp(72px,13vh,128px)]',
+  lg: 'w-[clamp(92px,16vh,156px)] h-[clamp(92px,16vh,156px)]',
 };
 
 function lerp(a: number, b: number, t: number): number {
@@ -36,10 +37,13 @@ export const MiyoCatMascot: React.FC<MiyoCatMascotProps> = ({
   size = 'md',
   layout = 'horizontal',
   accentLabel,
+  compact = false,
   className = '',
 }) => {
   const uid = useId().replace(/:/g, '');
-  const sizeClasses = SIZE_CLASS_MAP[size];
+  const sizeClasses = compact
+    ? 'w-[clamp(42px,7vh,66px)] h-[clamp(42px,7vh,66px)]'
+    : SIZE_CLASS_MAP[size];
 
   const [isPetted, setIsPetted] = useState(false);
   const petTimerRef = useRef<number | null>(null);
@@ -1016,7 +1020,11 @@ export const MiyoCatMascot: React.FC<MiyoCatMascotProps> = ({
       {/* Refined Conservatory Speech Bubble */}
       {speech && (
         <div
-          className={`relative flex-1 min-w-0 rounded-2xl card-recessed px-3.5 py-2.5 sm:px-5 sm:py-4 mland:px-3 mland:py-2 transition-colors duration-200 ${
+          className={`relative flex-1 min-w-0 rounded-xl sm:rounded-2xl card-recessed transition-colors duration-200 ${
+            compact
+              ? 'px-2.5 py-1.5 sm:px-3 sm:py-2'
+              : 'px-3 py-2 sm:px-4 sm:py-3'
+          } ${
             isHappy
               ? '!border-[#10B981]/40'
               : isHint
@@ -1024,7 +1032,7 @@ export const MiyoCatMascot: React.FC<MiyoCatMascotProps> = ({
                 : ''
           }`}
         >
-          <div className="flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs text-[#94A3B8] mb-1 sm:mb-1.5 mland:mb-0.5">
+          <div className="flex items-center gap-1.5 text-[clamp(0.625rem,1.35vh,0.72rem)] text-[#94A3B8] mb-0.5">
             <span className="font-semibold text-[#FBBF24] shrink-0">Miyo</span>
             <span aria-hidden="true" className="text-[#475569]">
               ·
@@ -1034,7 +1042,7 @@ export const MiyoCatMascot: React.FC<MiyoCatMascotProps> = ({
                 ? 'Mırlıyor...'
                 : accentLabel ??
                   (isHappy
-                    ? 'Miyavlayarak kutluyor'
+                    ? 'Kutluyor'
                     : isHint
                       ? 'Kulak İpucu'
                       : isTalking
@@ -1042,7 +1050,13 @@ export const MiyoCatMascot: React.FC<MiyoCatMascotProps> = ({
                         : 'Konservatuvar Rehberi')}
             </span>
           </div>
-          <p className="text-[13px] sm:text-[15px] mland:text-xs leading-snug sm:leading-relaxed text-[#F8F6F1]/95">
+          <p
+            className={`leading-snug text-[#F8F6F1]/95 ${
+              compact
+                ? 'text-[clamp(0.7rem,1.55vh,0.82rem)] line-clamp-2'
+                : 'text-[clamp(0.75rem,1.75vh,0.92rem)] line-clamp-3'
+            }`}
+          >
             {speech}
           </p>
         </div>

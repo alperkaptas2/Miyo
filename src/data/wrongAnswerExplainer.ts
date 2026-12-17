@@ -79,24 +79,46 @@ export function buildWrongChoiceExplanation(
   const chosenOption = question.options?.find((o) => o.id === selectedOptionId);
   const chosenLabel = chosenOption?.label ?? selectedOptionId;
 
-  if (question.kind === 'note_reading' && question.spelledNote) {
-    const target = question.spelledNote;
-    const clefTitle = question.clef === 'bass' ? 'Fa Anahtarı' : 'Sol Anahtarı';
-    const posText = describeStaffPosition(target.diatonicStep);
-    const chosenBase = chosenLabel.replace(/[♯♭♮]/g, '');
-    const targetBase = target.solfege.replace(/[♯♭♮]/g, '');
-
-    if (chosenBase === targetBase) {
-      const accDetail =
-        target.accidental === 'sharp'
-          ? 'önündeki diyez (♯) notayı yarım ses tizleştirir'
-          : target.accidental === 'flat'
-            ? 'önündeki bemol (♭) notayı yarım ses pesleştirir'
-            : 'diyez veya bemol olmadığı için doğal halindedir';
-      return `Sen ${chosenLabel} seçtin; oysa notanın ${accDetail}, doğrusu ${target.solfege}.`;
+  if (question.kind === 'note_reading') {
+    if (question.hideClefLabel || question.correctOptionId?.startsWith('clef-')) {
+      const clefAnchorMap: Record<string, string> = {
+        'clef-treble': 'Sol Anahtarı’nın kıvrımı 2. çizgiyi (Sol4) sarar',
+        'clef-alto': 'Alto Do Anahtarı’nın orta girintisi 3. çizgiyi (Orta Do) gösterir',
+        'clef-tenor': 'Tenor Do Anahtarı’nın orta girintisi 4. çizgiyi (Orta Do) gösterir',
+        'clef-bass': 'Fa Anahtarı’nın iki noktası 4. çizgiyi (Fa3) ortalar',
+      };
+      const correctAnchor =
+        (question.correctOptionId && clefAnchorMap[question.correctOptionId]) ||
+        `${question.answerTitle} kendi referans çizgisine oturur`;
+      return `Sen ${chosenLabel} seçtin; oysa dizekteki işaret ${question.answerTitle}. ${correctAnchor}.`;
     }
 
-    return `Sen ${chosenLabel} seçtin; oysa ${clefTitle}’nda ${posText} duran bu nota ${target.solfege}.`;
+    if (question.spelledNote) {
+      const target = question.spelledNote;
+      const clefTitle =
+        question.clef === 'bass'
+          ? 'Fa Anahtarı'
+          : question.clef === 'alto'
+            ? 'Alto Do Anahtarı'
+            : question.clef === 'tenor'
+              ? 'Tenor Do Anahtarı'
+              : 'Sol Anahtarı';
+      const posText = describeStaffPosition(target.diatonicStep);
+      const chosenBase = chosenLabel.replace(/[♯♭♮]/g, '');
+      const targetBase = target.solfege.replace(/[♯♭♮]/g, '');
+
+      if (chosenBase === targetBase) {
+        const accDetail =
+          target.accidental === 'sharp'
+            ? 'önündeki diyez (♯) notayı yarım ses tizleştirir'
+            : target.accidental === 'flat'
+              ? 'önündeki bemol (♭) notayı yarım ses pesleştirir'
+              : 'diyez veya bemol olmadığı için doğal halindedir';
+        return `Sen ${chosenLabel} seçtin; oysa notanın ${accDetail}, doğrusu ${target.solfege}.`;
+      }
+
+      return `Sen ${chosenLabel} seçtin; oysa ${clefTitle}’nda ${posText} duran bu nota ${target.solfege}.`;
+    }
   }
 
   if (question.kind === 'time_signature' && question.timeSignatureData) {

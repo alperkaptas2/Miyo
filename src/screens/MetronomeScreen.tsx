@@ -316,31 +316,31 @@ export const MetronomeScreen: React.FC<MetronomeScreenProps> = ({ isGlobalMuted,
     activeBeatIndex >= 0 ? (accents[activeBeatIndex] ?? 1) : 0;
 
   return (
-    <div className="w-full max-w-2xl mx-auto">
+    <div className="w-full max-w-2xl landscape:max-w-4xl mx-auto flex-1 min-h-0 flex flex-col overflow-hidden">
       {/* Main Conservatory Metronome Console */}
       <section
-        className={`relative card-atelier rounded-[26px] sm:rounded-[30px] p-4 sm:p-6 mland:p-3.5 transition-shadow duration-150 ${
+        className={`relative flex-1 min-h-0 flex flex-col justify-between card-atelier rounded-[20px] sm:rounded-[26px] p-[clamp(0.55rem,1.4vh,1.25rem)] overflow-hidden transition-shadow duration-150 ${
           downbeatFlash
             ? 'border-[#F59E0B]/55 shadow-[0_0_40px_-10px_rgba(245,158,11,0.34)]'
             : ''
         }`}
       >
         {/* Top Bar: Circular Close (X) Button on Left + 2-Dot Page Indicator in Center */}
-        <div className="flex items-center justify-between mb-3.5 sm:mb-5 mland:mb-2.5">
+        <div className="shrink-0 flex items-center justify-between mb-[clamp(0.25rem,0.9vh,0.75rem)]">
           <button
             type="button"
             onClick={handleClose}
             aria-label="Metronomu kapat ve seviyelere dön"
-            className="w-10 h-10 mland:w-9 mland:h-9 rounded-full bg-[#152036] border border-[#F8F6F1]/10 text-[#CBD5E1] hover:text-[#F8F6F1] hover:border-[#F59E0B]/40 flex items-center justify-center active:scale-95 transition-all shrink-0"
+            className="w-9 h-9 rounded-full bg-[#152036] border border-[#F8F6F1]/10 text-[#CBD5E1] hover:text-[#F8F6F1] hover:border-[#F59E0B]/40 flex items-center justify-center active:scale-95 transition-all shrink-0"
           >
-            <X className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
+            <X className="w-4 h-4" />
           </button>
 
           {/* Interactive 2-Dot Page Switcher */}
           <div
             role="tablist"
             aria-label="Metronom görünüm sayfaları"
-            className="flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-[#0B1221]/65 border border-[#F8F6F1]/8"
+            className="flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#0B1221]/65 border border-[#F8F6F1]/8"
           >
             <button
               type="button"
@@ -348,7 +348,7 @@ export const MetronomeScreen: React.FC<MetronomeScreenProps> = ({ isGlobalMuted,
               aria-selected={pageIndex === 0}
               aria-label="Ana metronom ekranı"
               onClick={() => setPageIndex(0)}
-              className="min-w-[24px] min-h-[24px] flex items-center justify-center"
+              className="min-w-[22px] min-h-[22px] flex items-center justify-center"
             >
               <span
                 className={`block rounded-full transition-all duration-200 ${
@@ -364,7 +364,7 @@ export const MetronomeScreen: React.FC<MetronomeScreenProps> = ({ isGlobalMuted,
               aria-selected={pageIndex === 1}
               aria-label="Hızlı tempolar ve ses ayarları"
               onClick={() => setPageIndex(1)}
-              className="min-w-[24px] min-h-[24px] flex items-center justify-center"
+              className="min-w-[22px] min-h-[22px] flex items-center justify-center"
             >
               <span
                 className={`block rounded-full transition-all duration-200 ${
@@ -376,14 +376,13 @@ export const MetronomeScreen: React.FC<MetronomeScreenProps> = ({ isGlobalMuted,
             </button>
           </div>
 
-          {/* Right symmetry slot — surfaces muted warning if global sound is off */}
-          <div className="w-10 h-10 mland:w-9 mland:h-9 flex items-center justify-end shrink-0">
+          <div className="w-9 h-9 flex items-center justify-end shrink-0">
             {isGlobalMuted && (
               <span
                 title="Uygulama sesi kapalı"
-                className="w-9 h-9 rounded-full bg-[#F43F5E]/14 border border-[#F43F5E]/35 text-[#FB7185] flex items-center justify-center"
+                className="w-8 h-8 rounded-full bg-[#F43F5E]/14 border border-[#F43F5E]/35 text-[#FB7185] flex items-center justify-center"
               >
-                <VolumeX className="w-4 h-4" />
+                <VolumeX className="w-3.5 h-3.5" />
               </span>
             )}
           </div>
@@ -391,13 +390,13 @@ export const MetronomeScreen: React.FC<MetronomeScreenProps> = ({ isGlobalMuted,
 
         {/* PAGE 0: SOUNDBRENNER-INSPIRED METRONOME CONSOLE */}
         {pageIndex === 0 ? (
-          <div className="flex flex-col mland:grid mland:grid-cols-12 mland:gap-4 mland:items-center">
-            {/* Left/Top Zone: Beat Accent Columns + 3 Control Buttons */}
-            <div className="mland:col-span-6 flex flex-col gap-4 sm:gap-5 mland:gap-3">
-              {/* Beat Accent Columns (4 vertical bars by default, 3 segments each) */}
-              <div className="space-y-1.5">
+          <div className="flex-1 min-h-0 flex flex-col justify-between gap-[clamp(0.25rem,1vh,0.75rem)] landscape:grid landscape:grid-cols-2 landscape:gap-[clamp(0.75rem,2vw,1.5rem)] landscape:items-center">
+            {/* Portrait Top / Landscape Left Column: Beat Accent Columns + 3 Control Buttons (+ Landscape Play/Vur) */}
+            <div className="flex flex-col justify-center gap-[clamp(0.35rem,1.2vh,0.9rem)] min-h-0">
+              {/* Beat Accent Columns */}
+              <div className="space-y-1">
                 <div
-                  className="grid gap-2 sm:gap-2.5 mx-auto w-full max-w-[360px]"
+                  className="grid gap-1.5 sm:gap-2 mx-auto w-full max-w-[340px]"
                   style={{
                     gridTemplateColumns: `repeat(${accents.length}, minmax(0, 1fr))`,
                   }}
@@ -414,9 +413,9 @@ export const MetronomeScreen: React.FC<MetronomeScreenProps> = ({ isGlobalMuted,
                         data-sound-custom="true"
                         onClick={() => handleCycleBeatAccent(beatIdx)}
                         aria-label={`${beatIdx + 1}. vuruş şiddeti: ${ACCENT_LABELS[level]}. Değiştirmek için dokunun.`}
-                        className={`group relative flex flex-col gap-1.5 p-1.5 sm:p-2 rounded-[16px] sm:rounded-[18px] border transition-all duration-100 active:scale-[0.97] ${
+                        className={`group relative flex flex-col gap-1 p-1.5 rounded-[14px] border transition-all duration-100 active:scale-[0.97] ${
                           isPrimaryFlash
-                            ? 'bg-[#F59E0B]/16 border-[#FBBF24] shadow-[0_0_24px_-4px_rgba(245,158,11,0.68)] -translate-y-0.5'
+                            ? 'bg-[#F59E0B]/16 border-[#FBBF24] shadow-[0_0_20px_-4px_rgba(245,158,11,0.68)] -translate-y-0.5'
                             : isCurrentBeat
                               ? 'bg-[#F59E0B]/10 border-[#F59E0B]/55'
                               : isMutedBeat
@@ -424,7 +423,6 @@ export const MetronomeScreen: React.FC<MetronomeScreenProps> = ({ isGlobalMuted,
                                 : 'bg-[#0E172A]/85 border-[#F8F6F1]/10 hover:border-[#F59E0B]/35'
                         }`}
                       >
-                        {/* 3 Horizontal Stacked Intensity Segments (Top = 3, Mid = 2, Bottom = 1) */}
                         {[3, 2, 1].map((threshold) => {
                           const isFilled = level >= threshold;
                           const segActiveGlow = isPrimaryFlash && isFilled;
@@ -432,9 +430,9 @@ export const MetronomeScreen: React.FC<MetronomeScreenProps> = ({ isGlobalMuted,
                           return (
                             <span
                               key={threshold}
-                              className={`block w-full h-4 sm:h-5 mland:h-3.5 rounded-[7px] transition-all duration-100 ${
+                              className={`block w-full h-[clamp(0.6rem,1.65vh,1.1rem)] rounded-[6px] transition-all duration-100 ${
                                 segActiveGlow
-                                  ? 'bg-gradient-to-b from-[#FEF08A] via-[#FBBF24] to-[#F59E0B] shadow-[0_0_14px_rgba(251,191,36,0.85)]'
+                                  ? 'bg-gradient-to-b from-[#FEF08A] via-[#FBBF24] to-[#F59E0B] shadow-[0_0_12px_rgba(251,191,36,0.85)]'
                                   : isFilled
                                     ? threshold === 3
                                       ? 'bg-gradient-to-b from-[#FCD34D] to-[#F59E0B]'
@@ -449,7 +447,6 @@ export const MetronomeScreen: React.FC<MetronomeScreenProps> = ({ isGlobalMuted,
                           );
                         })}
 
-                        {/* Subtle Beat Index Number */}
                         <span
                           className={`text-[10px] font-mono tabular-nums text-center leading-none pt-0.5 transition-colors ${
                             isPrimaryFlash
@@ -466,77 +463,69 @@ export const MetronomeScreen: React.FC<MetronomeScreenProps> = ({ isGlobalMuted,
                   })}
                 </div>
 
-                {/* Quiet unboxed helper line explaining tap-to-cycle accent */}
-                <div className="flex items-center justify-center gap-2 text-[11px] text-[#94A3B8]">
-                  <span>Vurgu değiştirmek için vuruşlara dokun</span>
-                  <span aria-hidden="true" className="text-[#475569]">
-                    ·
-                  </span>
-                  <span className="font-mono tabular-nums text-[#CBD5E1]">
-                    {currentTimeSig.id}
-                  </span>
+                <div className="flex items-center justify-center gap-1.5 text-[clamp(0.625rem,1.4vh,0.72rem)] text-[#94A3B8]">
+                  <span>Vurgu için vuruşlara dokun</span>
+                  <span aria-hidden="true" className="text-[#475569]">·</span>
+                  <span className="font-mono tabular-nums text-[#CBD5E1]">{currentTimeSig.id}</span>
                 </div>
               </div>
 
               {/* 3 Middle Control Rounded-Square Buttons */}
-              <div className="flex items-center justify-center gap-3 sm:gap-4">
-                {/* Left: Time Signature Selector (minimal 4/ aesthetic) */}
+              <div className="flex items-center justify-center gap-3">
                 <button
                   type="button"
                   onClick={() => setActiveSheet('timeSig')}
                   aria-label={`Ölçü birimi ${currentTimeSig.id}, değiştirmek için dokunun`}
-                  className="btn-surface w-[60px] h-[60px] sm:w-[66px] sm:h-[66px] mland:w-[54px] mland:h-[54px] rounded-[18px] flex flex-col items-center justify-center relative"
+                  className="btn-surface w-[clamp(2.85rem,7vh,3.75rem)] h-[clamp(2.85rem,7vh,3.75rem)] rounded-[16px] flex flex-col items-center justify-center relative"
                 >
-                  <span className="font-mono font-semibold text-lg sm:text-xl leading-none text-[#F8F6F1] tabular-nums tracking-tighter">
+                  <span className="font-mono font-semibold text-[clamp(0.95rem,2.2vh,1.2rem)] leading-none text-[#F8F6F1] tabular-nums tracking-tighter">
                     {currentTimeSig.numerator}
                     <span className="text-[#F59E0B] font-normal ml-0.5">/</span>
                   </span>
-                  <span className="font-mono text-[10px] text-[#94A3B8] leading-none mt-1 tabular-nums">
+                  <span className="font-mono text-[10px] text-[#94A3B8] leading-none mt-0.5 tabular-nums">
                     {currentTimeSig.denominator}
                   </span>
                 </button>
 
-                {/* Center: Subdivision Selector */}
                 <button
                   type="button"
                   onClick={() => setActiveSheet('subdivision')}
-                  aria-label={`Nota bölünmesi seçici`}
-                  className={`btn-surface w-[60px] h-[60px] sm:w-[66px] sm:h-[66px] mland:w-[54px] mland:h-[54px] rounded-[18px] flex flex-col items-center justify-center ${
+                  aria-label="Nota bölünmesi seçici"
+                  className={`btn-surface w-[clamp(2.85rem,7vh,3.75rem)] h-[clamp(2.85rem,7vh,3.75rem)] rounded-[16px] flex flex-col items-center justify-center ${
                     subdivision !== 'quarter' ? 'border-[#F59E0B]/45 text-[#FCD34D]' : 'text-[#F8F6F1]'
                   }`}
                 >
                   <SubdivisionIcon
                     subdivision={subdivision}
-                    className="w-7 h-7 sm:w-8 sm:h-8 mland:w-6 mland:h-6"
+                    className="w-[clamp(1.35rem,3.2vh,1.8rem)] h-[clamp(1.35rem,3.2vh,1.8rem)]"
                   />
                 </button>
 
-                {/* Right: More Settings / Sound Kit Menu (...) */}
                 <button
                   type="button"
                   onClick={() => setActiveSheet('settings')}
                   aria-label="Metronom ses ve ayar menüsü"
-                  className="btn-surface w-[60px] h-[60px] sm:w-[66px] sm:h-[66px] mland:w-[54px] mland:h-[54px] rounded-[18px] flex items-center justify-center text-[#CBD5E1] hover:text-[#F8F6F1]"
+                  className="btn-surface w-[clamp(2.85rem,7vh,3.75rem)] h-[clamp(2.85rem,7vh,3.75rem)] rounded-[16px] flex items-center justify-center text-[#CBD5E1] hover:text-[#F8F6F1]"
                 >
-                  <MoreHorizontal className="w-6 h-6" />
+                  <MoreHorizontal className="w-5 h-5" />
                 </button>
               </div>
 
-              {/* Landscape-Only Bottom Play & Vur Bar (nested neatly in left column on landscape) */}
-              <div className="hidden mland:flex items-center justify-center gap-4 pt-1">
+              {/* Landscape-Only Play & Vur Bar inside Left Column */}
+              <div className="hidden landscape:flex items-center justify-center gap-3 pt-1">
                 <button
                   type="button"
                   data-sound-custom="true"
                   onClick={togglePlayback}
                   aria-label={isPlaying ? 'Metronomu durdur' : 'Metronomu başlat'}
-                  className={`w-[62px] h-[54px] rounded-[18px] flex items-center justify-center transition-all active:scale-95 ${
+                  className={`w-[clamp(3.4rem,9vh,4.2rem)] h-[clamp(2.8rem,7.5vh,3.5rem)] rounded-[16px] flex items-center justify-center transition-all active:scale-95 ${
                     isPlaying ? 'btn-gold' : 'btn-surface border-[#F59E0B]/35 text-[#FBBF24]'
                   }`}
                 >
                   {isPlaying ? (
-                    <Pause className="w-6 h-6 fill-current" />
+                    <Pause className="w-5 h-5 fill-current" />
                   ) : (
-                    <Play className="w-6 h-6 fill-current ml-0.5" />
+                    <Play className="w-5 h-5 fill-current ml-0.5" />
                   )}
                 </button>
 
@@ -545,7 +534,7 @@ export const MetronomeScreen: React.FC<MetronomeScreenProps> = ({ isGlobalMuted,
                   data-sound-custom="true"
                   onClick={handleTapTempo}
                   aria-label="Tempo belirlemek için ritme göre vurun"
-                  className={`w-[78px] h-[54px] rounded-[18px] text-sm font-semibold tracking-wide flex items-center justify-center transition-all active:scale-95 ${
+                  className={`w-[clamp(4rem,10.5vh,4.8rem)] h-[clamp(2.8rem,7.5vh,3.5rem)] rounded-[16px] text-[clamp(0.8rem,2vh,0.95rem)] font-semibold tracking-wide flex items-center justify-center transition-all active:scale-95 ${
                     tapActivePulse
                       ? 'bg-[#F59E0B]/24 border border-[#FBBF24] text-[#FEF08A]'
                       : 'btn-surface text-[#F8F6F1]'
@@ -556,23 +545,23 @@ export const MetronomeScreen: React.FC<MetronomeScreenProps> = ({ isGlobalMuted,
               </div>
             </div>
 
-            {/* Right/Bottom Zone: Tempo Display + Jog Wheel + Portrait/Desktop Bottom Control Bar */}
-            <div className="mland:col-span-6 flex flex-col items-center mt-5 sm:mt-6 mland:mt-0">
-              {/* Centered Tempo Display: Italian Term + Large Bold BPM + Fine BPM Label */}
-              <div className="flex flex-col items-center text-center mb-3 sm:mb-4 mland:mb-1.5">
-                <div className="font-editorial text-lg sm:text-xl mland:text-base font-medium text-[#FCD34D] tracking-tight">
+            {/* Portrait Bottom / Landscape Right Column: Tempo Display + Jog Wheel + Portrait Bottom Bar */}
+            <div className="flex-1 min-h-0 flex flex-col items-center justify-between landscape:justify-center gap-[clamp(0.25rem,0.9vh,0.65rem)]">
+              {/* Centered Tempo Display */}
+              <div className="flex flex-col items-center text-center shrink-0">
+                <div className="font-editorial text-[clamp(0.875rem,2.1vh,1.2rem)] font-medium text-[#FCD34D] tracking-tight leading-tight">
                   {tempoMarking.name}
                 </div>
 
-                <div className="flex items-center justify-center gap-3 sm:gap-4 mt-0.5">
+                <div className="flex items-center justify-center gap-2.5 sm:gap-3.5">
                   <button
                     type="button"
                     data-sound-custom="true"
                     onClick={() => updateBpm(bpm - 1, true)}
                     aria-label="Temoyu 1 BPM azalt"
-                    className="w-9 h-9 rounded-full bg-[#131D33]/80 border border-[#F8F6F1]/8 text-[#94A3B8] hover:text-[#F8F6F1] hover:border-[#F59E0B]/35 flex items-center justify-center active:scale-90 transition-all"
+                    className="w-8 h-8 rounded-full bg-[#131D33]/80 border border-[#F8F6F1]/8 text-[#94A3B8] hover:text-[#F8F6F1] hover:border-[#F59E0B]/35 flex items-center justify-center active:scale-90 transition-all"
                   >
-                    <Minus className="w-4 h-4" />
+                    <Minus className="w-3.5 h-3.5" />
                   </button>
 
                   {isEditingBpm ? (
@@ -588,7 +577,7 @@ export const MetronomeScreen: React.FC<MetronomeScreenProps> = ({ isGlobalMuted,
                         if (e.key === 'Enter') commitBpmDraft();
                         if (e.key === 'Escape') setIsEditingBpm(false);
                       }}
-                      className="w-[120px] sm:w-[144px] bg-[#0B1221] border border-[#F59E0B] rounded-2xl text-center font-mono tabular-nums font-bold text-4xl sm:text-5xl text-[#F8F6F1] py-0.5 outline-none"
+                      className="w-[112px] bg-[#0B1221] border border-[#F59E0B] rounded-xl text-center font-mono tabular-nums font-bold text-[clamp(1.85rem,5vh,3rem)] text-[#F8F6F1] py-0.5 outline-none"
                     />
                   ) : (
                     <button
@@ -598,7 +587,7 @@ export const MetronomeScreen: React.FC<MetronomeScreenProps> = ({ isGlobalMuted,
                         setIsEditingBpm(true);
                       }}
                       title="Doğrudan BPM girmek için tıklayın"
-                      className="font-mono tabular-nums font-bold text-[52px] sm:text-[62px] mland:text-[42px] leading-none tracking-tight text-[#F8F6F1] hover:text-[#FDE68A] transition-colors px-1"
+                      className="font-mono tabular-nums font-bold text-[clamp(2.1rem,5.8vh,3.4rem)] leading-none tracking-tight text-[#F8F6F1] hover:text-[#FDE68A] transition-colors px-1"
                     >
                       {bpm}
                     </button>
@@ -609,13 +598,13 @@ export const MetronomeScreen: React.FC<MetronomeScreenProps> = ({ isGlobalMuted,
                     data-sound-custom="true"
                     onClick={() => updateBpm(bpm + 1, true)}
                     aria-label="Temoyu 1 BPM artır"
-                    className="w-9 h-9 rounded-full bg-[#131D33]/80 border border-[#F8F6F1]/8 text-[#94A3B8] hover:text-[#F8F6F1] hover:border-[#F59E0B]/35 flex items-center justify-center active:scale-90 transition-all"
+                    className="w-8 h-8 rounded-full bg-[#131D33]/80 border border-[#F8F6F1]/8 text-[#94A3B8] hover:text-[#F8F6F1] hover:border-[#F59E0B]/35 flex items-center justify-center active:scale-90 transition-all"
                   >
-                    <Plus className="w-4 h-4" />
+                    <Plus className="w-3.5 h-3.5" />
                   </button>
                 </div>
 
-                <span className="text-[11px] font-medium tracking-[0.28em] text-[#94A3B8] mt-1">
+                <span className="text-[clamp(0.6rem,1.35vh,0.7rem)] font-medium tracking-[0.26em] text-[#94A3B8] mt-0.5">
                   BPM
                 </span>
               </div>
@@ -631,32 +620,31 @@ export const MetronomeScreen: React.FC<MetronomeScreenProps> = ({ isGlobalMuted,
                 onChangeBpm={updateBpm}
               />
 
-              {/* Bottom Control Bar (Portrait & Desktop): Play/Pause (Left) + Tap Tempo "Vur" (Right) */}
-              <div className="mland:hidden w-full max-w-[360px] flex items-center justify-between gap-4 mt-4 sm:mt-6 pt-1">
+              {/* Portrait-Only Bottom Control Bar: Play/Pause (Left) + Tap Tempo "Vur" (Right) */}
+              <div className="landscape:hidden shrink-0 w-full max-w-[340px] flex items-center justify-between gap-3">
                 <button
                   type="button"
                   data-sound-custom="true"
                   onClick={togglePlayback}
                   aria-label={isPlaying ? 'Metronomu durdur' : 'Metronomu başlat'}
-                  className={`relative w-[68px] h-[62px] sm:w-[74px] sm:h-[66px] rounded-[20px] flex items-center justify-center transition-all active:scale-95 ${
+                  className={`relative w-[clamp(3.5rem,8.5vh,4.4rem)] h-[clamp(2.9rem,6.8vh,3.75rem)] rounded-[18px] flex items-center justify-center transition-all active:scale-95 ${
                     isPlaying
-                      ? 'btn-gold shadow-[0_12px_30px_-8px_rgba(245,158,11,0.72)]'
+                      ? 'btn-gold shadow-[0_10px_24px_-8px_rgba(245,158,11,0.72)]'
                       : 'btn-surface border-[#F59E0B]/35 text-[#FBBF24] hover:border-[#FBBF24]/70'
                   }`}
                 >
                   {isPlaying ? (
-                    <Pause className="w-6 h-6 sm:w-7 sm:h-7 fill-current" />
+                    <Pause className="w-5 h-5 sm:w-6 sm:h-6 fill-current" />
                   ) : (
-                    <Play className="w-6 h-6 sm:w-7 sm:h-7 fill-current ml-0.5" />
+                    <Play className="w-5 h-5 sm:w-6 sm:h-6 fill-current ml-0.5" />
                   )}
                 </button>
 
-                {/* Quiet unboxed status text between Play & Vur */}
                 <div className="flex flex-col items-center text-center min-w-0">
-                  <span className="text-[11px] text-[#94A3B8] truncate">
+                  <span className="text-[clamp(0.65rem,1.45vh,0.75rem)] text-[#94A3B8] truncate">
                     {SOUND_KIT_OPTIONS.find((k) => k.id === soundKit)?.label}
                   </span>
-                  <span className="text-[11px] font-mono text-[#64748B] tabular-nums">
+                  <span className="text-[clamp(0.625rem,1.35vh,0.72rem)] font-mono text-[#64748B] tabular-nums">
                     {isPlaying
                       ? `Vuruş ${Math.max(1, activeBeatIndex + 1)} / ${accents.length}`
                       : tempoMarking.trHint}
@@ -668,7 +656,7 @@ export const MetronomeScreen: React.FC<MetronomeScreenProps> = ({ isGlobalMuted,
                   data-sound-custom="true"
                   onClick={handleTapTempo}
                   aria-label="Tap Tempo: Ritme göre vurarak tempo belirleyin"
-                  className={`w-[68px] h-[62px] sm:w-[74px] sm:h-[66px] rounded-[20px] text-[15px] font-semibold tracking-wide flex items-center justify-center transition-all active:scale-95 ${
+                  className={`w-[clamp(3.5rem,8.5vh,4.4rem)] h-[clamp(2.9rem,6.8vh,3.75rem)] rounded-[18px] text-[clamp(0.82rem,1.9vh,0.95rem)] font-semibold tracking-wide flex items-center justify-center transition-all active:scale-95 ${
                     tapActivePulse
                       ? 'bg-[#F59E0B]/24 border border-[#FBBF24] text-[#FEF08A] shadow-[0_0_20px_-4px_rgba(245,158,11,0.55)]'
                       : 'btn-surface text-[#F8F6F1]'
@@ -680,25 +668,25 @@ export const MetronomeScreen: React.FC<MetronomeScreenProps> = ({ isGlobalMuted,
             </div>
           </div>
         ) : (
-          /* PAGE 1: QUICK TEMPOS & STUDIO MIXER (accessed via the 2nd dot) */
-          <div className="space-y-5 sm:space-y-6">
+          /* PAGE 1: QUICK TEMPOS & STUDIO MIXER (compact zero-scroll fit) */
+          <div className="flex-1 min-h-0 flex flex-col justify-between gap-[clamp(0.45rem,1.2vh,0.9rem)] overflow-hidden">
             {/* Compact Live Playback Header */}
-            <div className="card-recessed rounded-2xl p-3.5 sm:p-4 flex items-center justify-between gap-3">
-              <div>
-                <div className="text-xs text-[#F59E0B] font-editorial font-medium">
+            <div className="shrink-0 card-recessed rounded-2xl p-2.5 sm:p-3.5 flex items-center justify-between gap-2.5">
+              <div className="min-w-0">
+                <div className="text-[clamp(0.7rem,1.6vh,0.82rem)] text-[#F59E0B] font-editorial font-medium truncate">
                   {tempoMarking.name} · {tempoMarking.trHint}
                 </div>
-                <div className="font-mono tabular-nums text-2xl sm:text-3xl font-bold text-[#F8F6F1] leading-tight">
-                  {bpm} <span className="text-xs font-normal tracking-widest text-[#94A3B8]">BPM</span>
+                <div className="font-mono tabular-nums text-[clamp(1.25rem,3vh,1.75rem)] font-bold text-[#F8F6F1] leading-tight">
+                  {bpm} <span className="text-[11px] font-normal tracking-widest text-[#94A3B8]">BPM</span>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
                   data-sound-custom="true"
                   onClick={() => updateBpm(bpm - 5, true)}
-                  className="btn-surface min-h-[42px] px-3 rounded-xl text-xs font-mono tabular-nums"
+                  className="btn-surface min-h-[36px] px-2.5 rounded-xl text-xs font-mono tabular-nums"
                 >
                   -5
                 </button>
@@ -706,7 +694,7 @@ export const MetronomeScreen: React.FC<MetronomeScreenProps> = ({ isGlobalMuted,
                   type="button"
                   data-sound-custom="true"
                   onClick={() => updateBpm(bpm + 5, true)}
-                  className="btn-surface min-h-[42px] px-3 rounded-xl text-xs font-mono tabular-nums"
+                  className="btn-surface min-h-[36px] px-2.5 rounded-xl text-xs font-mono tabular-nums"
                 >
                   +5
                 </button>
@@ -715,7 +703,7 @@ export const MetronomeScreen: React.FC<MetronomeScreenProps> = ({ isGlobalMuted,
                   data-sound-custom="true"
                   onClick={togglePlayback}
                   aria-label={isPlaying ? 'Durdur' : 'Başlat'}
-                  className={`min-w-[46px] min-h-[42px] rounded-xl flex items-center justify-center ${
+                  className={`min-w-[40px] min-h-[36px] rounded-xl flex items-center justify-center ${
                     isPlaying ? 'btn-gold' : 'btn-gold-ghost'
                   }`}
                 >
@@ -729,9 +717,9 @@ export const MetronomeScreen: React.FC<MetronomeScreenProps> = ({ isGlobalMuted,
             </div>
 
             {/* Classical Tempo Presets */}
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between px-0.5">
-                <h2 className="text-xs font-semibold uppercase tracking-wider text-[#CBD5E1]">
+            <div className="flex-1 min-h-0 flex flex-col justify-center gap-1.5">
+              <div className="flex items-center justify-between px-0.5 shrink-0">
+                <h2 className="text-[clamp(0.68rem,1.5vh,0.78rem)] font-semibold uppercase tracking-wider text-[#CBD5E1]">
                   Hızlı Konservatuvar Tempoları
                 </h2>
                 <button
@@ -743,7 +731,7 @@ export const MetronomeScreen: React.FC<MetronomeScreenProps> = ({ isGlobalMuted,
                 </button>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div className="grid grid-cols-2 sm:grid-cols-4 landscape:grid-cols-4 gap-1.5 sm:gap-2">
                 {QUICK_TEMPO_PRESETS.map((preset) => {
                   const isSelected = bpm === preset.bpm;
                   return (
@@ -754,19 +742,21 @@ export const MetronomeScreen: React.FC<MetronomeScreenProps> = ({ isGlobalMuted,
                         updateBpm(preset.bpm, false);
                         setPageIndex(0);
                       }}
-                      className={`m3-card-press rounded-2xl p-3 text-left border transition-all ${
+                      className={`m3-card-press rounded-xl p-[clamp(0.4rem,1vh,0.7rem)] text-left border transition-all ${
                         isSelected
                           ? 'bg-[#F59E0B]/16 border-[#F59E0B]/60'
                           : 'bg-[#121C32]/90 border-[#F8F6F1]/9 hover:border-[#F59E0B]/35'
                       }`}
                     >
-                      <div className="font-editorial text-sm font-semibold text-[#F8F6F1]">
+                      <div className="font-editorial text-[clamp(0.75rem,1.7vh,0.88rem)] font-semibold text-[#F8F6F1] truncate">
                         {preset.name}
                       </div>
-                      <div className="font-mono tabular-nums text-lg font-bold text-[#FCD34D] mt-0.5">
+                      <div className="font-mono tabular-nums text-[clamp(0.95rem,2.2vh,1.15rem)] font-bold text-[#FCD34D]">
                         {preset.bpm}
                       </div>
-                      <div className="text-[11px] text-[#94A3B8] truncate">{preset.hint}</div>
+                      <div className="text-[10px] text-[#94A3B8] truncate hidden sm:block">
+                        {preset.hint}
+                      </div>
                     </button>
                   );
                 })}
@@ -774,11 +764,11 @@ export const MetronomeScreen: React.FC<MetronomeScreenProps> = ({ isGlobalMuted,
             </div>
 
             {/* Sound Kit Quick Picker */}
-            <div className="space-y-2.5">
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-[#CBD5E1] px-0.5">
+            <div className="shrink-0 space-y-1.5">
+              <h2 className="text-[clamp(0.68rem,1.5vh,0.78rem)] font-semibold uppercase tracking-wider text-[#CBD5E1] px-0.5">
                 Metronom Tınısı
               </h2>
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-2 landscape:grid-cols-4 gap-1.5 sm:gap-2">
                 {SOUND_KIT_OPTIONS.map((kit) => {
                   const selected = soundKit === kit.id;
                   return (
@@ -791,19 +781,21 @@ export const MetronomeScreen: React.FC<MetronomeScreenProps> = ({ isGlobalMuted,
                         metronomeEngine.updateConfig({ soundKit: kit.id });
                         if (!isPlaying) metronomeEngine.playPreviewClick(3);
                       }}
-                      className={`rounded-2xl p-3 text-left border transition-all flex items-start justify-between gap-2 ${
+                      className={`rounded-xl p-[clamp(0.4rem,1vh,0.7rem)] text-left border transition-all flex items-center justify-between gap-1.5 ${
                         selected
                           ? 'bg-[#F59E0B]/16 border-[#F59E0B]/55'
                           : 'bg-[#121C32]/90 border-[#F8F6F1]/9 hover:border-[#F59E0B]/35'
                       }`}
                     >
                       <div className="min-w-0">
-                        <div className="text-sm font-semibold text-[#F8F6F1]">{kit.label}</div>
-                        <div className="text-[11px] text-[#94A3B8] mt-0.5 line-clamp-1">
+                        <div className="text-[clamp(0.72rem,1.6vh,0.85rem)] font-semibold text-[#F8F6F1] truncate">
+                          {kit.label}
+                        </div>
+                        <div className="text-[10px] text-[#94A3B8] truncate hidden sm:block">
                           {kit.description}
                         </div>
                       </div>
-                      {selected && <Check className="w-4 h-4 text-[#FBBF24] shrink-0 mt-0.5" />}
+                      {selected && <Check className="w-3.5 h-3.5 text-[#FBBF24] shrink-0" />}
                     </button>
                   );
                 })}

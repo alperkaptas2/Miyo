@@ -563,7 +563,7 @@ export function createBadgeCanvasTexture(
  *   - Line 1 (step 0) = 768px
  */
 export function createClefCanvasTexture(
-  clef: 'treble' | 'bass',
+  clef: 'treble' | 'alto' | 'tenor' | 'bass',
   maxAnisotropy = 4
 ): THREE.CanvasTexture {
   const W = 512;
@@ -632,6 +632,75 @@ export function createClefCanvasTexture(
       // Classic round finial ball at bottom tail
       ctx.beginPath();
       ctx.arc(23.5, 111.5, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    } else if (clef === 'alto' || clef === 'tenor') {
+      // Exact calligraphic C-Clef (Do Anahtarı) mapped directly to the 5-line grid:
+      //   Alto:  centered on Line 3 (y=80 -> 512px)
+      //   Tenor: centered on Line 4 (y=68 -> 384px, shifted up 12 staff units)
+      const s = 128 / 12;
+      const ox = W * 0.5 - 45 * s;
+      const oy = (clef === 'tenor' ? 384 : 512) - 80 * s;
+
+      ctx.save();
+      ctx.translate(ox, oy);
+      ctx.scale(s, s);
+
+      ctx.shadowColor = 'rgba(245, 158, 11, 0.35)';
+      ctx.shadowBlur = 10;
+
+      // Thick outer pillar & thin inner bar
+      ctx.fillRect(26, 56, 5.2, 48);
+      ctx.fillRect(33.8, 56, 2.0, 48);
+
+      // Central C4 indent notch
+      ctx.beginPath();
+      ctx.moveTo(35.8, 78.6);
+      ctx.lineTo(42.4, 76.2);
+      ctx.lineTo(42.4, 83.8);
+      ctx.lineTo(35.8, 81.4);
+      ctx.closePath();
+      ctx.fill();
+
+      // Upper scroll
+      ctx.beginPath();
+      ctx.moveTo(39.2, 77.6);
+      ctx.bezierCurveTo(42.6, 74.6, 44.2, 69.8, 45.2, 64.2);
+      ctx.bezierCurveTo(46.2, 58.6, 51.4, 55.6, 56.6, 56.8);
+      ctx.bezierCurveTo(61.8, 58.0, 64.6, 62.8, 63.4, 68.4);
+      ctx.bezierCurveTo(62.2, 73.8, 57.6, 77.4, 51.6, 77.2);
+      ctx.bezierCurveTo(48.0, 77.1, 45.2, 75.5, 44.6, 73.2);
+      ctx.bezierCurveTo(46.8, 74.2, 49.4, 74.5, 51.8, 73.6);
+      ctx.bezierCurveTo(55.4, 72.2, 57.4, 68.6, 57.2, 64.6);
+      ctx.bezierCurveTo(57.0, 60.8, 54.4, 58.8, 51.2, 59.6);
+      ctx.bezierCurveTo(48.2, 60.4, 46.6, 63.8, 46.2, 68.4);
+      ctx.bezierCurveTo(45.8, 72.8, 44.0, 76.4, 40.4, 79.4);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(49.4, 65.6, 2.7, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Lower scroll
+      ctx.beginPath();
+      ctx.moveTo(39.2, 82.4);
+      ctx.bezierCurveTo(42.6, 85.4, 44.2, 90.2, 45.2, 95.8);
+      ctx.bezierCurveTo(46.2, 101.4, 51.4, 104.4, 56.6, 103.2);
+      ctx.bezierCurveTo(61.8, 102.0, 64.6, 97.2, 63.4, 91.6);
+      ctx.bezierCurveTo(62.2, 86.2, 57.6, 82.6, 51.6, 82.8);
+      ctx.bezierCurveTo(48.0, 82.9, 45.2, 84.5, 44.6, 86.8);
+      ctx.bezierCurveTo(46.8, 85.8, 49.4, 85.5, 51.8, 86.4);
+      ctx.bezierCurveTo(55.4, 87.8, 57.4, 91.4, 57.2, 95.4);
+      ctx.bezierCurveTo(57.0, 99.2, 54.4, 101.2, 51.2, 100.4);
+      ctx.bezierCurveTo(48.2, 99.6, 46.6, 96.2, 46.2, 91.6);
+      ctx.bezierCurveTo(45.8, 87.2, 44.0, 83.6, 40.4, 80.6);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(49.4, 94.4, 2.7, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.restore();

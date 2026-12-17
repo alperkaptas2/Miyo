@@ -14,6 +14,7 @@ import {
   ClefType,
   diatonicStepToMidi,
   EarQuestion,
+  getClefDisplayName,
   isBlackKey,
   LevelId,
   midiToSolfege,
@@ -178,6 +179,8 @@ export class MiyoMRScene {
   private readonly slotGuideMeshes: THREE.Mesh[] = [];
   private clefPlaneMat!: THREE.MeshBasicMaterial;
   private trebleClefTex!: THREE.CanvasTexture;
+  private altoClefTex!: THREE.CanvasTexture;
+  private tenorClefTex!: THREE.CanvasTexture;
   private bassClefTex!: THREE.CanvasTexture;
   private accTextures!: Record<'sharp' | 'flat' | 'natural', THREE.CanvasTexture>;
   private headerBannerMat!: THREE.MeshBasicMaterial;
@@ -447,6 +450,8 @@ export class MiyoMRScene {
     );
 
     this.trebleClefTex = this.trackTex(createClefCanvasTexture('treble', this.maxAniso));
+    this.altoClefTex = this.trackTex(createClefCanvasTexture('alto', this.maxAniso));
+    this.tenorClefTex = this.trackTex(createClefCanvasTexture('tenor', this.maxAniso));
     this.bassClefTex = this.trackTex(createClefCanvasTexture('bass', this.maxAniso));
     this.accTextures = {
       sharp: this.trackTex(createAccidentalCanvasTexture('sharp', this.maxAniso)),
@@ -1782,15 +1787,22 @@ export class MiyoMRScene {
     const levelDef = LEVEL_DEFINITIONS.find((l) => l.id === levelId) ?? LEVEL_DEFINITIONS[0];
     this.updateEaselHeader(`${levelDef.numberLabel} · ${levelDef.title}`, q.presentationBadge);
 
-    if (q.kind === 'note_reading' && q.spelledNote) {
+    if (q.kind === 'note_reading') {
       this.setClefVisual(q.clef ?? 'treble');
-      this.renderSpelledNoteOnStaff(q.spelledNote.diatonicStep, q.spelledNote.accidental);
+      if (q.spelledNote) {
+        this.renderSpelledNoteOnStaff(q.spelledNote.diatonicStep, q.spelledNote.accidental);
+        this.setMiyoFeedback(
+          'talking',
+          `${getClefDisplayName(q.clef ?? 'treble')} üzerindeki notayı oku ve doğru A, B, C, D tuşuna parmağınla dokun!`
+        );
+      } else {
+        this.setMiyoFeedback(
+          'talking',
+          'Dizekteki müzik anahtarının şekline ve çizgisine bak; doğru A, B, C, D tuşuna parmağınla dokun!'
+        );
+      }
       this.choiceDeckGroup.visible = true;
       this.buildChoicePadsForQuestion(q);
-      this.setMiyoFeedback(
-        'talking',
-        `${q.clef === 'bass' ? 'Fa Anahtarı' : 'Sol Anahtarı'} üzerindeki notayı oku ve doğru A, B, C, D tuşuna parmağınla dokun!`
-      );
     } else if (q.kind === 'consonance_dissonance') {
       this.setClefVisual(q.clef ?? 'treble');
       this.renderMidiNotesOnStaff(q.notes, 0x38bdf8);
@@ -1905,7 +1917,14 @@ export class MiyoMRScene {
   }
 
   private setClefVisual(clef: ClefType): void {
-    this.clefPlaneMat.map = clef === 'bass' ? this.bassClefTex : this.trebleClefTex;
+    this.clefPlaneMat.map =
+      clef === 'bass'
+        ? this.bassClefTex
+        : clef === 'alto'
+          ? this.altoClefTex
+          : clef === 'tenor'
+            ? this.tenorClefTex
+            : this.trebleClefTex;
     this.clefPlaneMat.needsUpdate = true;
   }
 
@@ -2193,6 +2212,14 @@ export class MiyoMRScene {
             idx === 3 ? 0x34d399 : 0xfbbf24
           );
         },
+      });
+      return;
+    }
+
+    if (q.kind === 'note_reading' && q.notes.length === 0 && q.referenceMidi !== undefined) {
+      pianoSynth.playMelodic([q.referenceMidi], {
+        stepSec: 0.5,
+        noteDurationSec: 1.0,
       });
       return;
     }
@@ -2500,37 +2527,36 @@ export class MiyoMRScene {
     if (!q || q.kind !== 'rhythm' || !q.rhythm) return;
 
     this.stopRhythmTimers();
-    pianoSynth.stopAll();
     const { beatsPerMeasure, bpm } = q.rhythm;
-    const beatMs = (60 / bpm) * 1000;
 
     this.rhythmPhase = 'countin';
     this.rhythmRecordedBeats = [];
     this.setMiyoFeedback('talking', 'Sayım başlıyor... Hazır ol, sayım bitince pedi elinle vur!');
     this.emitSnapshot();
 
+    // Schedule BOTH count-in bar and recording bar on one continuous Web Audio clock at exact bpm
+    const timeline = pianoSynth.scheduleMetronomeTimeline(beatsPerMeasure, bpm, 0.85, 0.36);
+    const audioNow = pianoSynth.getAudioTime();
+    const leadInMs = Math.max(0, (timeline.countInStartAudioSec - audioNow) * 1000);
+    const beatMs = timeline.beatSec * 1000;
+    this.rhythmRecordStartMs = timeline.recordStartAudioSec * 1000;
+
     for (let b = 0; b < beatsPerMeasure; b++) {
-      pianoSynth.playMetronomeClick(b === 0, (b * beatMs) / 1000);
       const tId = window.setTimeout(() => {
         if (this.disposed) return;
         this.drumPulse = 0.85;
         this.updateDrumHeadLabel(`SAYIM ${b + 1}`, '#38BDF8');
-      }, Math.round(b * beatMs));
+      }, Math.round(leadInMs + b * beatMs));
       this.rhythmTimers.push(tId);
     }
 
-    const recordStartDelay = Math.round(beatsPerMeasure * beatMs);
+    const recordStartDelay = Math.round(leadInMs + beatsPerMeasure * beatMs);
     const startTimer = window.setTimeout(() => {
       if (this.disposed) return;
       this.rhythmPhase = 'recording';
-      this.rhythmRecordStartMs = performance.now();
-      this.updateDrumHeadLabel('ŞİMDİ VUR!', '#34D399');
+      this.updateDrumHeadLabel('SIRA SENDE!', '#34D399');
+      this.setMiyoFeedback('talking', 'Sıra sende! Şimdi tartımı vuruş pedine vurarak tekrarla!');
       this.emitSnapshot();
-
-      // Subtle background metronome ticks while recording
-      for (let b = 0; b < beatsPerMeasure; b++) {
-        pianoSynth.playMetronomeClick(b === 0, (b * beatMs) / 1000);
-      }
     }, recordStartDelay);
     this.rhythmTimers.push(startTimer);
 
@@ -2554,7 +2580,7 @@ export class MiyoMRScene {
     }
 
     const beatMs = (60 / this.currentQuestion.rhythm.bpm) * 1000;
-    const elapsedBeat = Math.max(0, (performance.now() - this.rhythmRecordStartMs) / beatMs);
+    const elapsedBeat = Math.max(0, (pianoSynth.getAudioTime() * 1000 - this.rhythmRecordStartMs) / beatMs);
     this.rhythmRecordedBeats.push(elapsedBeat);
   }
 

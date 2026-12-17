@@ -145,8 +145,8 @@ export const VirtualPiano: React.FC<VirtualPianoProps> = ({
           <div
             className={`relative w-full ${
               compact
-                ? 'h-[144px] sm:h-[168px] mland:h-[112px]'
-                : 'h-[160px] sm:h-[196px] mland:h-[126px]'
+                ? 'h-[clamp(88px,16vh,148px)] landscape:h-[clamp(96px,26vh,156px)] max-h-[22vh] landscape:max-h-[34vh]'
+                : 'h-[clamp(116px,22vh,188px)]'
             }`}
           >
           {/* Sculpted Warm Ivory White Keys */}

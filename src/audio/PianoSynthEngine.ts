@@ -92,12 +92,20 @@ export class PianoSynthEngine {
   }
 
   /**
+   * Returns current Web Audio hardware clock time in seconds (ensuring context is active).
+   */
+  public getAudioTime(): number {
+    const ctx = this.ensureContext();
+    return ctx.currentTime;
+  }
+
+  /**
    * Stops all pending scheduled sequences and softly damps active voices.
    */
   public stopAll(): void {
     this.scheduledTimers.forEach((id) => window.clearTimeout(id));
     this.scheduledTimers.clear();
-    this.activeVoices.forEach((voice) => voice.stop(0.06));
+    this.activeVoices.forEach((voice) => voice.stop(0.04));
     this.activeVoices.clear();
   }
 
@@ -385,88 +393,236 @@ export class PianoSynthEngine {
   }
 
   /**
-   * Plays a crisp conservatory metronome tick (accented on downbeat).
+   * Plays a razor-short, dry high-frequency mechanical metronome tick
+   * (kept strictly in the upper register >1.5 kHz so it NEVER clashes with the low-mid rhythm drum).
+   * Tracked in activeVoices so stopAll() cancels future scheduled clicks immediately.
    */
-  public playMetronomeClick(accent = false, startOffsetSec = 0): void {
+  public playMetronomeClick(
+    accent = false,
+    startOffsetSec = 0,
+    volumeScale = 1,
+    absoluteAudioTimeSec?: number
+  ): void {
     const ctx = this.ensureContext();
     if (!this.compressor || this.muted) return;
 
-    const now = ctx.currentTime + Math.max(0, startOffsetSec);
+    const now =
+      absoluteAudioTimeSec !== undefined
+        ? Math.max(ctx.currentTime, absoluteAudioTimeSec)
+        : ctx.currentTime + Math.max(0, startOffsetSec);
+    const vol = Math.max(0.1, Math.min(1.2, volumeScale));
+
+    // High, ultra-dry mechanical tick oscillator (no low/mid body)
     const osc = ctx.createOscillator();
+    const hp = ctx.createBiquadFilter();
     const gain = ctx.createGain();
-    const filter = ctx.createBiquadFilter();
 
-    osc.type = 'triangle';
-    const baseFreq = accent ? 1480 : 980;
+    const baseFreq = accent ? 2350 : 1720;
+    osc.type = 'sine';
     osc.frequency.setValueAtTime(baseFreq, now);
-    osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.55, now + 0.035);
+    osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.78, now + 0.018);
 
-    filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(baseFreq, now);
-    filter.Q.setValueAtTime(2.2, now);
+    hp.type = 'highpass';
+    hp.frequency.setValueAtTime(1400, now);
 
+    const peak = (accent ? 0.24 : 0.14) * vol;
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(accent ? 0.36 : 0.22, now + 0.002);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
+    gain.gain.linearRampToValueAtTime(peak, now + 0.0015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.024);
 
-    osc.connect(filter);
-    filter.connect(gain);
+    osc.connect(hp);
+    hp.connect(gain);
     gain.connect(this.compressor);
 
     osc.start(now);
-    osc.stop(now + 0.055);
+    osc.stop(now + 0.03);
+
+    let noiseSrc: AudioBufferSourceNode | null = null;
+    let nGain: GainNode | null = null;
+
+    // Subtle crisp metallic micro-transient on accented beat 1
+    if (accent) {
+      noiseSrc = ctx.createBufferSource();
+      noiseSrc.buffer = this.getBreathBuffer(ctx);
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(4200, now);
+      bp.Q.setValueAtTime(3.0, now);
+      nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(0.0001, now);
+      nGain.gain.linearRampToValueAtTime(0.09 * vol, now + 0.001);
+      nGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.014);
+      noiseSrc.connect(bp);
+      bp.connect(nGain);
+      nGain.connect(this.compressor);
+      noiseSrc.start(now);
+      noiseSrc.stop(now + 0.02);
+    }
+
+    const voice: ActiveVoice = {
+      stop: () => {
+        try {
+          const t = ctx.currentTime;
+          gain.gain.cancelScheduledValues(t);
+          gain.gain.setValueAtTime(0.0001, t);
+          osc.stop(t + 0.002);
+          if (noiseSrc && nGain) {
+            nGain.gain.cancelScheduledValues(t);
+            nGain.gain.setValueAtTime(0.0001, t);
+            noiseSrc.stop(t + 0.002);
+          }
+        } catch {
+          // Already ended
+        }
+      },
+    };
+    this.activeVoices.add(voice);
+    osc.onended = () => {
+      this.activeVoices.delete(voice);
+    };
   }
 
   /**
-   * Plays a warm, resonant conservatory woodblock / clave strike for rhythm exercises.
+   * Plays a deep, warm, unmistakable concert hand-drum / djembe strike for rhythm patterns
+   * and the student's Vuruş Pedi — sitting cleanly in the 130–480 Hz body range so it stands
+   * miles apart from the light high-register metronome tick.
    */
-  public playRhythmTap(accent = false, startOffsetSec = 0): void {
+  public playRhythmTap(
+    accent = false,
+    startOffsetSec = 0,
+    absoluteAudioTimeSec?: number
+  ): void {
     const ctx = this.ensureContext();
     if (!this.compressor || this.muted) return;
 
-    const now = ctx.currentTime + Math.max(0, startOffsetSec);
+    const now =
+      absoluteAudioTimeSec !== undefined
+        ? Math.max(ctx.currentTime, absoluteAudioTimeSec)
+        : ctx.currentTime + Math.max(0, startOffsetSec);
 
-    // Primary wooden resonance body
+    // 1. Deep resonant drumhead fundamental with natural pitch drop (warm concert djembe / tom)
     const bodyOsc = ctx.createOscillator();
     const bodyGain = ctx.createGain();
-    const bodyFilter = ctx.createBiquadFilter();
+    const bodyLp = ctx.createBiquadFilter();
 
-    const f0 = accent ? 760 : 620;
+    const startPitch = accent ? 255 : 220;
+    const settlePitch = accent ? 148 : 132;
     bodyOsc.type = 'sine';
-    bodyOsc.frequency.setValueAtTime(f0 * 1.12, now);
-    bodyOsc.frequency.exponentialRampToValueAtTime(f0, now + 0.018);
+    bodyOsc.frequency.setValueAtTime(startPitch, now);
+    bodyOsc.frequency.exponentialRampToValueAtTime(settlePitch, now + 0.042);
 
-    bodyFilter.type = 'bandpass';
-    bodyFilter.frequency.setValueAtTime(f0 * 1.2, now);
-    bodyFilter.Q.setValueAtTime(3.2, now);
+    bodyLp.type = 'lowpass';
+    bodyLp.frequency.setValueAtTime(920, now);
 
     bodyGain.gain.setValueAtTime(0.0001, now);
-    bodyGain.gain.linearRampToValueAtTime(accent ? 0.58 : 0.48, now + 0.003);
-    bodyGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+    bodyGain.gain.linearRampToValueAtTime(accent ? 0.82 : 0.7, now + 0.003);
+    bodyGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.195);
 
-    bodyOsc.connect(bodyFilter);
-    bodyFilter.connect(bodyGain);
+    bodyOsc.connect(bodyLp);
+    bodyLp.connect(bodyGain);
     bodyGain.connect(this.compressor);
 
-    // Crisp woody overtone attack click
-    const clickOsc = ctx.createOscillator();
-    const clickGain = ctx.createGain();
-    clickOsc.type = 'triangle';
-    clickOsc.frequency.setValueAtTime(f0 * 2.45, now);
-    clickGain.gain.setValueAtTime(0.0001, now);
-    clickGain.gain.linearRampToValueAtTime(0.2, now + 0.002);
-    clickGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.025);
-    clickOsc.connect(clickGain);
-    clickGain.connect(this.compressor);
+    // 2. Warm musical overtone shell (gives clear melodic drum tone, clearly audible on phone speakers too)
+    const shellOsc = ctx.createOscillator();
+    const shellGain = ctx.createGain();
+    shellOsc.type = 'triangle';
+    shellOsc.frequency.setValueAtTime(accent ? 392 : 349, now); // G4 / F4 resonant drum harmonic
+    shellOsc.frequency.exponentialRampToValueAtTime(accent ? 296 : 262, now + 0.065);
+
+    shellGain.gain.setValueAtTime(0.0001, now);
+    shellGain.gain.linearRampToValueAtTime(accent ? 0.34 : 0.27, now + 0.0025);
+    shellGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.115);
+
+    shellOsc.connect(shellGain);
+    shellGain.connect(this.compressor);
+
+    // 3. Organic hand-skin slap transient (mid-frequency punch for crisp 16th-note definition)
+    const slapSrc = ctx.createBufferSource();
+    slapSrc.buffer = this.getBreathBuffer(ctx);
+    const slapBp = ctx.createBiquadFilter();
+    slapBp.type = 'bandpass';
+    slapBp.frequency.setValueAtTime(accent ? 680 : 560, now);
+    slapBp.Q.setValueAtTime(1.6, now);
+
+    const slapGain = ctx.createGain();
+    slapGain.gain.setValueAtTime(0.0001, now);
+    slapGain.gain.linearRampToValueAtTime(accent ? 0.38 : 0.3, now + 0.002);
+    slapGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.028);
+
+    slapSrc.connect(slapBp);
+    slapBp.connect(slapGain);
+    slapGain.connect(this.compressor);
 
     bodyOsc.start(now);
-    clickOsc.start(now);
-    bodyOsc.stop(now + 0.13);
-    clickOsc.stop(now + 0.035);
+    shellOsc.start(now);
+    slapSrc.start(now);
+    bodyOsc.stop(now + 0.22);
+    shellOsc.stop(now + 0.13);
+    slapSrc.stop(now + 0.036);
+
+    const voice: ActiveVoice = {
+      stop: () => {
+        try {
+          const t = ctx.currentTime;
+          bodyGain.gain.cancelScheduledValues(t);
+          bodyGain.gain.setValueAtTime(0.0001, t);
+          shellGain.gain.cancelScheduledValues(t);
+          shellGain.gain.setValueAtTime(0.0001, t);
+          slapGain.gain.cancelScheduledValues(t);
+          slapGain.gain.setValueAtTime(0.0001, t);
+          bodyOsc.stop(t + 0.002);
+          shellOsc.stop(t + 0.002);
+          slapSrc.stop(t + 0.002);
+        } catch {
+          // Already ended
+        }
+      },
+    };
+    this.activeVoices.add(voice);
+    bodyOsc.onended = () => {
+      this.activeVoices.delete(voice);
+    };
   }
 
   /**
-   * Plays a full rhythmic pattern with a 1-measure metronome count-in and live visual callbacks.
+   * Schedules a single sample-accurate 2-bar metronome timeline on the Web Audio clock:
+   * - Bar 1 (Hazırlan count-in) at exact `bpm`
+   * - Bar 2 (Sıra Sende recording pulse) at exact same `bpm` with zero gap or drift
+   */
+  public scheduleMetronomeTimeline(
+    beatsPerMeasure: number,
+    bpm: number,
+    countInVolume = 0.85,
+    recordVolume = 0.36
+  ): {
+    countInStartAudioSec: number;
+    recordStartAudioSec: number;
+    beatSec: number;
+  } {
+    this.stopAll();
+    const ctx = this.ensureContext();
+    const leadInSec = 0.06;
+    const beatSec = 60 / bpm;
+    const countInStartAudioSec = ctx.currentTime + leadInSec;
+    const recordStartAudioSec = countInStartAudioSec + beatsPerMeasure * beatSec;
+
+    for (let b = 0; b < beatsPerMeasure; b++) {
+      this.playMetronomeClick(b === 0, 0, countInVolume, countInStartAudioSec + b * beatSec);
+    }
+    for (let b = 0; b < beatsPerMeasure; b++) {
+      this.playMetronomeClick(b === 0, 0, recordVolume, recordStartAudioSec + b * beatSec);
+    }
+
+    return {
+      countInStartAudioSec,
+      recordStartAudioSec,
+      beatSec,
+    };
+  }
+
+  /**
+   * Plays a full rhythmic pattern with a 1-measure metronome count-in and live visual callbacks,
+   * anchored to a single AudioContext timestamp so count-in and pattern share the exact same BPM.
    */
   public playRhythmPattern(
     beatsPerMeasure: number,
@@ -480,53 +636,56 @@ export class PianoSynthEngine {
     }
   ): number {
     this.stopAll();
+    const ctx = this.ensureContext();
+    const leadInSec = 0.05;
+    const anchorTime = ctx.currentTime + leadInSec;
     const beatSec = 60 / bpm;
     const withCountIn = options?.withCountIn ?? true;
     const countInBeats = withCountIn ? beatsPerMeasure : 0;
 
-    // 1. Schedule count-in metronome clicks
+    // 1. Schedule clear count-in metronome ticks on the exact audio clock
     for (let b = 0; b < countInBeats; b++) {
       const offset = b * beatSec;
-      this.playMetronomeClick(b === 0, offset);
+      this.playMetronomeClick(b === 0, 0, 0.85, anchorTime + offset);
       if (options?.onCountInBeat) {
         const timer = window.setTimeout(() => {
           options.onCountInBeat?.(b);
           this.scheduledTimers.delete(timer);
-        }, Math.round(offset * 1000));
+        }, Math.round((leadInSec + offset) * 1000));
         this.scheduledTimers.add(timer);
       }
     }
 
     const patternStartSec = countInBeats * beatSec;
 
-    // 2. Schedule subtle background pulse beats during pattern playback
+    // 2. Schedule quiet background metronome pulse during pattern playback so drum rhythm dominates
     for (let b = 0; b < beatsPerMeasure; b++) {
       const offset = patternStartSec + b * beatSec;
-      this.playMetronomeClick(b === 0, offset);
+      this.playMetronomeClick(b === 0, 0, 0.38, anchorTime + offset);
       if (options?.onPatternBeat) {
         const timer = window.setTimeout(() => {
           options.onPatternBeat?.(b);
           this.scheduledTimers.delete(timer);
-        }, Math.round(offset * 1000));
+        }, Math.round((leadInSec + offset) * 1000));
         this.scheduledTimers.add(timer);
       }
     }
 
-    // 3. Schedule crisp woodblock rhythm strikes
+    // 3. Schedule rich concert drum rhythm strikes
     hitBeats.forEach((beatPos, idx) => {
       const offset = patternStartSec + beatPos * beatSec;
       const isDownbeat = Math.abs(beatPos - Math.round(beatPos)) < 0.01 && Math.round(beatPos) === 0;
-      this.playRhythmTap(isDownbeat, offset);
+      this.playRhythmTap(isDownbeat, 0, anchorTime + offset);
       if (options?.onPatternHit) {
         const timer = window.setTimeout(() => {
           options.onPatternHit?.(idx);
           this.scheduledTimers.delete(timer);
-        }, Math.round(offset * 1000));
+        }, Math.round((leadInSec + offset) * 1000));
         this.scheduledTimers.add(timer);
       }
     });
 
-    const totalMs = Math.round((patternStartSec + beatsPerMeasure * beatSec + 0.15) * 1000);
+    const totalMs = Math.round((leadInSec + patternStartSec + beatsPerMeasure * beatSec + 0.15) * 1000);
     const clearTimer = window.setTimeout(() => {
       options?.onCountInBeat?.(-1);
       options?.onPatternBeat?.(-1);

@@ -26,6 +26,7 @@ export const MR_EXERCISE_CATALOG: MRExerciseMenuEntry[] = [
   { id: 8, shortCode: '08', label: 'Ezgi Diktesi', subtitle: 'Elle Dizeğe At', accentHex: '#FB923C' },
   { id: 9, shortCode: '09', label: 'Akorlar', subtitle: 'Kök & Çevrim', accentHex: '#C084FC' },
   { id: 10, shortCode: '10', label: 'Kadanslar', subtitle: 'I-IV-V-I', accentHex: '#F43F5E' },
+  { id: 11, shortCode: '11', label: 'Dört Anahtar', subtitle: 'Sol·Alto·Tenor·Fa', accentHex: '#A78BFA' },
   { id: 'free', shortCode: '♪', label: 'Serbest Dizek', subtitle: 'Özgür Beste', accentHex: '#EAB308' },
 ];
 

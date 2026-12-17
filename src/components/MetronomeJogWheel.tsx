@@ -189,11 +189,11 @@ export const MetronomeJogWheel: React.FC<MetronomeJogWheelProps> = ({
   const ringDashOffset = ringCircumference * (1 - bpmRatio);
 
   return (
-    <div className="relative flex flex-col items-center justify-center select-none">
+    <div className="relative flex flex-col items-center justify-center select-none shrink-0">
       {/* Subtle Top Curved Bidirectional Arc Arrow (Soundbrenner signature cue) */}
       <svg
         viewBox="0 0 220 34"
-        className="w-[176px] sm:w-[206px] mland:w-[152px] h-6 sm:h-7 -mb-2.5 sm:-mb-3 pointer-events-none"
+        className="w-[clamp(112px,22vh,184px)] landscape:w-[clamp(104px,34vh,188px)] h-[clamp(16px,2.8vh,26px)] -mb-2 pointer-events-none"
         aria-hidden="true"
       >
         <path
@@ -242,7 +242,7 @@ export const MetronomeJogWheel: React.FC<MetronomeJogWheelProps> = ({
         onPointerCancel={finishDrag}
         onWheel={handleWheel}
         onKeyDown={handleKeyDown}
-        className={`relative w-[224px] h-[224px] sm:w-[264px] sm:h-[264px] mland:w-[196px] mland:h-[196px] rounded-full touch-none focus-visible:outline-2 focus-visible:outline-[#F59E0B] focus-visible:outline-offset-4 ${
+        className={`relative w-[clamp(140px,26vh,232px)] h-[clamp(140px,26vh,232px)] landscape:w-[clamp(132px,44vh,236px)] landscape:h-[clamp(132px,44vh,236px)] max-h-[32vh] landscape:max-h-[54vh] aspect-square rounded-full touch-none focus-visible:outline-2 focus-visible:outline-[#F59E0B] focus-visible:outline-offset-4 ${
           isDragging ? 'cursor-grabbing' : 'cursor-grab'
         }`}
       >

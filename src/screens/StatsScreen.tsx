@@ -11,6 +11,7 @@ interface StatsScreenProps {
 
 const CATEGORY_LABELS: Record<SkillCategory, string> = {
   note_reading: 'Nota Okuma (Sol & Fa Anahtarı)',
+  multi_clef_reading: 'Dört Anahtar (Sol · Alto · Tenor · Fa)',
   rhythm: 'Ritim Tekrarı ve Ölçü Sayısı',
   consonance_dissonance: 'Konsonans ve Disonans',
   basic_intervals: "Temel Aralıklar (2'li & 3'lü)",

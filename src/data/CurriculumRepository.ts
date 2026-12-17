@@ -3,6 +3,7 @@ import {
   buildSpelledStaffNote,
   ClefType,
   EarQuestion,
+  getClefDisplayName,
   LevelDefinition,
   LevelId,
   midiToSolfege,
@@ -229,6 +230,24 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
     examQuestionCount: 10,
     examPassThreshold: 0.8,
   },
+  {
+    id: 11,
+    numberLabel: 'Seviye 11',
+    title: 'Dört Anahtar: Okuma ve Tanıma',
+    subtitle: 'Sol, Alto Do (3. çizgi), Tenor Do (4. çizgi) ve Fa anahtarlarını tanıma ve farklı anahtarlarda nota okuma',
+    category: 'multi_clef_reading',
+    questionKind: 'note_reading',
+    topics: ['Sol Anahtarı', 'Alto Do (3. Çizgi)', 'Tenor Do (4. Çizgi)', 'Fa Anahtarı', 'Anahtar Tanıma & Okuma'],
+    miyoIntroTitle: 'Ustalık Sahnesi: Dört Anahtarda Nota Okuma',
+    miyoIntroLines: [
+      'Konservatuvar orkestra partisyonlarının kapısını açıyoruz! Bu ileri kademede Sol, Alto Do, Tenor Do ve Fa anahtarlarını birlikte çalışacağız.',
+      'Bazı sorularda dizekteki anahtarın adını (Sol, Alto Do, Tenor Do veya Fa) tanıyacak, bazı sorularda ise bu dört anahtardan herhangi birinde yazılmış notaları okuyacaksın.',
+      'Do anahtarının ortasındaki girinti her zaman Orta Do’yu (Do4) gösterir: Alto’da 3. çizgi, Tenor’da ise 4. çizgi Orta Do’dur!'
+    ],
+    miyoFocusTip: 'Alto Do Anahtarı’nda 3. çizgi Do4, Tenor Do Anahtarı’nda 4. çizgi Do4, Sol Anahtarı’nda 2. çizgi Sol4, Fa Anahtarı’nda ise 4. çizgi Fa3’tür.',
+    examQuestionCount: 10,
+    examPassThreshold: 0.8,
+  },
 ];
 
 export const INTERVAL_LIBRARY: IntervalSpec[] = [
@@ -451,6 +470,11 @@ export const RHYTHM_LIBRARY: RhythmPatternData[] = [
     notationSymbols: ['♩', '♩', '𝅗𝅥'],
     syllableGuide: 'Van – Van – Vaaan',
     characterTip: 'İlk iki vuruş eşit dörtlük, üçüncü vuruş iki zaman süren uzun ikilik.',
+    notationGroups: [
+      { items: [{ value: 'quarter', beats: 1 }], totalBeats: 1, breakdownLabel: 'Van (1)' },
+      { items: [{ value: 'quarter', beats: 1 }], totalBeats: 1, breakdownLabel: 'Van (1)' },
+      { items: [{ value: 'half', beats: 2 }], totalBeats: 2, breakdownLabel: 'Vaaan (2)' },
+    ],
   },
   {
     id: 'r_izmir_24',
@@ -462,6 +486,17 @@ export const RHYTHM_LIBRARY: RhythmPatternData[] = [
     notationSymbols: ['♪', '♪', '♩'],
     syllableGuide: 'İz-mir – Van',
     characterTip: 'İlk vuruşta iki eşit sekizlik, ikinci vuruşta tek dörtlük.',
+    notationGroups: [
+      {
+        items: [
+          { value: 'eighth', beats: 0.5 },
+          { value: 'eighth', beats: 0.5 },
+        ],
+        totalBeats: 1,
+        breakdownLabel: 'İz-mir (1)',
+      },
+      { items: [{ value: 'quarter', beats: 1 }], totalBeats: 1, breakdownLabel: 'Van (1)' },
+    ],
   },
   {
     id: 'r_van_izmir_44',
@@ -473,6 +508,19 @@ export const RHYTHM_LIBRARY: RhythmPatternData[] = [
     notationSymbols: ['♩', '♪', '♪', '♩', '♩'],
     syllableGuide: 'Van – İz-mir – Van – Van',
     characterTip: 'İkinci vuruş iki sekizliğe bölünür, diğer vuruşlar kararlı dörtlüktür.',
+    notationGroups: [
+      { items: [{ value: 'quarter', beats: 1 }], totalBeats: 1, breakdownLabel: 'Van' },
+      {
+        items: [
+          { value: 'eighth', beats: 0.5 },
+          { value: 'eighth', beats: 0.5 },
+        ],
+        totalBeats: 1,
+        breakdownLabel: 'İz-mir',
+      },
+      { items: [{ value: 'quarter', beats: 1 }], totalBeats: 1, breakdownLabel: 'Van' },
+      { items: [{ value: 'quarter', beats: 1 }], totalBeats: 1, breakdownLabel: 'Van' },
+    ],
   },
   {
     id: 'r_ankara_24',
@@ -484,6 +532,18 @@ export const RHYTHM_LIBRARY: RhythmPatternData[] = [
     notationSymbols: ['♪', '♬', '♩'],
     syllableGuide: 'An – ka-ra – Van',
     characterTip: 'İlk vuruşta bir sekizlik ve ardından hızlanan iki onaltılık (An-ka-ra).',
+    notationGroups: [
+      {
+        items: [
+          { value: 'eighth', beats: 0.5 },
+          { value: 'sixteenth', beats: 0.25 },
+          { value: 'sixteenth', beats: 0.25 },
+        ],
+        totalBeats: 1,
+        breakdownLabel: 'An-ka-ra (1)',
+      },
+      { items: [{ value: 'quarter', beats: 1 }], totalBeats: 1, breakdownLabel: 'Van (1)' },
+    ],
   },
   {
     id: 'r_karaman_24',
@@ -495,6 +555,18 @@ export const RHYTHM_LIBRARY: RhythmPatternData[] = [
     notationSymbols: ['♬', '♪', '♩'],
     syllableGuide: 'Ka-ra – man – Van',
     characterTip: 'İki hızlı onaltılıkla başlar, yarım vuruşta sekizliğe oturur.',
+    notationGroups: [
+      {
+        items: [
+          { value: 'sixteenth', beats: 0.25 },
+          { value: 'sixteenth', beats: 0.25 },
+          { value: 'eighth', beats: 0.5 },
+        ],
+        totalBeats: 1,
+        breakdownLabel: 'Ka-ra-man (1)',
+      },
+      { items: [{ value: 'quarter', beats: 1 }], totalBeats: 1, breakdownLabel: 'Van (1)' },
+    ],
   },
   {
     id: 'r_gelibolu_44',
@@ -506,6 +578,21 @@ export const RHYTHM_LIBRARY: RhythmPatternData[] = [
     notationSymbols: ['♩', '♬♬', '♩', '♩'],
     syllableGuide: 'Van – Ge-li-bo-lu – Van – Van',
     characterTip: 'İkinci vuruş dört eşit onaltılığa bölünerek akıcı bir koşu yaratır.',
+    notationGroups: [
+      { items: [{ value: 'quarter', beats: 1 }], totalBeats: 1, breakdownLabel: 'Van' },
+      {
+        items: [
+          { value: 'sixteenth', beats: 0.25 },
+          { value: 'sixteenth', beats: 0.25 },
+          { value: 'sixteenth', beats: 0.25 },
+          { value: 'sixteenth', beats: 0.25 },
+        ],
+        totalBeats: 1,
+        breakdownLabel: 'Ge-li-bo-lu',
+      },
+      { items: [{ value: 'quarter', beats: 1 }], totalBeats: 1, breakdownLabel: 'Van' },
+      { items: [{ value: 'quarter', beats: 1 }], totalBeats: 1, breakdownLabel: 'Van' },
+    ],
   },
   {
     id: 'r_dotted_44',
@@ -517,6 +604,12 @@ export const RHYTHM_LIBRARY: RhythmPatternData[] = [
     notationSymbols: ['♩.', '♪', '♩', '♩'],
     syllableGuide: 'Vaa-an – da – Van – Van',
     characterTip: 'İlk ses 1.5 vuruş uzar, ikinci ses 2. vuruşun yarısında (1.5) gelir.',
+    notationGroups: [
+      { items: [{ value: 'dotted_quarter', beats: 1.5 }], totalBeats: 1.5, breakdownLabel: 'Vaa-an (1.5)' },
+      { items: [{ value: 'eighth', beats: 0.5 }], totalBeats: 0.5, breakdownLabel: 'da (0.5)' },
+      { items: [{ value: 'quarter', beats: 1 }], totalBeats: 1, breakdownLabel: 'Van' },
+      { items: [{ value: 'quarter', beats: 1 }], totalBeats: 1, breakdownLabel: 'Van' },
+    ],
   },
   {
     id: 'r_syncopation_44',
@@ -528,6 +621,13 @@ export const RHYTHM_LIBRARY: RhythmPatternData[] = [
     notationSymbols: ['♪', '♩', '♪', '♩', '♩'],
     syllableGuide: 'Te – raa – zi – Van – Van',
     characterTip: 'İkinci ses zayıf yarımda başlayıp güçlü vuruşu aşarak senkop oluşturur.',
+    notationGroups: [
+      { items: [{ value: 'eighth', beats: 0.5 }], totalBeats: 0.5, breakdownLabel: 'Te' },
+      { items: [{ value: 'quarter', beats: 1 }], totalBeats: 1, breakdownLabel: 'raa' },
+      { items: [{ value: 'eighth', beats: 0.5 }], totalBeats: 0.5, breakdownLabel: 'zi' },
+      { items: [{ value: 'quarter', beats: 1 }], totalBeats: 1, breakdownLabel: 'Van' },
+      { items: [{ value: 'quarter', beats: 1 }], totalBeats: 1, breakdownLabel: 'Van' },
+    ],
   },
   {
     id: 'r_waltz_34',
@@ -539,6 +639,18 @@ export const RHYTHM_LIBRARY: RhythmPatternData[] = [
     notationSymbols: ['♩', '♩', '♪', '♪'],
     syllableGuide: 'Bir – İki – Üç-ve',
     characterTip: 'Üç zamanlı ölçüde son vuruş iki sekizlikle bir sonraki ölçüye bağlanır.',
+    notationGroups: [
+      { items: [{ value: 'quarter', beats: 1 }], totalBeats: 1, breakdownLabel: 'Bir' },
+      { items: [{ value: 'quarter', beats: 1 }], totalBeats: 1, breakdownLabel: 'İki' },
+      {
+        items: [
+          { value: 'eighth', beats: 0.5 },
+          { value: 'eighth', beats: 0.5 },
+        ],
+        totalBeats: 1,
+        breakdownLabel: 'Üç-ve',
+      },
+    ],
   },
   {
     id: 'r_rest_44',
@@ -550,6 +662,19 @@ export const RHYTHM_LIBRARY: RhythmPatternData[] = [
     notationSymbols: ['♩', '𝄽', '♪', '♪', '♩'],
     syllableGuide: 'Van – (Es) – İz-mir – Van',
     characterTip: 'İkinci vuruşta sessiz kal (dörtlük es), üçüncü vuruşta sekizliklerle gir.',
+    notationGroups: [
+      { items: [{ value: 'quarter', beats: 1 }], totalBeats: 1, breakdownLabel: 'Van' },
+      { items: [{ value: 'quarter_rest', beats: 1 }], totalBeats: 1, breakdownLabel: '(Es)' },
+      {
+        items: [
+          { value: 'eighth', beats: 0.5 },
+          { value: 'eighth', beats: 0.5 },
+        ],
+        totalBeats: 1,
+        breakdownLabel: 'İz-mir',
+      },
+      { items: [{ value: 'quarter', beats: 1 }], totalBeats: 1, breakdownLabel: 'Van' },
+    ],
   },
 ];
 
@@ -800,6 +925,8 @@ export class CurriculumRepository {
         return this.generateChordQuestion(previousAnswerId);
       case 10:
         return this.generateCadenceQuestion(previousAnswerId);
+      case 11:
+        return this.generateMultiClefQuestion(questionIndex, previousAnswerId);
     }
   }
 
@@ -956,6 +1083,238 @@ export class CurriculumRepository {
       kind: 'note_reading',
       category: 'note_reading',
       prompt: 'Dizekteki notanın doğru adını seç (A, B, C, D)',
+      notes: [target.midi],
+      clef,
+      spelledNote: target,
+      defaultPlayback: 'melodic',
+      options,
+      correctOptionId: targetKey,
+      answerTitle: target.solfege,
+      theoryDetail: `${clefTitle} · ${accLabel} · ${ledgerNote}`,
+      miyoHintText: `Bu nota ${clefTitle} üzerinde ${target.solfege} idi (${ledgerNote}). ${anchorTip}`,
+      rootLabel: target.solfege,
+      presentationBadge: `${clefTitle} · ${ledgerNote}`,
+    };
+  }
+
+  private generateMultiClefQuestion(questionIndex = 0, previousAnswerId?: string): EarQuestion {
+    // Interleave Clef Recognition (~35%, always on Q1/Q4/Q7/Q10) with 4-Clef Note Reading (~65%)
+    const isClefRecognition = questionIndex % 3 === 0;
+
+    const allClefs: ClefType[] = ['treble', 'alto', 'tenor', 'bass'];
+
+    if (isClefRecognition) {
+      const clefSpecs: Array<{
+        clef: ClefType;
+        id: string;
+        label: string;
+        sublabel: string;
+        anchorMidi: number;
+        anchorRule: string;
+      }> = [
+        {
+          clef: 'treble',
+          id: 'clef-treble',
+          label: 'Sol Anahtarı',
+          sublabel: 'G Anahtarı',
+          anchorMidi: 67, // G4
+          anchorRule: 'Kıvrımı 2. çizgiyi (Sol4) sarar.',
+        },
+        {
+          clef: 'alto',
+          id: 'clef-alto',
+          label: 'Alto Do Anahtarı',
+          sublabel: 'Viyola · C Anahtarı',
+          anchorMidi: 60, // C4
+          anchorRule: 'Orta girintisi 3. çizgiyi (Orta Do) gösterir.',
+        },
+        {
+          clef: 'tenor',
+          id: 'clef-tenor',
+          label: 'Tenor Do Anahtarı',
+          sublabel: 'Viyolonsel / Fagot · C Anahtarı',
+          anchorMidi: 60, // C4
+          anchorRule: 'Orta girintisi 4. çizgiyi (Orta Do) gösterir.',
+        },
+        {
+          clef: 'bass',
+          id: 'clef-bass',
+          label: 'Fa Anahtarı',
+          sublabel: 'F Anahtarı',
+          anchorMidi: 53, // F3
+          anchorRule: 'İki noktası 4. çizgiyi (Fa3) ortalar.',
+        },
+      ];
+
+      const filteredSpecs = previousAnswerId
+        ? clefSpecs.filter((s) => s.id !== previousAnswerId)
+        : clefSpecs;
+      // Slightly prioritize Alto & Tenor recognition while covering all 4 clefs
+      const weightedSpecs = [
+        ...filteredSpecs,
+        ...filteredSpecs.filter((s) => s.clef === 'alto' || s.clef === 'tenor'),
+      ];
+      const spec = pickRandom(weightedSpecs.length > 0 ? weightedSpecs : clefSpecs);
+
+      const letters: Array<'A' | 'B' | 'C' | 'D'> = ['A', 'B', 'C', 'D'];
+      const shuffled = [...clefSpecs].sort(() => Math.random() - 0.5);
+      const options: AnswerOption[] = shuffled.map((item, idx) => ({
+        id: item.id,
+        label: item.label,
+        sublabel: item.sublabel,
+        letter: letters[idx],
+      }));
+
+      return {
+        id: `q-l11-clef-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        levelId: 11,
+        kind: 'note_reading',
+        category: 'multi_clef_reading',
+        prompt: 'Dizekteki müzik anahtarını tanı ve seç (A, B, C, D)',
+        notes: [],
+        clef: spec.clef,
+        hideClefLabel: true,
+        referenceMidi: spec.anchorMidi,
+        defaultPlayback: 'melodic',
+        options,
+        correctOptionId: spec.id,
+        answerTitle: spec.label,
+        theoryDetail: `${spec.label} · ${spec.anchorRule}`,
+        miyoHintText: `Bu işaret ${spec.label} idi. ${spec.anchorRule}`,
+        rootLabel: spec.label,
+        presentationBadge: 'Anahtar Tanıma · 4 Anahtar',
+      };
+    }
+
+    // 4-Clef Note Reading (weighted toward Alto Do & Tenor Do + Sol & Fa)
+    const clefPool: ClefType[] = ['alto', 'alto', 'tenor', 'tenor', 'treble', 'bass'];
+    const clef: ClefType = pickRandom(clefPool);
+    const minStep = clef === 'alto' || clef === 'tenor' ? -2 : -4;
+    const maxStep = clef === 'alto' || clef === 'tenor' ? 10 : 12;
+
+    const buildCandidate = (): SpelledStaffNote => {
+      const step = randomInt(minStep, maxStep);
+      const plain = buildSpelledStaffNote(clef, step, null);
+      const letter = plain.solfege;
+      const roll = Math.random();
+      let accidental: StaffAccidental = null;
+      if (roll < 0.22) {
+        accidental = letter !== 'Mi' && letter !== 'Si' ? 'sharp' : null;
+      } else if (roll < 0.44) {
+        accidental = letter !== 'Do' && letter !== 'Fa' ? 'flat' : null;
+      } else if (roll < 0.5) {
+        accidental = 'natural';
+      }
+      return buildSpelledStaffNote(clef, step, accidental);
+    };
+
+    const pitchChoiceKey = (note: SpelledStaffNote): string => {
+      const base = note.solfege.replace(/[♯♭♮]/g, '');
+      const effAcc = note.accidental === 'natural' ? 'nat' : (note.accidental ?? 'nat');
+      return `${base}-${effAcc}`;
+    };
+
+    let target = buildCandidate();
+    for (let tries = 0; tries < 10; tries++) {
+      if (pitchChoiceKey(target) !== previousAnswerId) break;
+      target = buildCandidate();
+    }
+
+    const formatSublabel = (note: SpelledStaffNote): string => {
+      if (note.accidental === 'sharp') return 'Diyez';
+      if (note.accidental === 'flat') return 'Bemol';
+      return 'Doğal';
+    };
+
+    const targetKey = pitchChoiceKey(target);
+    const distractorMap = new Map<string, SpelledStaffNote>();
+    const addDistractor = (cand: SpelledStaffNote) => {
+      const key = pitchChoiceKey(cand);
+      if (key === targetKey) return;
+      if (!distractorMap.has(key)) {
+        distractorMap.set(key, cand);
+      }
+    };
+
+    const distractorAcc: StaffAccidental =
+      target.accidental === 'sharp' || target.accidental === 'flat' ? target.accidental : null;
+
+    // 1. Cross-clef trap (e.g., reading Alto Do as Tenor Do or Sol!)
+    const otherClefs = allClefs
+      .filter((c) => c !== clef)
+      .sort(() => Math.random() - 0.5);
+    for (const trapClef of otherClefs) {
+      const trapPlain = buildSpelledStaffNote(trapClef, target.diatonicStep, null);
+      const trapAcc =
+        distractorAcc === 'sharp' && (trapPlain.solfege === 'Mi' || trapPlain.solfege === 'Si')
+          ? null
+          : distractorAcc === 'flat' && (trapPlain.solfege === 'Do' || trapPlain.solfege === 'Fa')
+            ? null
+            : distractorAcc;
+      addDistractor(buildSpelledStaffNote(trapClef, target.diatonicStep, trapAcc));
+      if (distractorMap.size >= 2) break;
+    }
+
+    // 2. Wrong accidental or neighboring step
+    const stepOffsets = [-1, 1, -2, 2, 3, -3].sort(() => Math.random() - 0.5);
+    for (const off of stepOffsets) {
+      if (distractorMap.size >= 3) break;
+      const nextStep = Math.max(minStep, Math.min(maxStep, target.diatonicStep + off));
+      const baseNote = buildSpelledStaffNote(clef, nextStep, null);
+      const validAcc =
+        distractorAcc === 'sharp' && (baseNote.solfege === 'Mi' || baseNote.solfege === 'Si')
+          ? null
+          : distractorAcc === 'flat' && (baseNote.solfege === 'Do' || baseNote.solfege === 'Fa')
+            ? null
+            : distractorAcc;
+      addDistractor(buildSpelledStaffNote(clef, nextStep, validAcc));
+    }
+
+    while (distractorMap.size < 3) {
+      addDistractor(buildSpelledStaffNote(clef, randomInt(minStep, maxStep), null));
+    }
+
+    const letters: Array<'A' | 'B' | 'C' | 'D'> = ['A', 'B', 'C', 'D'];
+    const allChoices = [target, ...Array.from(distractorMap.values()).slice(0, 3)].sort(
+      () => Math.random() - 0.5
+    );
+    const options: AnswerOption[] = allChoices.map((note, idx) => ({
+      id: pitchChoiceKey(note),
+      label: note.solfege,
+      sublabel: formatSublabel(note),
+      letter: letters[idx],
+    }));
+
+    const clefTitle = getClefDisplayName(clef);
+    const ledgerNote =
+      target.diatonicStep <= -2
+        ? 'Alt Ek Çizgi'
+        : target.diatonicStep >= 10
+          ? 'Üst Ek Çizgi'
+          : 'Dizek İçi';
+    const accLabel =
+      target.accidental === 'sharp'
+        ? 'Diyez (♯)'
+        : target.accidental === 'flat'
+          ? 'Bemol (♭)'
+          : target.accidental === 'natural'
+            ? 'Natürel (♮)'
+            : 'Doğal';
+    const anchorTip =
+      clef === 'treble'
+        ? 'Sol Anahtarı’nda 2. çizgi Sol4’tür.'
+        : clef === 'alto'
+          ? 'Alto Do Anahtarı’nda 3. çizgi Orta Do (Do4)’dur.'
+          : clef === 'tenor'
+            ? 'Tenor Do Anahtarı’nda 4. çizgi Orta Do (Do4)’dur.'
+            : 'Fa Anahtarı’nda 4. çizgi Fa3’tür.';
+
+    return {
+      id: `q-l11-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      levelId: 11,
+      kind: 'note_reading',
+      category: 'multi_clef_reading',
+      prompt: `${clefTitle} üzerindeki notayı oku (A, B, C, D)`,
       notes: [target.midi],
       clef,
       spelledNote: target,

@@ -105,7 +105,7 @@ export const InteractiveDictationStaff: React.FC<InteractiveDictationStaffProps>
         <div className="min-w-[380px] sm:min-w-[460px] mland:min-w-0 card-recessed rounded-2xl px-2 sm:px-3 py-1.5 sm:py-2">
           <svg
             viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-            className="w-full h-[190px] sm:h-[228px] mland:h-[146px] select-none touch-manipulation"
+            className="w-full h-[clamp(108px,18.5vh,184px)] landscape:h-[clamp(116px,30vh,196px)] max-h-[24vh] landscape:max-h-[38vh] select-none touch-manipulation"
             role="img"
             aria-label="Etkileşimli ezgi diktesi dizeği"
             onMouseLeave={() => setHoverCell(null)}

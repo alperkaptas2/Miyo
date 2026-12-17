@@ -4,9 +4,22 @@ export type AppTab = 'home' | 'exercise' | 'metronome' | 'piano' | 'mr' | 'stats
 
 export type ExerciseMode = 'practice' | 'exam';
 
-export type LevelId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
+export type LevelId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
 
-export type ClefType = 'treble' | 'bass';
+export type ClefType = 'treble' | 'alto' | 'tenor' | 'bass';
+
+export function getClefDisplayName(clef: ClefType): string {
+  switch (clef) {
+    case 'treble':
+      return 'Sol Anahtarı';
+    case 'alto':
+      return 'Alto Do Anahtarı';
+    case 'tenor':
+      return 'Tenor Do Anahtarı';
+    case 'bass':
+      return 'Fa Anahtarı';
+  }
+}
 
 export type StaffAccidental = 'sharp' | 'flat' | 'natural' | null;
 
@@ -25,6 +38,7 @@ export type PlaybackStyle = 'melodic' | 'harmonic' | 'progression' | 'rhythm';
 
 export type SkillCategory =
   | 'note_reading'
+  | 'multi_clef_reading'
   | 'consonance_dissonance'
   | 'basic_intervals'
   | 'perfect_intervals'
@@ -69,6 +83,8 @@ export interface RhythmPatternData {
   /** Turkish conservatory rhythmic syllable tip (e.g., 'Van - İz-mir - Van - Van') */
   syllableGuide: string;
   characterTip: string;
+  /** Engraved staff notation groups for post-answer visual reveal */
+  notationGroups?: RhythmMeasureGroup[];
 }
 
 export type RhythmNoteValue =
@@ -79,7 +95,8 @@ export type RhythmNoteValue =
   | 'dotted_quarter'
   | 'eighth'
   | 'dotted_eighth'
-  | 'sixteenth';
+  | 'sixteenth'
+  | 'quarter_rest';
 
 export interface RhythmGroupItem {
   value: RhythmNoteValue;
@@ -118,8 +135,10 @@ export interface EarQuestion {
   prompt: string;
   /** Primary notes for melodic/harmonic/dictation/note_reading questions (MIDI numbers) */
   notes: number[];
-  /** Optional spelled staff notation for Level 01 Note Reading (Sol & Fa clefs + ♯/♭/♮ + ledger lines) */
+  /** Optional spelled staff notation for Note Reading (Sol, Alto Do, Tenor Do & Fa clefs + ♯/♭/♮ + ledger lines) */
   clef?: ClefType;
+  /** Hides the clef name in the staff header until answered (used for clef recognition questions) */
+  hideClefLabel?: boolean;
   spelledNote?: SpelledStaffNote;
   /** Chord progression array for cadences */
   progression?: number[][];
@@ -317,7 +336,9 @@ export function midiToStaffPosition(midi: number): StaffNotePosition {
 }
 
 /**
- * Builds an exact spelled staff note in either Treble (Sol, bottom line E4 = abs 30)
+ * Builds an exact spelled staff note in Treble (Sol, bottom line E4 = abs 30),
+ * Alto C-clef (Alto Do, bottom line F3 = abs 24, Line 3 = C4),
+ * Tenor C-clef (Tenor Do, bottom line D3 = abs 22, Line 4 = C4),
  * or Bass (Fa, bottom line G2 = abs 18) clef with optional ♯ / ♭ / explicit ♮ accidental.
  */
 export function buildSpelledStaffNote(
@@ -325,7 +346,14 @@ export function buildSpelledStaffNote(
   diatonicStep: number,
   accidental: StaffAccidental = null
 ): SpelledStaffNote {
-  const baseAbsolute = clef === 'treble' ? 30 : 18; // E4 = 4*7+2 = 30; G2 = 2*7+4 = 18
+  const baseAbsolute =
+    clef === 'treble'
+      ? 30 // E4 = 4*7 + 2 (Line 2 = Sol4)
+      : clef === 'alto'
+        ? 24 // F3 = 3*7 + 3 (Line 3 = Do4)
+        : clef === 'tenor'
+          ? 22 // D3 = 3*7 + 1 (Line 4 = Do4)
+          : 18; // G2 = 2*7 + 4 (Line 4 = Fa3)
   const absoluteDiatonic = baseAbsolute + diatonicStep;
   const octave = Math.floor(absoluteDiatonic / 7);
   const letterIdx = ((absoluteDiatonic % 7) + 7) % 7; // 0=Do..6=Si
