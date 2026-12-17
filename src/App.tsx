@@ -220,7 +220,13 @@ export default function App() {
 
         {vm.activeTab === 'piano' && <FreePianoScreen />}
 
-        {vm.activeTab === 'mr' && <MRStudioScreen />}
+        {vm.activeTab === 'mr' && (
+          <MRStudioScreen
+            progress={vm.progress}
+            onRecordAttempt={vm.recordAttempt}
+            onRecordExamComplete={vm.recordExamCompletion}
+          />
+        )}
 
         {vm.activeTab === 'stats' && (
           <StatsScreen

@@ -163,18 +163,26 @@ export class MRHologramRhythmPanel {
       ctx.fillText(`✓ ${data.timeSignature} (${data.mathProof})`, W - 48, 34);
     }
 
-    // Glowing Percussion Staff Line + Barlines
-    ctx.strokeStyle = 'rgba(251, 191, 36, 0.72)';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(leftX, staffY);
-    ctx.lineTo(rightX, staffY);
-    ctx.stroke();
-
-    // Left neutral percussion clef (twin vertical bars)
+    // Five-line conservatory musical staff
+    const lineSpacing = 26;
+    const midLineY = staffY; // Line 3 (middle line)
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.42)';
+    ctx.lineWidth = 2.6;
+    for (let i = -2; i <= 2; i++) {
+      const ly = midLineY + i * lineSpacing;
+      ctx.beginPath();
+      ctx.moveTo(leftX, ly);
+      ctx.lineTo(rightX, ly);
+      ctx.stroke();
+    }
+    // Left single barline spanning all 5 staff lines
     ctx.fillStyle = '#FCD34D';
-    ctx.fillRect(leftX + 18, staffY - 40, 12, 80);
-    ctx.fillRect(leftX + 38, staffY - 40, 12, 80);
+    ctx.fillRect(leftX, midLineY - 2 * lineSpacing, 4, 4 * lineSpacing);
+
+    // Left neutral percussion clef (twin vertical bars centered on 5-line staff)
+    ctx.fillStyle = '#FCD34D';
+    ctx.fillRect(leftX + 18, staffY - 28, 11, 56);
+    ctx.fillRect(leftX + 36, staffY - 28, 11, 56);
 
     // Mystery "?" or Revealed Time Signature Box
     const tsX = leftX + 122;
@@ -203,10 +211,10 @@ export class MRHologramRhythmPanel {
     }
     ctx.restore();
 
-    // Closing conservatory double barline
+    // Closing conservatory double barline spanning all 5 staff lines
     ctx.fillStyle = '#FCD34D';
-    ctx.fillRect(rightX - 24, staffY - 52, 5, 104);
-    ctx.fillRect(rightX - 12, staffY - 52, 12, 104);
+    ctx.fillRect(rightX - 24, midLineY - 2 * lineSpacing, 5, 4 * lineSpacing);
+    ctx.fillRect(rightX - 12, midLineY - 2 * lineSpacing, 12, 4 * lineSpacing);
 
     // Layout groups proportionally across measure width
     const notesStartX = leftX + 225;
@@ -231,16 +239,36 @@ export class MRHologramRhythmPanel {
       }
 
       const stemTopY = staffY - 122;
-      const beamable = group.items.length > 1 && group.items.every((it) => beamCountFor(it.value) > 0);
+      const beamable =
+        group.items.length > 1 &&
+        group.items.every((it) => it.value !== 'quarter_rest' && beamCountFor(it.value) > 0);
       const groupActive = itemIndices.includes(this.activeNoteIndex);
 
-      // Draw each notehead, stem, and augmentation dot
+      // Draw each notehead, stem, rest, and augmentation dot
       group.items.forEach((item, idx) => {
         const x = itemXs[idx];
         const isCurrent = itemIndices[idx] === this.activeNoteIndex;
+        const noteColor = isCurrent ? '#34D399' : '#F8F6F1';
+
+        if (item.value === 'quarter_rest') {
+          ctx.save();
+          ctx.strokeStyle = '#94A3B8';
+          ctx.lineWidth = 5.5;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo(x - 10, staffY - 46);
+          ctx.lineTo(x + 10, staffY - 20);
+          ctx.lineTo(x - 10, staffY + 2);
+          ctx.lineTo(x + 12, staffY + 28);
+          ctx.quadraticCurveTo(x - 10, staffY + 34, x - 4, staffY + 52);
+          ctx.stroke();
+          ctx.restore();
+          return;
+        }
+
         const hollow = isHollow(item.value);
         const dotted = isDotted(item.value);
-        const noteColor = isCurrent ? '#34D399' : '#F8F6F1';
 
         // Vertical holographic playhead beam behind active note
         if (isCurrent) {
@@ -390,6 +418,26 @@ export class MRHologramRhythmPanel {
     H: number,
     pattern: RhythmPatternData
   ): void {
+    // Post-answer engraved 5-line musical staff reveal (matching the 2D app!)
+    if (this.revealed && pattern.notationGroups && pattern.notationGroups.length > 0) {
+      const clampedBeats: 2 | 3 | 4 =
+        pattern.beatsPerMeasure === 2 ? 2 : pattern.beatsPerMeasure === 3 ? 3 : 4;
+      const revealedMeasure: TimeSignatureQuestionData = {
+        id: `vr_reveal_${pattern.id}`,
+        timeSignature: pattern.timeSignature,
+        beatsPerMeasure: clampedBeats,
+        bpm: pattern.bpm,
+        difficulty: 'medium',
+        difficultyLabel: 'Orta',
+        groups: pattern.notationGroups,
+        formulaText: `${pattern.name} · ${pattern.syllableGuide} (${pattern.bpm} BPM)`,
+        mathProof: `${pattern.timeSignature} · ${pattern.bpm} BPM`,
+        tip: pattern.syllableGuide,
+      };
+      this.drawTimeSignatureMeasure(ctx, W, H, revealedMeasure);
+      return;
+    }
+
     const staffY = 300;
     const leftX = 96;
     const rightX = W - 96;

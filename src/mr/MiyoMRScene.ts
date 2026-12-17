@@ -14,12 +14,14 @@ import {
   ClefType,
   diatonicStepToMidi,
   EarQuestion,
+  ExerciseMode,
   getClefDisplayName,
   isBlackKey,
   LevelId,
   midiToSolfege,
   midiToStaffPosition,
   MiyoMood,
+  SkillCategory,
   StaffAccidental,
 } from '../types/music';
 import {
@@ -50,7 +52,22 @@ import {
   MRSceneStateSnapshot,
 } from './mrMusicData';
 
-type SpatialButtonAction = 'menu' | 'listen' | 'slow' | 'check' | 'clear' | 'next';
+type SpatialButtonAction = 'menu' | 'mode' | 'listen' | 'slow' | 'check' | 'clear' | 'next';
+
+export interface MRProgressionCallbacks {
+  initialUnlockedLevel: LevelId;
+  onRecordAttempt?: (
+    levelId: LevelId,
+    category: SkillCategory,
+    isCorrect: boolean,
+    mode: ExerciseMode
+  ) => void;
+  onRecordExamComplete?: (
+    levelId: LevelId,
+    score: number,
+    total: number
+  ) => { passed: boolean; newlyUnlockedLevel: LevelId | null };
+}
 
 interface PokableTarget {
   id: string;
@@ -266,9 +283,19 @@ export class MiyoMRScene {
   private activePointerId: number | null = null;
   private lastPointerMoveTs = 0;
 
-  // Curriculum & Exercise State
+  // Curriculum, Progression & Exam State (synced with main 2D MİYO app)
   private exerciseId: MRExerciseId = 1;
+  private mode: ExerciseMode = 'practice';
+  private unlockedLevel: LevelId = 4;
+  private readonly onRecordAttempt?: MRProgressionCallbacks['onRecordAttempt'];
+  private readonly onRecordExamComplete?: MRProgressionCallbacks['onRecordExamComplete'];
+  private modeButtonFaceMat: THREE.MeshBasicMaterial | null = null;
   private questionIndex = 0;
+  private examQuestionIndex = 0;
+  private examCorrectCount = 0;
+  private examFinished = false;
+  private examPassed: boolean | null = null;
+  private examNewlyUnlockedLevel: LevelId | null = null;
   private currentQuestion: EarQuestion | null = null;
   private answeredCurrent = false;
   private dictationTargetSteps: number[] = [];
@@ -295,9 +322,16 @@ export class MiyoMRScene {
   private ebonyMat!: THREE.MeshPhysicalMaterial;
   private frostedGlassMat!: THREE.MeshPhysicalMaterial;
 
-  constructor(container: HTMLElement, onStateChange: (snapshot: MRSceneStateSnapshot) => void) {
+  constructor(
+    container: HTMLElement,
+    onStateChange: (snapshot: MRSceneStateSnapshot) => void,
+    progression?: MRProgressionCallbacks
+  ) {
     this.container = container;
     this.onStateChange = onStateChange;
+    this.unlockedLevel = progression?.initialUnlockedLevel ?? 4;
+    this.onRecordAttempt = progression?.onRecordAttempt;
+    this.onRecordExamComplete = progression?.onRecordExamComplete;
     this.isSoftwareGl = detectSoftwareWebGL();
 
     this.scene = new THREE.Scene();
@@ -902,18 +936,19 @@ export class MiyoMRScene {
 
   private buildSpatialActionBar(): void {
     const buttonConfigs: Array<{ action: SpatialButtonAction; label: string; bg: string; border: string }> = [
-      { action: 'menu', label: '☰ Egzersizler', bg: '#312E81', border: '#818CF8' },
+      { action: 'menu', label: '☰ Seviyeler', bg: '#312E81', border: '#818CF8' },
+      { action: 'mode', label: '🎓 Test', bg: '#1E293B', border: '#F59E0B' },
       { action: 'listen', label: '▶ Dinle', bg: '#78350F', border: '#F59E0B' },
       { action: 'slow', label: '♪ Yavaş', bg: '#152036', border: '#38BDF8' },
       { action: 'check', label: '✓ Kontrol', bg: '#064E3B', border: '#34D399' },
       { action: 'clear', label: '↺ Sil', bg: '#1E293B', border: '#94A3B8' },
-      { action: 'next', label: '→ Yeni', bg: '#3B0764', border: '#C084FC' },
+      { action: 'next', label: '→ Sonraki', bg: '#3B0764', border: '#C084FC' },
     ];
 
     const strip = new THREE.Group();
     strip.position.set(0.06, 0.036, 0.038);
 
-    const spacing = 0.114;
+    const spacing = 0.098;
     const startX = -((buttonConfigs.length - 1) * spacing) / 2;
 
     buttonConfigs.forEach((cfg, idx) => {
@@ -922,7 +957,7 @@ export class MiyoMRScene {
       btnGroup.position.set(x, 0, 0);
 
       const keyCap = new THREE.Mesh(
-        this.trackGeo(new THREE.BoxGeometry(0.104, 0.018, 0.044)),
+        this.trackGeo(new THREE.BoxGeometry(0.09, 0.018, 0.044)),
         this.ebonyMat
       );
       keyCap.castShadow = true;
@@ -931,9 +966,13 @@ export class MiyoMRScene {
       const labelTex = this.trackTex(
         createBadgeCanvasTexture(cfg.label, cfg.bg, '#F8F6F1', cfg.border, 260, 96, this.maxAniso)
       );
+      const topFaceMat = this.trackMat(new THREE.MeshBasicMaterial({ map: labelTex, transparent: true }));
+      if (cfg.action === 'mode') {
+        this.modeButtonFaceMat = topFaceMat;
+      }
       const topFace = new THREE.Mesh(
-        this.trackGeo(new THREE.PlaneGeometry(0.098, 0.04)),
-        this.trackMat(new THREE.MeshBasicMaterial({ map: labelTex, transparent: true }))
+        this.trackGeo(new THREE.PlaneGeometry(0.084, 0.04)),
+        topFaceMat
       );
       topFace.rotation.x = -Math.PI / 2;
       topFace.position.y = 0.0096;
@@ -941,7 +980,7 @@ export class MiyoMRScene {
 
       // Generous collider for bare-hand fingertip poke & controller ray
       const hitMesh = new THREE.Mesh(
-        this.trackGeo(new THREE.BoxGeometry(0.108, 0.044, 0.052)),
+        this.trackGeo(new THREE.BoxGeometry(0.094, 0.044, 0.052)),
         this.trackMat(new THREE.MeshBasicMaterial({ visible: false }))
       );
       btnGroup.add(hitMesh);
@@ -1029,12 +1068,13 @@ export class MiyoMRScene {
       );
       tileGroup.add(body);
 
+      const unlocked = this.isExerciseUnlocked(entry.id);
       const tex = this.trackTex(
         createChoicePadTexture(
           entry.label,
-          entry.subtitle,
-          entry.shortCode,
-          entry.id === this.exerciseId ? 'active' : 'idle',
+          unlocked ? entry.subtitle : 'Test ile açılır',
+          unlocked ? entry.shortCode : '🔒',
+          !unlocked ? 'locked' : entry.id === this.exerciseId ? 'active' : 'idle',
           this.maxAniso,
           280,
           172
@@ -1707,14 +1747,50 @@ export class MiyoMRScene {
     this.emitSnapshot();
   }
 
+  private isExerciseUnlocked(id: MRExerciseId): boolean {
+    if (id === 'free') return true;
+    const def = LEVEL_DEFINITIONS.find((l) => l.id === id);
+    return Boolean(def?.alwaysUnlocked) || id <= this.unlockedLevel;
+  }
+
+  public setUnlockedLevel(level: LevelId): void {
+    if (this.unlockedLevel === level) return;
+    this.unlockedLevel = level;
+    this.refreshMenuHighlight();
+    if (!this.isExerciseUnlocked(this.exerciseId)) {
+      this.selectExercise(1, false, 'practice');
+      return;
+    }
+    this.emitSnapshot();
+  }
+
+  private refreshModeButtonVisual(): void {
+    if (!this.modeButtonFaceMat) return;
+    const oldMap = this.modeButtonFaceMat.map;
+    const isExam = this.mode === 'exam';
+    const nextTex = createBadgeCanvasTexture(
+      isExam ? '★ Testte' : '🎓 Test',
+      isExam ? '#78350F' : '#1E293B',
+      isExam ? '#FEF3C7' : '#F8F6F1',
+      isExam ? '#FBBF24' : '#F59E0B',
+      260,
+      96,
+      this.maxAniso
+    );
+    this.modeButtonFaceMat.map = nextTex;
+    this.modeButtonFaceMat.needsUpdate = true;
+    if (oldMap) oldMap.dispose();
+  }
+
   private refreshMenuHighlight(): void {
     this.menuTileVisuals.forEach(({ faceMat, entry }, id) => {
+      const unlocked = this.isExerciseUnlocked(id);
       const oldMap = faceMat.map;
       const nextTex = createChoicePadTexture(
         entry.label,
-        entry.subtitle,
-        entry.shortCode,
-        id === this.exerciseId ? 'active' : 'idle',
+        unlocked ? entry.subtitle : 'Test ile açılır',
+        unlocked ? entry.shortCode : '🔒',
+        !unlocked ? 'locked' : id === this.exerciseId ? 'active' : 'idle',
         this.maxAniso,
         280,
         172
@@ -1726,24 +1802,180 @@ export class MiyoMRScene {
   }
 
   /**
-   * Switches the entire 3D tabletop studio to ANY of the 9 MİYO curriculum levels or Serbest Dizek.
+   * Switches the entire 3D tabletop studio to ANY unlocked MİYO curriculum level or Serbest Dizek.
    */
-  public selectExercise(nextId: MRExerciseId, autoPlay = true): void {
+  public selectExercise(nextId: MRExerciseId, autoPlay = true, nextMode: ExerciseMode = 'practice'): void {
+    if (!this.isExerciseUnlocked(nextId)) {
+      pianoSynth.playSpatialPokeClick(360);
+      const prevLevelNum = String(Math.max(4, Number(nextId) - 1)).padStart(2, '0');
+      this.setMiyoFeedback(
+        'hint',
+        `Seviye ${String(nextId).padStart(2, '0')} henüz kilitli! Önce Seviye ${prevLevelNum} testini en az %80 ile geçerek kilidi açabilirsin.`
+      );
+      return;
+    }
+
     this.stopRhythmTimers();
     pianoSynth.stopAll();
     this.exerciseId = nextId;
+    this.mode = nextId === 'free' ? 'practice' : nextMode;
     this.questionIndex = 0;
+    this.examQuestionIndex = 0;
+    this.examCorrectCount = 0;
+    this.examFinished = false;
+    this.examPassed = null;
+    this.examNewlyUnlockedLevel = null;
     this.isMenuOpen = false;
     this.exerciseMenuGroup.visible = false;
     this.refreshMenuHighlight();
+    this.refreshModeButtonVisual();
     this.loadNextQuestion(autoPlay);
+  }
+
+  public setMode(nextMode: ExerciseMode): void {
+    if (this.exerciseId === 'free' && nextMode === 'exam') {
+      this.setMiyoFeedback(
+        'hint',
+        'Serbest Dizek özgür beste alanıdır! Bölüm Sonu Testi için açık seviyelerden birini seç.'
+      );
+      return;
+    }
+    this.selectExercise(this.exerciseId, true, nextMode);
+  }
+
+  public toggleMode(): void {
+    if (this.exerciseId === 'free') {
+      this.setMiyoFeedback(
+        'hint',
+        'Serbest Dizek özgür beste alanıdır! Test yapmak için ☰ Seviyeler menüsünden bir seviye seç.'
+      );
+      return;
+    }
+    this.setMode(this.mode === 'exam' ? 'practice' : 'exam');
+  }
+
+  private finishExam(): void {
+    if (this.exerciseId === 'free') return;
+    const levelId = this.exerciseId;
+    const levelDef = LEVEL_DEFINITIONS.find((l) => l.id === levelId) ?? LEVEL_DEFINITIONS[0];
+    const total = levelDef.examQuestionCount;
+    const score = this.examCorrectCount;
+    const pct = Math.round((score / total) * 100);
+
+    let passed = score / total >= levelDef.examPassThreshold;
+    let newlyUnlockedLevel: LevelId | null = null;
+
+    if (this.onRecordExamComplete) {
+      const outcome = this.onRecordExamComplete(levelId, score, total);
+      passed = outcome.passed;
+      newlyUnlockedLevel = outcome.newlyUnlockedLevel;
+    } else if (passed && levelId < 11 && this.unlockedLevel <= levelId) {
+      newlyUnlockedLevel = (levelId + 1) as LevelId;
+    }
+
+    if (passed && levelId < 11) {
+      this.unlockedLevel = Math.max(this.unlockedLevel, levelId + 1) as LevelId;
+    }
+
+    this.examFinished = true;
+    this.examPassed = passed;
+    this.examNewlyUnlockedLevel = newlyUnlockedLevel;
+    this.refreshMenuHighlight();
+
+    this.updateEaselHeader(
+      `TEST SONUCU · %${pct} (${score}/${total})`,
+      passed
+        ? newlyUnlockedLevel
+          ? `Seviye ${String(newlyUnlockedLevel).padStart(2, '0')} Kilidi Açıldı!`
+          : 'Bölüm Sonu Testi Başarıyla Geçildi!'
+        : 'Başarı için en az %80 gerekiyor'
+    );
+
+    if (passed) {
+      const msg = newlyUnlockedLevel
+        ? `Tebrikler! %${pct} başarıyla testi geçtin ve Seviye ${String(newlyUnlockedLevel).padStart(2, '0')} açıldı!`
+        : `Harika! %${pct} başarıyla ${levelDef.numberLabel} testini ustalıkla tamamladın!`;
+      this.triggerCelebrationShow(msg);
+    } else {
+      pianoSynth.playCrowdAww(0.02);
+      this.setMiyoFeedback(
+        'hint',
+        `Bu testte %${pct} (${score}/${total}) yaptın. Başarı için %80 gerekiyor; biraz egzersiz yapıp testi tekrar deneyelim!`
+      );
+      this.emitSnapshot();
+    }
+  }
+
+  public skipCurrentQuestion(): void {
+    // Strictly allowed ONLY in Note Reading Practice mode before answering (never in Exam mode)
+    if (this.mode !== 'practice' || this.answeredCurrent || !this.currentQuestion) return;
+    if (this.currentQuestion.kind !== 'note_reading') return;
+    this.stopRhythmTimers();
+    pianoSynth.stopAll();
+    this.questionIndex += 1;
+    this.loadNextQuestion(true);
+  }
+
+  public retryCurrentQuestion(): void {
+    // Strictly allowed ONLY in Ritim & Ölçü Practice mode after answering (never in Exam mode)
+    if (this.mode !== 'practice' || !this.answeredCurrent || !this.currentQuestion) return;
+    const q = this.currentQuestion;
+    if (q.kind !== 'rhythm' && q.kind !== 'time_signature') return;
+
+    this.stopRhythmTimers();
+    pianoSynth.stopAll();
+    this.answeredCurrent = false;
+    this.rhythmPhase = 'idle';
+    this.rhythmRecordedBeats = [];
+
+    if (q.kind === 'time_signature' && q.timeSignatureData) {
+      this.hologramRhythm.showTimeSignature(q.timeSignatureData, false);
+      this.buildChoicePadsForQuestion(q);
+      this.setMiyoFeedback(
+        'talking',
+        'Haydi aynı ölçüyü tekrar deneyelim! Nota değerlerini toplayıp 2/4, 3/4 veya 4/4 seç.'
+      );
+    } else if (q.kind === 'rhythm' && q.rhythm) {
+      this.hologramRhythm.showRhythmPattern(q.rhythm, false);
+      this.updateDrumHeadLabel(`${q.rhythm.timeSignature} PED`, '#F59E0B');
+      this.setMiyoFeedback(
+        'talking',
+        'Haydi aynı tartımı tekrar deneyelim! İstersen önce Dinle, istersen hemen 🥁 Tekrarla’ya bas.'
+      );
+    }
+    this.emitSnapshot();
   }
 
   public nextQuestion(): void {
     this.stopRhythmTimers();
     pianoSynth.stopAll();
+
+    if (this.mode === 'exam' && this.exerciseId !== 'free') {
+      if (this.examFinished) {
+        this.selectExercise(this.exerciseId, true, 'exam');
+        return;
+      }
+      if (!this.answeredCurrent) {
+        this.setMiyoFeedback('hint', 'Test modunda soruyu atlayamazsın! Önce bu soruyu yanıtla.');
+        return;
+      }
+      const levelDef = LEVEL_DEFINITIONS.find((l) => l.id === this.exerciseId) ?? LEVEL_DEFINITIONS[0];
+      if (this.examQuestionIndex + 1 >= levelDef.examQuestionCount) {
+        this.finishExam();
+        return;
+      }
+      this.examQuestionIndex += 1;
+    }
+
     this.questionIndex += 1;
     this.loadNextQuestion(true);
+  }
+
+  private recordAnswerOutcome(q: EarQuestion, isCorrect: boolean): void {
+    this.onRecordAttempt?.(q.levelId, q.category, isCorrect, this.mode);
+    if (this.mode === 'exam' && isCorrect) {
+      this.examCorrectCount += 1;
+    }
   }
 
   private loadNextQuestion(autoPlay: boolean): void {
@@ -1785,7 +2017,11 @@ export class MiyoMRScene {
     this.currentQuestion = q;
 
     const levelDef = LEVEL_DEFINITIONS.find((l) => l.id === levelId) ?? LEVEL_DEFINITIONS[0];
-    this.updateEaselHeader(`${levelDef.numberLabel} · ${levelDef.title}`, q.presentationBadge);
+    const headerTitle =
+      this.mode === 'exam'
+        ? `TEST ${this.examQuestionIndex + 1}/${levelDef.examQuestionCount} · ${levelDef.title}`
+        : `${levelDef.numberLabel} · ${levelDef.title}`;
+    this.updateEaselHeader(headerTitle, q.presentationBadge);
 
     if (q.kind === 'note_reading') {
       this.setClefVisual(q.clef ?? 'treble');
@@ -1885,7 +2121,9 @@ export class MiyoMRScene {
       this.choiceDeckGroup.visible = true;
       this.buildChoicePadsForQuestion(q);
       this.updateEaselHeader(
-        `${levelDef.numberLabel} · Ölçü Sayısı (${q.timeSignatureData.difficultyLabel})`,
+        this.mode === 'exam'
+          ? `TEST ${this.examQuestionIndex + 1}/${levelDef.examQuestionCount} · Ölçü Sayısı`
+          : `${levelDef.numberLabel} · Ölçü Sayısı (${q.timeSignatureData.difficultyLabel})`,
         q.timeSignatureData.formulaText
       );
       this.setMiyoFeedback(
@@ -2321,14 +2559,19 @@ export class MiyoMRScene {
     pianoSynth.playFireworkCelebration();
 
     this.setMiyoFeedback('happy', speechText);
-    const levelDef =
-      this.exerciseId === 'free'
-        ? null
-        : LEVEL_DEFINITIONS.find((l) => l.id === this.exerciseId) ?? null;
-    this.updateEaselHeader(
-      levelDef ? `${levelDef.numberLabel} · ${levelDef.title}` : 'Serbest 3D Dizek',
-      this.currentQuestion?.presentationBadge ?? 'Harika!'
-    );
+    if (!this.examFinished) {
+      const levelDef =
+        this.exerciseId === 'free'
+          ? null
+          : LEVEL_DEFINITIONS.find((l) => l.id === this.exerciseId) ?? null;
+      const title =
+        levelDef && this.mode === 'exam'
+          ? `TEST ${this.examQuestionIndex + 1}/${levelDef.examQuestionCount} · ${levelDef.title}`
+          : levelDef
+            ? `${levelDef.numberLabel} · ${levelDef.title}`
+            : 'Serbest 3D Dizek';
+      this.updateEaselHeader(title, this.currentQuestion?.presentationBadge ?? 'Harika!');
+    }
 
     // Launch 3D Fireworks, 3D Pop-Up Stars, Confetti & "MİYAV! ★" Banner right above the easel!
     this.celebrationFX.triggerFullCelebration(new THREE.Vector3(0.08, 0.2, -0.05), this.streakCount);
@@ -2341,6 +2584,7 @@ export class MiyoMRScene {
 
     this.answeredCurrent = true;
     const isCorrect = optionId === q.correctOptionId;
+    this.recordAnswerOutcome(q, isCorrect);
 
     // Colorize 3D choice pads (emerald correct, rose wrong)
     this.choicePadVisuals.forEach((pad) => {
@@ -2465,6 +2709,7 @@ export class MiyoMRScene {
       }
       this.answeredCurrent = true;
       const isCorrect = target.every((m, idx) => m === user[idx]);
+      this.recordAnswerOutcome(q, isCorrect);
       this.renderMidiNotesOnStaff(target, isCorrect ? 0x34d399 : 0xf43f5e);
       if (isCorrect) {
         this.triggerCelebrationShow(`Miyav! Mükemmel kulak! ${q.answerTitle} seslerini tam buldun!`);
@@ -2497,6 +2742,7 @@ export class MiyoMRScene {
           vis.headMat.emissiveIntensity = 0.7;
         }
       }
+      this.recordAnswerOutcome(q, allCorrect);
       if (allCorrect) {
         this.triggerCelebrationShow(`Miyav! Kusursuz dikte: ${q.answerTitle}!`);
       } else {
@@ -2572,7 +2818,14 @@ export class MiyoMRScene {
     pianoSynth.playRhythmTap(true);
     this.celebrationFX.triggerMiniSpark(new THREE.Vector3(0.12, 0.08, 0.185), 0xfbbf24);
 
-    if (this.rhythmPhase !== 'recording' || !this.currentQuestion?.rhythm) {
+    if (!this.currentQuestion?.rhythm) return;
+
+    const audioNowMs = pianoSynth.getAudioTime() * 1000;
+    const elapsedMs = audioNowMs - this.rhythmRecordStartMs;
+    if (this.rhythmPhase === 'countin' && elapsedMs >= -110) {
+      this.rhythmPhase = 'recording';
+      this.updateDrumHeadLabel('SIRA SENDE!', '#34D399');
+    } else if (this.rhythmPhase !== 'recording') {
       if (this.rhythmPhase === 'idle' && this.exerciseId === 2 && this.currentQuestion?.kind === 'rhythm') {
         this.setMiyoFeedback('talking', 'Harika vuruş! Tartımı kaydetmek için soldaki 🥁 Tekrarla tuşuna dokun.');
       }
@@ -2580,7 +2833,7 @@ export class MiyoMRScene {
     }
 
     const beatMs = (60 / this.currentQuestion.rhythm.bpm) * 1000;
-    const elapsedBeat = Math.max(0, (pianoSynth.getAudioTime() * 1000 - this.rhythmRecordStartMs) / beatMs);
+    const elapsedBeat = Math.max(0, elapsedMs / beatMs);
     this.rhythmRecordedBeats.push(elapsedBeat);
   }
 
@@ -2622,9 +2875,11 @@ export class MiyoMRScene {
     const accuracyPct = Math.round(score * 100);
     const isCorrect = matched >= expected.length && accuracyPct >= 68;
 
+    this.answeredCurrent = true;
+    this.recordAnswerOutcome(q, isCorrect);
+    this.hologramRhythm.setRevealed(true);
+
     if (isCorrect) {
-      this.answeredCurrent = true;
-      this.hologramRhythm.setRevealed(true);
       this.updateDrumHeadLabel(`%${accuracyPct} ★`, '#34D399');
       this.triggerCelebrationShow(
         `Miyav! Harika ritim! %${accuracyPct} uyumla ${q.rhythm.name} tartımını yakaladın!`
@@ -2632,7 +2887,6 @@ export class MiyoMRScene {
     } else {
       this.streakCount = 0;
       pianoSynth.playCrowdAww(0.02);
-      this.hologramRhythm.setRevealed(true);
       this.updateDrumHeadLabel(`%${accuracyPct}`, '#FB7185');
       this.setMiyoFeedback(
         'hint',
@@ -2826,6 +3080,7 @@ export class MiyoMRScene {
         pianoSynth.playSpatialPokeClick(880);
         const action = target.payload as SpatialButtonAction;
         if (action === 'menu') this.toggleExerciseMenu();
+        else if (action === 'mode') this.toggleMode();
         else if (action === 'listen') this.playCurrentAudio('default');
         else if (action === 'slow') {
           if (this.exerciseId === 8 || this.exerciseId === 'free') this.playUserPlacedNotes();
@@ -3468,8 +3723,23 @@ export class MiyoMRScene {
   private emitSnapshot(): void {
     const entry =
       MR_EXERCISE_CATALOG.find((e) => e.id === this.exerciseId) ?? MR_EXERCISE_CATALOG[0];
+    const levelDef =
+      this.exerciseId === 'free'
+        ? null
+        : LEVEL_DEFINITIONS.find((l) => l.id === this.exerciseId) ?? null;
+    const canSkipQuestion =
+      this.mode === 'practice' &&
+      !this.answeredCurrent &&
+      this.currentQuestion?.kind === 'note_reading';
+    const canRetryQuestion =
+      this.mode === 'practice' &&
+      this.answeredCurrent &&
+      (this.currentQuestion?.kind === 'rhythm' || this.currentQuestion?.kind === 'time_signature');
+
     this.onStateChange({
       exerciseId: this.exerciseId,
+      mode: this.mode,
+      unlockedLevel: this.unlockedLevel,
       questionKind: this.currentQuestion?.kind,
       exerciseTitle:
         this.exerciseId === 'free'
@@ -3488,6 +3758,14 @@ export class MiyoMRScene {
       solvedCount: this.solvedCount,
       streakCount: this.streakCount,
       answeredCurrent: this.answeredCurrent,
+      canSkipQuestion,
+      canRetryQuestion,
+      examQuestionNumber: this.examQuestionIndex + 1,
+      examTotalQuestions: levelDef?.examQuestionCount ?? 10,
+      examCorrectCount: this.examCorrectCount,
+      examFinished: this.examFinished,
+      examPassed: this.examPassed,
+      examNewlyUnlockedLevel: this.examNewlyUnlockedLevel,
       rhythmPhase: this.rhythmPhase,
       stageAtmosphere: this.stageAtmosphere,
     });

@@ -1,8 +1,8 @@
-import { diatonicStepToMidi, LevelId, MiyoMood, QuestionKind } from '../types/music';
+import { diatonicStepToMidi, ExerciseMode, LevelId, MiyoMood, QuestionKind } from '../types/music';
 
 /**
  * Every exercise available inside the Quest 3S MR / VR Tabletop Conservatory:
- * - Levels 1..9 mirror the full MİYO curriculum (CurriculumRepository)
+ * - Levels 1..11 mirror the full MİYO curriculum (CurriculumRepository) and shared unlock progression
  * - 'free' is the open 3D staff sandbox where notes can be grabbed & dropped freely
  */
 export type MRExerciseId = LevelId | 'free';
@@ -58,6 +58,8 @@ export const MR_MAX_STAFF_STEP = 10; // La5 (ledger line above)
 
 export interface MRSceneStateSnapshot {
   exerciseId: MRExerciseId;
+  mode: ExerciseMode;
+  unlockedLevel: LevelId;
   questionKind?: QuestionKind;
   exerciseTitle: string;
   exerciseSubtitle: string;
@@ -73,6 +75,14 @@ export interface MRSceneStateSnapshot {
   solvedCount: number;
   streakCount: number;
   answeredCurrent: boolean;
+  canSkipQuestion: boolean;
+  canRetryQuestion: boolean;
+  examQuestionNumber: number;
+  examTotalQuestions: number;
+  examCorrectCount: number;
+  examFinished: boolean;
+  examPassed: boolean | null;
+  examNewlyUnlockedLevel: LevelId | null;
   rhythmPhase: 'idle' | 'countin' | 'recording';
   stageAtmosphere: 'concert' | 'passthrough';
 }

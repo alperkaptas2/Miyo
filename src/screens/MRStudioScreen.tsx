@@ -1,14 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  Award,
   Check,
   ChevronDown,
   ChevronUp,
   Crosshair,
   Glasses,
+  GraduationCap,
   Hand,
   Info,
   LampCeiling,
   LayoutGrid,
+  Lock,
   Play,
   RotateCcw,
   SkipForward,
@@ -17,13 +20,44 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
+import { LEVEL_DEFINITIONS } from '../data/CurriculumRepository';
 import { MiyoMRScene } from '../mr/MiyoMRScene';
 import { MR_EXERCISE_CATALOG, MRExerciseId, MRSceneStateSnapshot } from '../mr/mrMusicData';
+import { ExerciseMode, LevelId, SkillCategory, UserProgress } from '../types/music';
 
-export const MRStudioScreen: React.FC = () => {
+interface MRStudioScreenProps {
+  progress: UserProgress;
+  onRecordAttempt: (
+    levelId: LevelId,
+    category: SkillCategory,
+    isCorrect: boolean,
+    mode: ExerciseMode
+  ) => void;
+  onRecordExamComplete: (
+    levelId: LevelId,
+    score: number,
+    total: number
+  ) => { passed: boolean; newlyUnlockedLevel: LevelId | null };
+}
+
+export const MRStudioScreen: React.FC<MRStudioScreenProps> = ({
+  progress,
+  onRecordAttempt,
+  onRecordExamComplete,
+}) => {
   const canvasMountRef = useRef<HTMLDivElement | null>(null);
   const overlayRef = useRef<HTMLDivElement | null>(null);
   const sceneRef = useRef<MiyoMRScene | null>(null);
+
+  // Stable refs for callbacks so React progress updates never tear down the WebGL/WebXR canvas
+  const recordAttemptRef = useRef(onRecordAttempt);
+  const recordExamCompleteRef = useRef(onRecordExamComplete);
+  const initialUnlockedRef = useRef<LevelId>(progress.unlockedLevel);
+
+  useEffect(() => {
+    recordAttemptRef.current = onRecordAttempt;
+    recordExamCompleteRef.current = onRecordExamComplete;
+  }, [onRecordAttempt, onRecordExamComplete]);
 
   const [snapshot, setSnapshot] = useState<MRSceneStateSnapshot | null>(null);
   const [dockCollapsed, setDockCollapsed] = useState(false);
@@ -33,9 +67,19 @@ export const MRStudioScreen: React.FC = () => {
     const mountEl = canvasMountRef.current;
     if (!mountEl) return;
 
-    const mrScene = new MiyoMRScene(mountEl, (next) => {
-      setSnapshot(next);
-    });
+    const mrScene = new MiyoMRScene(
+      mountEl,
+      (next) => {
+        setSnapshot(next);
+      },
+      {
+        initialUnlockedLevel: initialUnlockedRef.current,
+        onRecordAttempt: (levelId, category, isCorrect, mode) =>
+          recordAttemptRef.current(levelId, category, isCorrect, mode),
+        onRecordExamComplete: (levelId, score, total) =>
+          recordExamCompleteRef.current(levelId, score, total),
+      }
+    );
     sceneRef.current = mrScene;
 
     return () => {
@@ -43,6 +87,11 @@ export const MRStudioScreen: React.FC = () => {
       sceneRef.current = null;
     };
   }, []);
+
+  // Sync shared unlockedLevel into the live 3D VR scene whenever progress changes
+  useEffect(() => {
+    sceneRef.current?.setUnlockedLevel(progress.unlockedLevel);
+  }, [progress.unlockedLevel]);
 
   const handleToggleQuestMR = async () => {
     const scene = sceneRef.current;
@@ -65,19 +114,28 @@ export const MRStudioScreen: React.FC = () => {
   };
 
   const handleSelectExercise = (id: MRExerciseId) => {
-    sceneRef.current?.selectExercise(id, true);
+    sceneRef.current?.selectExercise(id, true, 'practice');
   };
 
+  const isLevelUnlocked = (id: MRExerciseId): boolean => {
+    if (id === 'free') return true;
+    const def = LEVEL_DEFINITIONS.find((l) => l.id === id);
+    return Boolean(def?.alwaysUnlocked) || id <= progress.unlockedLevel;
+  };
+
+  const isExamMode = snapshot?.mode === 'exam';
   const showCheckButton =
     snapshot?.exerciseId === 7 ||
     snapshot?.exerciseId === 8 ||
-    (snapshot?.exerciseId === 2 && snapshot?.questionKind === 'rhythm') ||
+    (snapshot?.exerciseId === 2 && snapshot?.questionKind === 'rhythm' && !snapshot?.answeredCurrent) ||
     snapshot?.exerciseId === 'free';
 
   const showClearButton =
     snapshot?.exerciseId === 7 ||
     snapshot?.exerciseId === 8 ||
     snapshot?.exerciseId === 'free';
+
+  const canAdvanceQuestion = !isExamMode || Boolean(snapshot?.answeredCurrent) || Boolean(snapshot?.examFinished);
 
   return (
     <section
@@ -96,18 +154,27 @@ export const MRStudioScreen: React.FC = () => {
             <span className="font-semibold text-[#F8F6F1]">
               {snapshot?.exerciseTitle ?? 'MİYO MR Masası'}
             </span>
-            <span className="text-[#94A3B8] hidden xs:inline">
-              {' '}
-              · {snapshot?.isXRSessionActive ? 'Quest 3S MR' : '3D Masa'}
-            </span>
-            {snapshot?.handTrackingActive && (
-              <span className="text-[#38BDF8] hidden sm:inline"> · El Takibi Açık</span>
-            )}
-            {snapshot && snapshot.solvedCount > 0 && (
-              <span className="text-[#34D399] font-mono tabular-nums">
+            {isExamMode && snapshot ? (
+              <span className="text-[#FBBF24] font-mono tabular-nums font-semibold">
                 {' '}
-                · {snapshot.solvedCount} doğru
+                · Test {snapshot.examQuestionNumber}/{snapshot.examTotalQuestions} ({snapshot.examCorrectCount} doğru)
               </span>
+            ) : (
+              <>
+                <span className="text-[#94A3B8] hidden xs:inline">
+                  {' '}
+                  · {snapshot?.isXRSessionActive ? 'Quest 3S MR' : '3D Masa'}
+                </span>
+                {snapshot?.handTrackingActive && (
+                  <span className="text-[#38BDF8] hidden sm:inline"> · El Takibi Açık</span>
+                )}
+                {snapshot && snapshot.solvedCount > 0 && (
+                  <span className="text-[#34D399] font-mono tabular-nums">
+                    {' '}
+                    · {snapshot.solvedCount} doğru
+                  </span>
+                )}
+              </>
             )}
           </div>
         </div>
@@ -151,6 +218,72 @@ export const MRStudioScreen: React.FC = () => {
         </div>
       </div>
 
+      {/* VR Exam Completion Banner (unlocks next level in BOTH VR and 2D app!) */}
+      {snapshot?.examFinished && (
+        <div className="pointer-events-auto absolute top-14 sm:top-16 left-1/2 -translate-x-1/2 z-30 w-[min(420px,calc(100%-1.5rem))] p-3.5 rounded-2xl bg-[#0B1221]/96 border border-[#F59E0B]/60 shadow-2xl space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Award
+                className={`w-5 h-5 ${snapshot.examPassed ? 'text-[#34D399]' : 'text-[#F59E0B]'}`}
+              />
+              <div>
+                <div className="text-xs font-mono uppercase tracking-wider text-[#F59E0B]">
+                  Bölüm Sonu Testi Tamamlandı
+                </div>
+                <div className="text-sm font-semibold text-[#F8F6F1]">
+                  {snapshot.examCorrectCount} / {snapshot.examTotalQuestions} Doğru (%
+                  {Math.round((snapshot.examCorrectCount / Math.max(1, snapshot.examTotalQuestions)) * 100)})
+                </div>
+              </div>
+            </div>
+            <span
+              className={`px-2 py-0.5 rounded-lg text-[11px] font-semibold border ${
+                snapshot.examPassed
+                  ? 'bg-[#10B981]/20 border-[#34D399]/50 text-[#6EE7B7]'
+                  : 'bg-[#F59E0B]/20 border-[#F59E0B]/50 text-[#FCD34D]'
+              }`}
+            >
+              {snapshot.examPassed ? 'Geçtin!' : 'Tekrar Dene'}
+            </span>
+          </div>
+
+          {snapshot.examNewlyUnlockedLevel && (
+            <div className="px-2.5 py-1.5 rounded-xl bg-[#10B981]/14 border border-[#34D399]/40 text-xs text-[#A7F3D0]">
+              Yeni seviye açıldı: <strong>Seviye {String(snapshot.examNewlyUnlockedLevel).padStart(2, '0')}</strong> (hem VR hem 2D haritada açık!)
+            </div>
+          )}
+
+          <div className="flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => sceneRef.current?.setMode('practice')}
+              className="min-h-[34px] px-3 rounded-xl bg-[#152036] border border-[#F8F6F1]/14 text-xs text-[#CBD5E1]"
+            >
+              Egzersize Dön
+            </button>
+            {snapshot.examNewlyUnlockedLevel ? (
+              <button
+                type="button"
+                onClick={() =>
+                  sceneRef.current?.selectExercise(snapshot.examNewlyUnlockedLevel!, true, 'practice')
+                }
+                className="min-h-[34px] px-3.5 rounded-xl bg-[#F59E0B] text-[#0F172A] text-xs font-semibold"
+              >
+                Seviye {String(snapshot.examNewlyUnlockedLevel).padStart(2, '0')}&apos;e Geç
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => sceneRef.current?.setMode('exam')}
+                className="min-h-[34px] px-3.5 rounded-xl bg-[#F59E0B] text-[#0F172A] text-xs font-semibold"
+              >
+                Testi Tekrarla
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Placement Mode Instruction */}
       {snapshot?.isPlacementMode && (
         <div className="pointer-events-none absolute top-14 sm:top-16 left-1/2 -translate-x-1/2 z-20 max-w-[92%] px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-[#78350F]/95 border border-[#F59E0B] text-[11px] sm:text-xs font-medium text-[#FEF3C7] text-center">
@@ -178,12 +311,15 @@ export const MRStudioScreen: React.FC = () => {
             </button>
           </div>
           <p className="text-[#CBD5E1] leading-relaxed">
-            Quest 3S kumandalarını kenara bırakabilirsin! Tüm 10 egzersiz ve 3D aletler doğrudan{' '}
-            <strong>çıplak el ve parmak dokunuşuyla</strong> çalışır:
+            Quest 3S kumandalarını kenara bırakabilirsin! Tüm 11 seviye ve 3D aletler doğrudan{' '}
+            <strong>çıplak el ve parmak dokunuşuyla</strong> çalışır ve ilerlemen ana uygulama ile ortak senkronize olur:
           </p>
           <ul className="space-y-1.5 text-[#CBD5E1] list-disc pl-4">
             <li>
-              <strong>Parmakla Dokun:</strong> 3D <em>☰ Egzersizler</em> panosu, A/B/C/D şıkları, 3D
+              <strong>Kilit Açma (Test Modu):</strong> 3D masadaki <em>🎓 Test</em> tuşuyla bölüm sonu testini (%80) geç, kilitli seviyeler hem VR hem ana haritada anında açılsın.
+            </li>
+            <li>
+              <strong>Parmakla Dokun:</strong> 3D <em>☰ Seviyeler</em> panosu, A/B/C/D şıkları, 3D
               piyano tuşları ve 3D ritim vuruş pedine işaret parmağınla dokun.
             </li>
             <li>
@@ -191,8 +327,8 @@ export const MRStudioScreen: React.FC = () => {
               başparmak-işaret parmağınla tutup 3D dizeğe bırak.
             </li>
             <li>
-              <strong>Kutlama Efektleri:</strong> Doğru bildiğinde Miyo miyavlar, 3D havai fişekler,
-              yıldızlar ve pop-up kutlamalar patlar!
+              <strong>Kutlama Efektleri:</strong> Doğru bildiğinde alkışlar, 3D havai fişekler ve
+              yıldızlar sahneyi aydınlatır!
             </li>
           </ul>
         </div>
@@ -220,7 +356,7 @@ export const MRStudioScreen: React.FC = () => {
 
         {!dockCollapsed && (
           <div className="pointer-events-auto w-full p-2 sm:p-2.5 mland:p-1.5 rounded-2xl bg-[#0B1221]/94 border border-[#F8F6F1]/14 space-y-1.5 sm:space-y-2">
-            {/* Row 1: All 9 Exercises + Serbest Quick Strip (Scrollable on small screens) */}
+            {/* Row 1: All 11 Levels + Serbest Quick Strip with Shared Lock States */}
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 touch-pan-x">
               <button
                 type="button"
@@ -237,27 +373,62 @@ export const MRStudioScreen: React.FC = () => {
 
               {MR_EXERCISE_CATALOG.map((item) => {
                 const active = (snapshot?.exerciseId ?? 1) === item.id;
+                const unlocked = isLevelUnlocked(item.id);
+                const passed =
+                  item.id !== 'free' && Boolean(progress.levels[item.id]?.examPassed);
                 return (
                   <button
                     key={String(item.id)}
                     type="button"
                     onClick={() => handleSelectExercise(item.id)}
-                    className={`min-h-[32px] sm:min-h-[34px] px-2.5 rounded-lg text-[11px] sm:text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
-                      active
-                        ? 'bg-[#F59E0B] text-[#0F172A] font-semibold'
-                        : 'bg-[#152036] text-[#CBD5E1] hover:text-white border border-[#F8F6F1]/8'
+                    title={
+                      unlocked
+                        ? `${item.shortCode} ${item.label}`
+                        : 'Önceki seviyenin testini geçerek açılır'
+                    }
+                    className={`min-h-[32px] sm:min-h-[34px] px-2.5 rounded-lg text-[11px] sm:text-xs font-medium whitespace-nowrap shrink-0 inline-flex items-center gap-1 transition-colors ${
+                      !unlocked
+                        ? 'bg-[#0F172A] text-[#64748B] border border-[#F8F6F1]/6 opacity-75'
+                        : active
+                          ? 'bg-[#F59E0B] text-[#0F172A] font-semibold'
+                          : 'bg-[#152036] text-[#CBD5E1] hover:text-white border border-[#F8F6F1]/8'
                     }`}
                   >
-                    <span className="font-mono opacity-80 mr-1">{item.shortCode}</span>
+                    {!unlocked ? (
+                      <Lock className="w-3 h-3 text-[#64748B] shrink-0" />
+                    ) : passed ? (
+                      <Check
+                        className={`w-3 h-3 shrink-0 ${
+                          active ? 'text-[#0F172A]' : 'text-[#34D399]'
+                        }`}
+                      />
+                    ) : (
+                      <span className="font-mono opacity-80">{item.shortCode}</span>
+                    )}
                     <span>{item.label}</span>
                   </button>
                 );
               })}
             </div>
 
-            {/* Row 2: Active Exercise Audio & Tabletop Controls (single-line scrollable on mobile to preserve 3D viewport) */}
+            {/* Row 2: Active Exercise Audio, Mode Switcher & Practice-Only Skip/Retry */}
             <div className="flex items-center justify-between gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap touch-pan-x">
               <div className="flex items-center gap-1.5 shrink-0">
+                {snapshot?.exerciseId !== 'free' && (
+                  <button
+                    type="button"
+                    onClick={() => sceneRef.current?.toggleMode()}
+                    className={`min-h-[36px] px-2.5 rounded-xl text-xs font-semibold flex items-center gap-1 border whitespace-nowrap ${
+                      isExamMode
+                        ? 'bg-[#78350F] border-[#FBBF24] text-[#FEF3C7]'
+                        : 'bg-[#152036] border-[#F59E0B]/45 text-[#FCD34D]'
+                    }`}
+                  >
+                    <GraduationCap className="w-3.5 h-3.5" />
+                    <span>{isExamMode ? 'Egzersize Dön' : 'Testi Başlat'}</span>
+                  </button>
+                )}
+
                 <button
                   type="button"
                   onClick={() => sceneRef.current?.playCurrentAudio('default')}
@@ -307,21 +478,53 @@ export const MRStudioScreen: React.FC = () => {
                   </button>
                 )}
 
-                <button
-                  type="button"
-                  onClick={() => sceneRef.current?.nextQuestion()}
-                  className="min-h-[36px] px-2.5 rounded-xl bg-[#152036] border border-[#F8F6F1]/12 text-[#F8F6F1] text-xs font-medium flex items-center gap-1 whitespace-nowrap"
-                >
-                  <SkipForward className="w-3.5 h-3.5 text-[#C084FC]" />
-                  <span>Yeni Soru</span>
-                </button>
+                {/* Practice-only Skip for Note Reading (hidden in Exam mode) */}
+                {snapshot?.canSkipQuestion && (
+                  <button
+                    type="button"
+                    onClick={() => sceneRef.current?.skipCurrentQuestion()}
+                    className="min-h-[36px] px-2.5 rounded-xl bg-[#152036] border border-[#F8F6F1]/14 text-[#CBD5E1] text-xs font-medium flex items-center gap-1 whitespace-nowrap"
+                  >
+                    <SkipForward className="w-3.5 h-3.5 text-[#94A3B8]" />
+                    <span>Bu Soruyu Atla</span>
+                  </button>
+                )}
+
+                {/* Practice-only Retry for Ritim & Ölçü (hidden in Exam mode) */}
+                {snapshot?.canRetryQuestion && (
+                  <button
+                    type="button"
+                    onClick={() => sceneRef.current?.retryCurrentQuestion()}
+                    className="min-h-[36px] px-2.5 rounded-xl bg-[#152036] border border-[#F59E0B]/45 text-[#FCD34D] text-xs font-medium flex items-center gap-1 whitespace-nowrap"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5 text-[#F59E0B]" />
+                    <span>Tekrar Dene</span>
+                  </button>
+                )}
+
+                {canAdvanceQuestion && (
+                  <button
+                    type="button"
+                    onClick={() => sceneRef.current?.nextQuestion()}
+                    className="min-h-[36px] px-2.5 rounded-xl bg-[#152036] border border-[#F8F6F1]/12 text-[#F8F6F1] text-xs font-medium flex items-center gap-1 whitespace-nowrap"
+                  >
+                    <SkipForward className="w-3.5 h-3.5 text-[#C084FC]" />
+                    <span>
+                      {isExamMode
+                        ? snapshot?.examQuestionNumber === snapshot?.examTotalQuestions
+                          ? 'Sonucu Gör'
+                          : 'Sonraki'
+                        : 'Yeni Soru'}
+                    </span>
+                  </button>
+                )}
               </div>
 
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
                   onClick={() =>
-                    sceneRef.current?.triggerCelebrationShow('Miyav! Havai fişekler patladı!')
+                    sceneRef.current?.triggerCelebrationShow('Harika! Havai fişekler sahneyi aydınlattı!')
                   }
                   aria-label="Havai fişek kutlamasını dene"
                   className="min-h-[36px] px-2.5 rounded-xl bg-[#152036] border border-[#F59E0B]/35 text-[#FCD34D] text-xs font-medium flex items-center gap-1 whitespace-nowrap"

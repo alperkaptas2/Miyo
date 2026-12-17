@@ -572,6 +572,42 @@ export function useMiyoViewModel() {
     []
   );
 
+  const recordExamCompletion = useCallback(
+    (levelId: LevelId, score: number, total: number): { passed: boolean; newlyUnlockedLevel: LevelId | null } => {
+      const levelDef = curriculumRepository.getLevel(levelId);
+      const passed = total > 0 && score / total >= levelDef.examPassThreshold;
+      let newlyUnlockedLevel: LevelId | null = null;
+      if (passed && levelId < 11 && progress.unlockedLevel <= levelId) {
+        newlyUnlockedLevel = (levelId + 1) as LevelId;
+      }
+
+      setProgress((old) => {
+        const oldLvl = old.levels[levelId];
+        const nextUnlocked =
+          passed && levelId < 11
+            ? (Math.max(old.unlockedLevel, levelId + 1) as LevelId)
+            : old.unlockedLevel;
+
+        return {
+          ...old,
+          unlockedLevel: nextUnlocked,
+          levels: {
+            ...old.levels,
+            [levelId]: {
+              ...oldLvl,
+              examAttempts: oldLvl.examAttempts + 1,
+              bestExamScore: Math.max(oldLvl.bestExamScore, score),
+              examPassed: oldLvl.examPassed || passed,
+            },
+          },
+        };
+      });
+
+      return { passed, newlyUnlockedLevel };
+    },
+    [progress.unlockedLevel]
+  );
+
   const submitMultipleChoice = useCallback(
     (optionId: string) => {
       if (!currentQuestion || feedback) return;
@@ -982,6 +1018,8 @@ export function useMiyoViewModel() {
     goToNextQuestion,
     skipCurrentQuestion,
     retryCurrentQuestion,
+    recordAttempt,
+    recordExamCompletion,
 
     miyoMood,
     setMiyoMood,

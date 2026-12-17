@@ -801,7 +801,7 @@ export function createChoicePadTexture(
   title: string,
   subtitle: string | undefined,
   badge: string | undefined,
-  state: 'idle' | 'active' | 'correct' | 'wrong',
+  state: 'idle' | 'active' | 'correct' | 'wrong' | 'locked',
   maxAnisotropy = 4,
   width = 320,
   height = 124
@@ -823,6 +823,9 @@ export function createChoicePadTexture(
     } else if (state === 'active') {
       bgGrad.addColorStop(0, 'rgba(146, 64, 14, 0.94)');
       bgGrad.addColorStop(1, 'rgba(92, 39, 10, 0.96)');
+    } else if (state === 'locked') {
+      bgGrad.addColorStop(0, 'rgba(15, 23, 42, 0.88)');
+      bgGrad.addColorStop(1, 'rgba(9, 14, 28, 0.94)');
     } else {
       bgGrad.addColorStop(0, 'rgba(24, 40, 72, 0.92)');
       bgGrad.addColorStop(1, 'rgba(12, 22, 42, 0.96)');
@@ -834,7 +837,9 @@ export function createChoicePadTexture(
           ? '#FB7185'
           : state === 'active'
             ? '#FBBF24'
-            : 'rgba(148, 197, 255, 0.45)';
+            : state === 'locked'
+              ? 'rgba(100, 116, 139, 0.35)'
+              : 'rgba(148, 197, 255, 0.45)';
 
     ctx.fillStyle = bgGrad;
     ctx.strokeStyle = border;
@@ -846,7 +851,7 @@ export function createChoicePadTexture(
 
     // Frosted-glass upper specular highlight sweep
     const sheenGrad = ctx.createLinearGradient(0, 8, 0, height * 0.48);
-    sheenGrad.addColorStop(0, 'rgba(255, 255, 255, 0.16)');
+    sheenGrad.addColorStop(0, state === 'locked' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(255, 255, 255, 0.16)');
     sheenGrad.addColorStop(1, 'rgba(255, 255, 255, 0.0)');
     ctx.fillStyle = sheenGrad;
     ctx.beginPath();
@@ -858,15 +863,26 @@ export function createChoicePadTexture(
       const badgeSize = Math.min(54, height - 38);
       const bx = 22;
       const by = (height - badgeSize) * 0.5;
-      ctx.fillStyle = state === 'active' ? '#F59E0B' : 'rgba(245, 158, 11, 0.2)';
-      ctx.strokeStyle = state === 'active' ? '#FEF3C7' : '#F59E0B';
+      ctx.fillStyle =
+        state === 'active'
+          ? '#F59E0B'
+          : state === 'locked'
+            ? 'rgba(71, 85, 105, 0.35)'
+            : 'rgba(245, 158, 11, 0.2)';
+      ctx.strokeStyle =
+        state === 'active'
+          ? '#FEF3C7'
+          : state === 'locked'
+            ? 'rgba(100, 116, 139, 0.5)'
+            : '#F59E0B';
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.roundRect(bx, by, badgeSize, badgeSize, 14);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = state === 'active' ? '#0F172A' : '#FCD34D';
+      ctx.fillStyle =
+        state === 'active' ? '#0F172A' : state === 'locked' ? '#94A3B8' : '#FCD34D';
       ctx.font = `800 ${Math.round(badgeSize * 0.52)}px system-ui, -apple-system, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -878,7 +894,7 @@ export function createChoicePadTexture(
     ctx.textAlign = badge ? 'left' : 'center';
     const cx = badge ? textStartX : width * 0.5;
 
-    ctx.fillStyle = '#F8F6F1';
+    ctx.fillStyle = state === 'locked' ? '#64748B' : '#F8F6F1';
     const titleSize = title.length > 14 ? 26 : title.length > 10 ? 30 : 35;
     ctx.font = `700 ${titleSize}px system-ui, -apple-system, sans-serif`;
     ctx.textBaseline = 'middle';
@@ -886,7 +902,8 @@ export function createChoicePadTexture(
     ctx.fillText(title, cx, titleY, availableW);
 
     if (subtitle) {
-      ctx.fillStyle = state === 'active' ? '#FEF3C7' : '#94A3B8';
+      ctx.fillStyle =
+        state === 'active' ? '#FEF3C7' : state === 'locked' ? '#475569' : '#94A3B8';
       ctx.font = '600 20px system-ui, -apple-system, sans-serif';
       ctx.fillText(subtitle, cx, height * 0.72, availableW);
     }
