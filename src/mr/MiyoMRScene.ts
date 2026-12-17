@@ -1001,11 +1001,11 @@ export class MiyoMRScene {
     titlePlane.position.set(0, 0.122, 0.005);
     this.exerciseMenuGroup.add(titlePlane);
 
-    // 5 columns × 2 rows of 3D tactile hand-pokable exercise tiles
-    const cols = 5;
-    const tileW = 0.132;
+    // 6 columns × 2 rows of 3D tactile hand-pokable exercise tiles (10 levels + Serbest Dizek)
+    const cols = 6;
+    const tileW = 0.112;
     const tileH = 0.088;
-    const gapX = 0.012;
+    const gapX = 0.01;
     const gapY = 0.016;
     const totalW = cols * tileW + (cols - 1) * gapX;
 
@@ -1791,6 +1791,20 @@ export class MiyoMRScene {
         'talking',
         `${q.clef === 'bass' ? 'Fa Anahtarı' : 'Sol Anahtarı'} üzerindeki notayı oku ve doğru A, B, C, D tuşuna parmağınla dokun!`
       );
+    } else if (q.kind === 'consonance_dissonance') {
+      this.setClefVisual(q.clef ?? 'treble');
+      this.renderMidiNotesOnStaff(q.notes, 0x38bdf8);
+      this.choiceDeckGroup.visible = true;
+      this.buildChoicePadsForQuestion(q);
+      this.setMiyoFeedback(
+        'talking',
+        'Dizekteki iki notaya bak ve tınıyı dinle! Uyumluysa Konsonans, gerilimliyse Disonans tuşuna dokun.'
+      );
+      if (autoPlay) {
+        window.setTimeout(() => {
+          if (!this.disposed) this.playCurrentAudio('default');
+        }, 260);
+      }
     } else if (q.kind === 'interval' || q.kind === 'chord' || q.kind === 'cadence') {
       this.setClefVisual('treble');
       this.choiceDeckGroup.visible = true;
@@ -2238,7 +2252,7 @@ export class MiyoMRScene {
   }
 
   public clearCurrentWork(): void {
-    if (this.exerciseId === 6) {
+    if (this.exerciseId === 7) {
       this.selectedPianoMidis = [];
       this.resetPianoVisuals();
       this.clearDisplayNotes();
@@ -2246,9 +2260,9 @@ export class MiyoMRScene {
       this.emitSnapshot();
       return;
     }
-    if (this.exerciseId === 9 || this.exerciseId === 'free') {
+    if (this.exerciseId === 8 || this.exerciseId === 'free') {
       for (let i = 0; i < 4; i++) {
-        if (this.exerciseId === 9 && i === 0) continue;
+        if (this.exerciseId === 8 && i === 0) continue;
         this.removePlacedNote(i);
       }
       this.setMiyoFeedback('idle', 'Dizeği temizledim! Notaları tekrar elinle yerleştirebilirsin.');
@@ -2273,12 +2287,11 @@ export class MiyoMRScene {
 
     if (notePitchForLevel1 !== undefined) {
       pianoSynth.playNote(notePitchForLevel1, 0.95, 0, 0.56);
-      pianoSynth.playMiyoMeow(0.14, this.streakCount >= 3 ? 'excited' : 'happy');
+      pianoSynth.playCrowdApplause(0.14);
     } else {
-      pianoSynth.playMiyoMeow(0, this.streakCount >= 3 ? 'excited' : 'happy');
+      pianoSynth.playCrowdApplause(0.02);
     }
     pianoSynth.playFireworkCelebration();
-    pianoSynth.playCrowdApplause(0.1);
 
     this.setMiyoFeedback('happy', speechText);
     const levelDef =
@@ -2326,8 +2339,8 @@ export class MiyoMRScene {
       if (oldMap) oldMap.dispose();
     });
 
-    // Reveal notes on 3D staff for interval/chord or holographic breakdown for time_signature
-    if (q.kind === 'interval' || q.kind === 'chord') {
+    // Reveal notes on 3D staff for consonance_dissonance/interval/chord or holographic breakdown for time_signature
+    if (q.kind === 'consonance_dissonance' || q.kind === 'interval' || q.kind === 'chord') {
       this.renderMidiNotesOnStaff(q.notes, isCorrect ? 0x34d399 : 0xf59e0b);
     } else if (q.kind === 'time_signature') {
       this.hologramRhythm.setRevealed(true);
@@ -2338,12 +2351,13 @@ export class MiyoMRScene {
       this.triggerCelebrationShow(`Miyav! Doğru cevap: ${q.answerTitle}! Yeni soru için → Yeni'ye dokun.`, l1Pitch);
     } else {
       this.streakCount = 0;
-      pianoSynth.playMiyoSadMeow(0);
-      pianoSynth.playCrowdAww(0.08);
+      pianoSynth.playCrowdAww(0.02);
       this.setMiyoFeedback('hint', buildWrongChoiceExplanation(q, optionId));
       if (q.kind !== 'note_reading') {
         window.setTimeout(() => {
-          if (!this.disposed) this.playCurrentAudio('slow');
+          if (!this.disposed) {
+            this.playCurrentAudio(q.kind === 'consonance_dissonance' ? 'default' : 'slow');
+          }
         }, 1400);
       }
       this.emitSnapshot();
@@ -2368,7 +2382,7 @@ export class MiyoMRScene {
       );
       this.acousticFX.triggerNoteBeam(origin, target, pressedKey.isBlack ? 0x38bdf8 : 0xfbbf24);
     }
-    if (this.exerciseId !== 6 || !this.currentQuestion || this.answeredCurrent) return;
+    if (this.exerciseId !== 7 || !this.currentQuestion || this.answeredCurrent) return;
 
     const maxCount = this.currentQuestion.targetNoteCount ?? 2;
     if (this.selectedPianoMidis.includes(midi)) {
@@ -2429,8 +2443,7 @@ export class MiyoMRScene {
         this.triggerCelebrationShow(`Miyav! Mükemmel kulak! ${q.answerTitle} seslerini tam buldun!`);
       } else {
         this.streakCount = 0;
-        pianoSynth.playMiyoSadMeow(0);
-        pianoSynth.playCrowdAww(0.08);
+        pianoSynth.playCrowdAww(0.02);
         this.setMiyoFeedback('hint', buildWrongMultiNoteExplanation(user, target, false));
         window.setTimeout(() => {
           if (!this.disposed) this.playCurrentAudio('slow');
@@ -2461,8 +2474,7 @@ export class MiyoMRScene {
         this.triggerCelebrationShow(`Miyav! Kusursuz dikte: ${q.answerTitle}!`);
       } else {
         this.streakCount = 0;
-        pianoSynth.playMiyoSadMeow(0);
-        pianoSynth.playCrowdAww(0.08);
+        pianoSynth.playCrowdAww(0.02);
         const userMidis = this.placedSteps.map((s) => diatonicStepToMidi(s ?? 0));
         this.setMiyoFeedback('hint', buildWrongDictationExplanation(userMidis, q.notes, false));
         window.setTimeout(() => {
@@ -2593,8 +2605,7 @@ export class MiyoMRScene {
       );
     } else {
       this.streakCount = 0;
-      pianoSynth.playMiyoSadMeow(0);
-      pianoSynth.playCrowdAww(0.08);
+      pianoSynth.playCrowdAww(0.02);
       this.hologramRhythm.setRevealed(true);
       this.updateDrumHeadLabel(`%${accuracyPct}`, '#FB7185');
       this.setMiyoFeedback(
@@ -2657,7 +2668,7 @@ export class MiyoMRScene {
     withFeedback: boolean
   ): void {
     if (slotIndex < 0 || slotIndex >= 4) return;
-    if (this.exerciseId === 9 && slotIndex === 0 && !locked) return;
+    if (this.exerciseId === 8 && slotIndex === 0 && !locked) return;
 
     this.removePlacedNote(slotIndex);
 
@@ -2791,7 +2802,7 @@ export class MiyoMRScene {
         if (action === 'menu') this.toggleExerciseMenu();
         else if (action === 'listen') this.playCurrentAudio('default');
         else if (action === 'slow') {
-          if (this.exerciseId === 9 || this.exerciseId === 'free') this.playUserPlacedNotes();
+          if (this.exerciseId === 8 || this.exerciseId === 'free') this.playUserPlacedNotes();
           else this.playCurrentAudio('slow');
         } else if (action === 'check') this.checkCurrentAnswer();
         else if (action === 'clear') this.clearCurrentWork();
@@ -2886,7 +2897,7 @@ export class MiyoMRScene {
       let bestSlot = 0;
       let bestDist = Infinity;
       for (let s = 0; s < 4; s++) {
-        if (this.exerciseId === 9 && s === 0) continue;
+        if (this.exerciseId === 8 && s === 0) continue;
         const d = Math.abs(_localPos.x - STAFF_SLOT_X[s]);
         if (d < bestDist) {
           bestDist = d;

@@ -69,14 +69,14 @@ export const MRStudioScreen: React.FC = () => {
   };
 
   const showCheckButton =
-    snapshot?.exerciseId === 6 ||
-    snapshot?.exerciseId === 9 ||
+    snapshot?.exerciseId === 7 ||
+    snapshot?.exerciseId === 8 ||
     (snapshot?.exerciseId === 2 && snapshot?.questionKind === 'rhythm') ||
     snapshot?.exerciseId === 'free';
 
   const showClearButton =
-    snapshot?.exerciseId === 6 ||
-    snapshot?.exerciseId === 9 ||
+    snapshot?.exerciseId === 7 ||
+    snapshot?.exerciseId === 8 ||
     snapshot?.exerciseId === 'free';
 
   return (
@@ -178,7 +178,7 @@ export const MRStudioScreen: React.FC = () => {
             </button>
           </div>
           <p className="text-[#CBD5E1] leading-relaxed">
-            Quest 3S kumandalarını kenara bırakabilirsin! Tüm 9 egzersiz ve 3D aletler doğrudan{' '}
+            Quest 3S kumandalarını kenara bırakabilirsin! Tüm 10 egzersiz ve 3D aletler doğrudan{' '}
             <strong>çıplak el ve parmak dokunuşuyla</strong> çalışır:
           </p>
           <ul className="space-y-1.5 text-[#CBD5E1] list-disc pl-4">
@@ -270,7 +270,7 @@ export const MRStudioScreen: React.FC = () => {
                 <button
                   type="button"
                   onClick={() =>
-                    snapshot?.exerciseId === 9 || snapshot?.exerciseId === 'free'
+                    snapshot?.exerciseId === 8 || snapshot?.exerciseId === 'free'
                       ? sceneRef.current?.playUserPlacedNotes()
                       : sceneRef.current?.playCurrentAudio('slow')
                   }
@@ -278,7 +278,7 @@ export const MRStudioScreen: React.FC = () => {
                 >
                   <Play className="w-3.5 h-3.5 text-[#38BDF8]" />
                   <span>
-                    {snapshot?.exerciseId === 9 || snapshot?.exerciseId === 'free'
+                    {snapshot?.exerciseId === 8 || snapshot?.exerciseId === 'free'
                       ? 'Yazdığımı Çal'
                       : 'Yavaş'}
                   </span>

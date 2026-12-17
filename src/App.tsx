@@ -10,11 +10,13 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { pianoSynth } from './audio/PianoSynthEngine';
+import { MetronomeNavIcon } from './components/MetronomeNoteIcons';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
 import { TrebleClefIcon } from './components/TrebleClefIcon';
 import { ExerciseScreen } from './screens/ExerciseScreen';
 import { FreePianoScreen } from './screens/FreePianoScreen';
 import { HomeScreen } from './screens/HomeScreen';
+import { MetronomeScreen } from './screens/MetronomeScreen';
 import { MRStudioScreen } from './screens/MRStudioScreen';
 import { StatsScreen } from './screens/StatsScreen';
 import { useMiyoViewModel } from './store/useMiyoViewModel';
@@ -27,6 +29,7 @@ const NAV_ITEMS: Array<{
 }> = [
   { id: 'home', label: 'Seviyeler', icon: Compass },
   { id: 'exercise', label: 'Egzersiz', icon: Headphones },
+  { id: 'metronome', label: 'Metronom', icon: MetronomeNavIcon },
   { id: 'piano', label: 'Piyano', icon: Piano },
   { id: 'mr', label: 'VR Modu', icon: Glasses },
   { id: 'stats', label: 'Gelişim', icon: BarChart3 },
@@ -35,6 +38,7 @@ const NAV_ITEMS: Array<{
 const TAB_TITLES: Record<AppTab, string> = {
   home: 'MİYO',
   exercise: 'Egzersiz',
+  metronome: 'Metronom',
   piano: 'Piyano Stüdyosu',
   mr: 'VR Modu',
   stats: 'Gelişim Karnesi',
@@ -213,6 +217,13 @@ export default function App() {
           />
         )}
 
+        {vm.activeTab === 'metronome' && (
+          <MetronomeScreen
+            isGlobalMuted={vm.isMuted}
+            onClose={() => vm.navigateTab('home')}
+          />
+        )}
+
         {vm.activeTab === 'piano' && <FreePianoScreen />}
 
         {vm.activeTab === 'mr' && <MRStudioScreen />}
@@ -234,7 +245,7 @@ export default function App() {
             vm.activeTab === 'mr' ? 'bg-[#0B1221]' : 'bg-[#0B1221]/95 backdrop-blur-xl'
           }`}
         >
-          <div className="max-w-lg mx-auto grid grid-cols-5 h-[58px] sm:h-[64px] px-1 mland:max-w-none mland:h-full mland:flex mland:flex-col mland:justify-evenly mland:items-center mland:py-1.5 mland:px-1">
+          <div className="max-w-xl mx-auto grid grid-cols-6 h-[58px] sm:h-[64px] px-0.5 sm:px-1 mland:max-w-none mland:h-full mland:flex mland:flex-col mland:justify-evenly mland:items-center mland:py-1 mland:px-1">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const active = vm.activeTab === item.id;
@@ -243,20 +254,20 @@ export default function App() {
                   key={item.id}
                   type="button"
                   onClick={() => vm.navigateTab(item.id)}
-                  className="min-h-[44px] mland:min-h-[48px] mland:w-full flex flex-col items-center justify-center gap-0.5 sm:gap-1 active:scale-95 transition-transform"
+                  className="min-h-[44px] mland:min-h-[42px] mland:w-full flex flex-col items-center justify-center gap-0.5 sm:gap-1 active:scale-95 transition-transform"
                 >
                   {/* Signature Material 3 Active Pill Indicator behind Icon */}
                   <span
-                    className={`w-12 sm:w-14 mland:w-11 h-7 sm:h-8 mland:h-7 rounded-full flex items-center justify-center transition-all duration-200 ${
+                    className={`w-10 sm:w-13 mland:w-11 h-7 sm:h-8 mland:h-6 rounded-full flex items-center justify-center transition-all duration-200 ${
                       active
                         ? 'bg-[#F59E0B]/22 text-[#FCD34D] shadow-[inset_0_1px_0_rgba(253,230,138,0.2)]'
                         : 'bg-transparent text-[#94A3B8]'
                     }`}
                   >
-                    <Icon className="w-[18px] h-[18px] sm:w-[20px] sm:h-[20px] mland:w-[18px] mland:h-[18px]" />
+                    <Icon className="w-[18px] h-[18px] sm:w-[20px] sm:h-[20px] mland:w-[17px] mland:h-[17px]" />
                   </span>
                   <span
-                    className={`text-[10px] sm:text-[11px] mland:text-[9.5px] leading-none whitespace-nowrap transition-colors ${
+                    className={`text-[9.5px] sm:text-[11px] mland:text-[9px] leading-none whitespace-nowrap transition-colors ${
                       active ? 'text-[#F8F6F1] font-semibold' : 'text-[#94A3B8] font-medium'
                     }`}
                   >

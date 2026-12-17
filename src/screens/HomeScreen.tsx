@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  AudioWaveform,
   Award,
   Check,
   ChevronRight,
@@ -8,7 +9,6 @@ import {
   GraduationCap,
   Headphones,
   Lock,
-  PenLine,
   Play,
   X,
 } from 'lucide-react';
@@ -101,7 +101,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [sheetLevel, setSheetLevel] = useState<LevelDefinition | null>(null);
 
   const passedLevelsCount = Object.values(progress.levels).filter((l) => l.examPassed).length;
-  const sequentialLevels = levels.filter((l) => l.id <= 8);
+  const sequentialLevels = levels;
   const studioLevels = levels.filter((l) => Boolean(l.quickWorkshop));
   const activeRecommendedLevel =
     sequentialLevels.find(
@@ -156,7 +156,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </div>
             <CircularNodeRing
               percent={activeProgressPct}
-              label={`0${activeRecommendedLevel.id}`}
+              label={String(activeRecommendedLevel.id).padStart(2, '0')}
               passed={activeLvlProgress.examPassed}
               locked={false}
               active
@@ -188,21 +188,21 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             const lp = progress.levels[level.id];
             const isNoteReading = level.questionKind === 'note_reading';
             const isRhythm = level.questionKind === 'rhythm';
-            const isInterval = level.questionKind === 'interval';
+            const isConsonance = level.questionKind === 'consonance_dissonance';
             const shortTitle = isNoteReading
               ? 'Nota Okuma'
               : isRhythm
                 ? 'Ritim & Ölçü'
-                : isInterval
-                  ? 'Temel Aralıklar'
-                  : 'Ezgi Diktesi';
+                : isConsonance
+                  ? 'Konsonans / Disonans'
+                  : 'Temel Aralıklar';
             const shortHint = isNoteReading
               ? 'Sol & Fa anahtarı'
               : isRhythm
                 ? 'Ölçü sayısı & vuruş'
-                : isInterval
-                  ? "2'li & 3'lü kulak"
-                  : 'Dizeğe nota yaz';
+                : isConsonance
+                  ? 'Uyumlu & uyumsuz tını'
+                  : "2'li & 3'lü kulak";
 
             return (
               <button
@@ -217,10 +217,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                       <TrebleClefIcon className="w-4 h-4 sm:w-5 sm:h-5" />
                     ) : isRhythm ? (
                       <Drum className="w-4 h-4 sm:w-5 sm:h-5" />
-                    ) : isInterval ? (
-                      <Headphones className="w-4 h-4 sm:w-5 sm:h-5" />
+                    ) : isConsonance ? (
+                      <AudioWaveform className="w-4 h-4 sm:w-5 sm:h-5" />
                     ) : (
-                      <PenLine className="w-4 h-4 sm:w-5 sm:h-5" />
+                      <Headphones className="w-4 h-4 sm:w-5 sm:h-5" />
                     )}
                   </div>
                   {lp.examPassed ? (
@@ -297,7 +297,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               >
                 <CircularNodeRing
                   percent={ringPercent}
-                  label={`0${level.id}`}
+                  label={String(level.id).padStart(2, '0')}
                   passed={isPassed}
                   locked={!isUnlocked}
                   active={isCurrent}
@@ -321,7 +321,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                       <span className="text-[#94A3B8] font-sans">Açık</span>
                     ) : (
                       <span className="text-[#64748B] font-sans">
-                        Seviye 0{level.id - 1} Testi (%80)
+                        Seviye {String(level.id - 1).padStart(2, '0')} Testi (%80)
                       </span>
                     )}
                   </div>

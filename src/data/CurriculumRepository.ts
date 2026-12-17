@@ -84,6 +84,26 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
   {
     id: 3,
     numberLabel: 'Seviye 03',
+    title: 'Konsonans ve Disonans',
+    subtitle: 'Dizekteki iki notayı görerek ve dinleyerek uyumlu (konsonans) veya uyumsuz (disonans) tınıyı ayırt etme',
+    category: 'consonance_dissonance',
+    questionKind: 'consonance_dissonance',
+    alwaysUnlocked: true,
+    quickWorkshop: true,
+    topics: ['Konsonans (Uyumlu)', 'Disonans (Uyumsuz)', "3'lü · 5'li · 6'lı · 8'li", "2'li · Triton · 7'li", 'Canlı Dizek Gösterimi'],
+    miyoIntroTitle: 'Miyo ile Tını Dengesi: Konsonans ve Disonans',
+    miyoIntroLines: [
+      'Şimdi kulak eğitimine çok keyifli bir adımla başlıyoruz: iki ses bir araya geldiğinde uyumlu mu (Konsonans) yoksa gerilimli mi (Disonans) tınlıyor?',
+      'Her soruda çalınan iki notayı aynı anda Sol Anahtarlı dizek üzerinde de göreceksin; böylece hem kulağın hem gözün aralık mesafesini birlikte öğrenecek.',
+      "3'lü, Tam 5'li, 6'lı ve Oktav sesleri dingin ve kaynaşmış (Konsonans); 2'li, Triton ve 7'li sesler ise sürtünmeli ve çözülme isteyen (Disonans) bir his verir."
+    ],
+    miyoFocusTip: 'İki ses pürüzsüzce tek bir dingin renk gibi kaynaşıyorsa Konsonans; kulakta titreşimli bir gerilim ve hareket isteği yaratıyorsa Disonans seç.',
+    examQuestionCount: 10,
+    examPassThreshold: 0.8,
+  },
+  {
+    id: 4,
+    numberLabel: 'Seviye 04',
     title: 'Temel Aralıklar',
     subtitle: "12 tonda Büyük/Küçük 2'li ve 3'lü aralıkları melodik ve armonik tanıma",
     category: 'basic_intervals',
@@ -93,7 +113,7 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
     topics: ["Küçük 2'li", "Büyük 2'li", "Küçük 3'lü", "Büyük 3'lü", '12 Kromatik Kök'],
     miyoIntroTitle: 'Miyo ile İşitme: İkililer ve Üçlüler',
     miyoIntroLines: [
-      "Şimdi kulak eğitimine geçiyoruz! 12 kromatik sesin tamamı üzerinden Küçük/Büyük 2'li ve Küçük/Büyük 3'lü aralıkları tanıyacağız.",
+      "Şimdi aralıkları tam adlarıyla tanımaya geçiyoruz! 12 kromatik sesin tamamı üzerinden Küçük/Büyük 2'li ve Küçük/Büyük 3'lü aralıkları çalışacağız.",
       "Küçük 2'li gergin ve çok yakın, Büyük 3'lü parlak ve neşeli, Küçük 3'lü ise daha hüzünlü tınlar.",
       "İstediğin zaman Yavaş/Melodik ya da Armonik düğmeleriyle aralığı tekrar dinleyebilirsin."
     ],
@@ -102,8 +122,8 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
     examPassThreshold: 0.8,
   },
   {
-    id: 4,
-    numberLabel: 'Seviye 04',
+    id: 5,
+    numberLabel: 'Seviye 05',
     title: "4'lü ve 5'li Aralıklar",
     subtitle: "2'li ve 3'lülere ek olarak Tam 4'lü, Triton (Aug4/Dim5) ve Tam 5'li aralıkları",
     category: 'perfect_intervals',
@@ -120,8 +140,8 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
     examPassThreshold: 0.8,
   },
   {
-    id: 5,
-    numberLabel: 'Seviye 05',
+    id: 6,
+    numberLabel: 'Seviye 06',
     title: "Geniş Aralıklar (6'lı, 7'li, 8'li)",
     subtitle: "12 tonda Küçük/Büyük 6'lı, Küçük/Büyük 7'li ve Oktav (8'li) aralıkları",
     category: 'wide_intervals',
@@ -138,8 +158,8 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
     examPassThreshold: 0.8,
   },
   {
-    id: 6,
-    numberLabel: 'Seviye 06',
+    id: 7,
+    numberLabel: 'Seviye 07',
     title: 'Çoklu Ses İşitme',
     subtitle: 'Konservatuvar hazırlık: Aynı anda çalınan 2 ve 3 sesi piyano ve dizekte bulma',
     category: 'multi_note',
@@ -156,8 +176,26 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
     examPassThreshold: 0.8,
   },
   {
-    id: 7,
-    numberLabel: 'Seviye 07',
+    id: 8,
+    numberLabel: 'Seviye 08',
+    title: 'Ezgi Diktesi (Dizeğe Yazma)',
+    subtitle: 'Duyduğun melodik cümleyi etkileşimli Sol Anahtarlı Dizek üzerine tek tek işaretle',
+    category: 'dictation',
+    questionKind: 'dictation',
+    topics: ['Etkileşimli Dizek', '3–4 Notalık Ezgi', 'Diyez & Bemol Yazımı', 'Yazdığını Dinle'],
+    miyoIntroTitle: 'Yazma Atölyesi: Duyduğunu Dizeğe İşaretle',
+    miyoIntroLines: [
+      "MİYO’nun ‘Yazma’ kalbine hoş geldin! Bu bölümde duyduğun kısa melodik cümleleri doğrudan Sol Anahtarlı Dizek üzerine yerleştireceksin.",
+      "Önce ilk referans sesi dinle, ardından seslerin yukarı mı yoksa aşağı mı hareket ettiğini takip ederek çizgi ve aralıklara dokun.",
+      "Kontrol etmeden önce ‘Yazdığımı Dinle’ düğmesine basıp kendi notalarını orijinal ezgiyle karşılaştırabilirsin."
+    ],
+    miyoFocusTip: "Notaları yerleştirirken her adımda bir önceki sesle arasındaki mesafeyi (yanaşık adım mı, atlama mı) dinle.",
+    examQuestionCount: 10,
+    examPassThreshold: 0.8,
+  },
+  {
+    id: 9,
+    numberLabel: 'Seviye 09',
     title: 'Akor Tanıma ve Çevrimler',
     subtitle: 'Kök durum ve çevrimlerde Majör, Minör, Eksik, Artık ve Yedili akorlar',
     category: 'chords',
@@ -174,8 +212,8 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
     examPassThreshold: 0.8,
   },
   {
-    id: 8,
-    numberLabel: 'Seviye 08',
+    id: 10,
+    numberLabel: 'Seviye 10',
     title: 'Kadanslar ve İleri İşitme',
     subtitle: 'I–IV–V–I yürüyüşleriyle Tam, Yarım, Plagal ve Kırık Kadans çözümleme',
     category: 'cadences',
@@ -188,26 +226,6 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
       "Kırık Kadans ise tam eve dönecekken bizi şaşırtıp ilgili minöre (vi) sürpriz bir dönüş yapar."
     ],
     miyoFocusTip: "Yürüyüşün özellikle son iki akoruna ve bas sesinin hareketine odaklan; bitiş duygusu sana cevabı fısıldayacaktır.",
-    examQuestionCount: 10,
-    examPassThreshold: 0.8,
-  },
-  {
-    id: 9,
-    numberLabel: 'Seviye 09',
-    title: 'Ezgi Diktesi (Dizeğe Yazma)',
-    subtitle: 'Duyduğun melodik cümleyi etkileşimli Sol Anahtarlı Dizek üzerine tek tek işaretle',
-    category: 'dictation',
-    questionKind: 'dictation',
-    alwaysUnlocked: true,
-    quickWorkshop: true,
-    topics: ['Etkileşimli Dizek', '3–4 Notalık Ezgi', 'Diyez & Bemol Yazımı', 'Yazdığını Dinle'],
-    miyoIntroTitle: 'Yazma Atölyesi: Duyduğunu Dizeğe İşaretle',
-    miyoIntroLines: [
-      "MİYO’nun ‘Yazma’ kalbine hoş geldin! Bu bölümde duyduğun kısa melodik cümleleri doğrudan Sol Anahtarlı Dizek üzerine yerleştireceksin.",
-      "Önce ilk referans sesi dinle, ardından seslerin yukarı mı yoksa aşağı mı hareket ettiğini takip ederek çizgi ve aralıklara dokun.",
-      "Kontrol etmeden önce ‘Yazdığımı Dinle’ düğmesine basıp kendi notalarını orijinal ezgiyle karşılaştırabilirsin."
-    ],
-    miyoFocusTip: "Notaları yerleştirirken her adımda bir önceki sesle arasındaki mesafeyi (yanaşık adım mı, atlama mı) dinle.",
     examQuestionCount: 10,
     examPassThreshold: 0.8,
   },
@@ -578,9 +596,176 @@ export function buildCadenceProgression(tonicMidi: number, spec: CadenceSpec): n
  * Generates conservatory-calibrated ear training questions across all 5 levels
  * covering all 12 chromatic pitch classes.
  */
+export interface ConsonanceDissonanceSpec {
+  id: string;
+  semitones: number;
+  intervalLabel: string;
+  quality: 'consonant' | 'dissonant';
+  subclassLabel: string;
+  tip: string;
+}
+
+/**
+ * Unambiguous conservatory consonant & dissonant intervals (excludes P4 to avoid counterpoint debate).
+ */
+export const CONSONANCE_DISSONANCE_LIBRARY: ConsonanceDissonanceSpec[] = [
+  // Consonances (Uyumlu)
+  {
+    id: 'cd-m3',
+    semitones: 3,
+    intervalLabel: "Küçük 3'lü",
+    quality: 'consonant',
+    subclassLabel: 'Eksik Konsonans',
+    tip: "Küçük 3'lü yumuşak, sıcak ve kulakta dingin biçimde kaynaşan uyumlu bir aralıktır.",
+  },
+  {
+    id: 'cd-M3',
+    semitones: 4,
+    intervalLabel: "Büyük 3'lü",
+    quality: 'consonant',
+    subclassLabel: 'Eksik Konsonans',
+    tip: "Büyük 3'lü parlak, açık ve huzurlu bir denge sunan uyumlu bir aralıktır.",
+  },
+  {
+    id: 'cd-P5',
+    semitones: 7,
+    intervalLabel: "Tam 5'li",
+    quality: 'consonant',
+    subclassLabel: 'Tam Konsonans',
+    tip: "Tam 5'li akustik olarak çok güçlü, berrak ve pürüzsüz kaynaşan tam bir konsonanstır.",
+  },
+  {
+    id: 'cd-m6',
+    semitones: 8,
+    intervalLabel: "Küçük 6'lı",
+    quality: 'consonant',
+    subclassLabel: 'Eksik Konsonans',
+    tip: "Küçük 6'lı şarkısal, geniş ve gerilimsiz biçimde kaynaşan uyumlu bir aralıktır.",
+  },
+  {
+    id: 'cd-M6',
+    semitones: 9,
+    intervalLabel: "Büyük 6'lı",
+    quality: 'consonant',
+    subclassLabel: 'Eksik Konsonans',
+    tip: "Büyük 6'lı aydınlık, rahat ve kulağı dinlendiren uyumlu bir aralıktır.",
+  },
+  {
+    id: 'cd-P8',
+    semitones: 12,
+    intervalLabel: "Oktav (Tam 8'li)",
+    quality: 'consonant',
+    subclassLabel: 'Tam Konsonans',
+    tip: "Oktav aynı notanın bir üst perdede kusursuzca birleştiği en saf konsonanstır.",
+  },
+  // Dissonances (Uyumsuz)
+  {
+    id: 'cd-m2',
+    semitones: 1,
+    intervalLabel: "Küçük 2'li",
+    quality: 'dissonant',
+    subclassLabel: 'Keskin Disonans',
+    tip: "Küçük 2'li yarım tonluk çok yakın mesafesiyle belirgin sürtünme ve gerilim yaratan bir disonanstır.",
+  },
+  {
+    id: 'cd-M2',
+    semitones: 2,
+    intervalLabel: "Büyük 2'li",
+    quality: 'dissonant',
+    subclassLabel: 'Yumuşak Disonans',
+    tip: "Büyük 2'li iki komşu sesin birbirine sürtünerek çözülme istediği uyumsuz bir aralıktır.",
+  },
+  {
+    id: 'cd-TT',
+    semitones: 6,
+    intervalLabel: "Triton (Artık 4'lü / Eksik 5'li)",
+    quality: 'dissonant',
+    subclassLabel: 'Gerilimli Disonans',
+    tip: 'Triton oktavı tam ortadan bölen, huzursuz ve güçlü biçimde çözülmek isteyen bir disonanstır.',
+  },
+  {
+    id: 'cd-m7',
+    semitones: 10,
+    intervalLabel: "Küçük 7'li",
+    quality: 'dissonant',
+    subclassLabel: 'Yumuşak Disonans',
+    tip: "Küçük 7'li belirgin bir gerilim taşır ve doğal olarak başka bir aralığa çözülmek ister.",
+  },
+  {
+    id: 'cd-M7',
+    semitones: 11,
+    intervalLabel: "Büyük 7'li",
+    quality: 'dissonant',
+    subclassLabel: 'Keskin Disonans',
+    tip: "Büyük 7'li oktava yalnızca yarım ton uzakta olduğu için keskin ve gerilimli bir disonans yaratır.",
+  },
+];
+
+/**
+ * Builds a naturally shuffled 10-question deck (5 consonant, 5 dissonant)
+ * that includes realistic pairs (2 in a row) and avoids predictable strict alternation (K-D-K-D...)
+ * as well as overly long runs (>3 identical in a row).
+ */
+function buildMixedConsonanceDeck(): Array<'consonant' | 'dissonant'> {
+  const base: Array<'consonant' | 'dissonant'> = [
+    'consonant',
+    'consonant',
+    'consonant',
+    'consonant',
+    'consonant',
+    'dissonant',
+    'dissonant',
+    'dissonant',
+    'dissonant',
+    'dissonant',
+  ];
+
+  for (let attempt = 0; attempt < 24; attempt++) {
+    const deck = [...base];
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+
+    let maxRun = 1;
+    let curRun = 1;
+    let adjacentPairs = 0;
+    for (let i = 1; i < deck.length; i++) {
+      if (deck[i] === deck[i - 1]) {
+        curRun += 1;
+        adjacentPairs += 1;
+        if (curRun > maxRun) maxRun = curRun;
+      } else {
+        curRun = 1;
+      }
+    }
+
+    // Require at least 2 back-to-back pairs (e.g. K-K and/or D-D) and cap runs at 3
+    if (adjacentPairs >= 2 && maxRun <= 3) {
+      return deck;
+    }
+  }
+
+  // Guaranteed well-mixed fallback with natural doubles
+  return [
+    'consonant',
+    'consonant',
+    'dissonant',
+    'consonant',
+    'dissonant',
+    'dissonant',
+    'consonant',
+    'dissonant',
+    'dissonant',
+    'consonant',
+  ];
+}
+
 export class CurriculumRepository {
   private lastTimeSignatureId: string | null = null;
   private lastRhythmPatternId: string | null = null;
+  private lastConsonanceSpecId: string | null = null;
+  private consonanceDeck: Array<'consonant' | 'dissonant'> = [];
 
   public getLevels(): LevelDefinition[] {
     return LEVEL_DEFINITIONS;
@@ -600,19 +785,21 @@ export class CurriculumRepository {
           ? this.generateTimeSignatureQuestion(questionIndex)
           : this.generateRhythmQuestion(previousAnswerId);
       case 3:
-        return this.generateIntervalQuestion(3, 1, previousAnswerId);
+        return this.generateConsonanceDissonanceQuestion(questionIndex);
       case 4:
-        return this.generateIntervalQuestion(4, 2, previousAnswerId);
+        return this.generateIntervalQuestion(4, 1, previousAnswerId);
       case 5:
-        return this.generateIntervalQuestion(5, 3, previousAnswerId);
+        return this.generateIntervalQuestion(5, 2, previousAnswerId);
       case 6:
-        return this.generateMultiNoteQuestion(questionIndex);
+        return this.generateIntervalQuestion(6, 3, previousAnswerId);
       case 7:
-        return this.generateChordQuestion(previousAnswerId);
+        return this.generateMultiNoteQuestion(questionIndex);
       case 8:
-        return this.generateCadenceQuestion(previousAnswerId);
-      case 9:
         return this.generateDictationQuestion(questionIndex);
+      case 9:
+        return this.generateChordQuestion(previousAnswerId);
+      case 10:
+        return this.generateCadenceQuestion(previousAnswerId);
     }
   }
 
@@ -783,14 +970,71 @@ export class CurriculumRepository {
     };
   }
 
+  private generateConsonanceDissonanceQuestion(questionIndex = 0): EarQuestion {
+    // Refill naturally mixed deck on new session (index 0) or whenever empty
+    if (questionIndex === 0 || this.consonanceDeck.length === 0) {
+      this.consonanceDeck = buildMixedConsonanceDeck();
+    }
+    const targetQuality = this.consonanceDeck.shift() ?? (Math.random() < 0.5 ? 'consonant' : 'dissonant');
+
+    const qualityPool = CONSONANCE_DISSONANCE_LIBRARY.filter((item) => item.quality === targetQuality);
+    const filtered = this.lastConsonanceSpecId
+      ? qualityPool.filter((item) => item.id !== this.lastConsonanceSpecId)
+      : qualityPool;
+    const spec = pickRandom(filtered.length > 0 ? filtered : qualityPool);
+    this.lastConsonanceSpecId = spec.id;
+
+    // Choose comfortable treble staff range (C4=60 through A4=69) so both notes read cleanly on the staff
+    const maxRoot = Math.min(69, 79 - spec.semitones); // keep top note <= G5 (79)
+    const rootMidi = randomInt(60, Math.max(60, maxRoot));
+    const upperMidi = rootMidi + spec.semitones;
+    const notes = [rootMidi, upperMidi];
+
+    const options: AnswerOption[] = [
+      {
+        id: 'consonant',
+        label: 'Konsonans (Uyumlu)',
+        sublabel: 'Dingin, kaynaşan ve dengeli tını',
+        letter: 'A',
+      },
+      {
+        id: 'dissonant',
+        label: 'Disonans (Uyumsuz)',
+        sublabel: 'Gerilimli, sürtünmeli ve çözülme isteyen',
+        letter: 'B',
+      },
+    ];
+
+    const notePair = `${midiToSolfege(rootMidi)} – ${midiToSolfege(upperMidi)}`;
+    const qualityTitle = spec.quality === 'consonant' ? 'Konsonans (Uyumlu)' : 'Disonans (Uyumsuz)';
+
+    return {
+      id: `q-l3-cd-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      levelId: 3,
+      kind: 'consonance_dissonance',
+      category: 'consonance_dissonance',
+      prompt: 'Dizekteki bu iki ses Konsonans mı, Disonans mı?',
+      notes,
+      clef: 'treble',
+      defaultPlayback: 'harmonic',
+      options,
+      correctOptionId: spec.quality,
+      answerTitle: `${qualityTitle} · ${spec.intervalLabel}`,
+      theoryDetail: `${notePair} · ${spec.intervalLabel} (${spec.semitones} yt) · ${spec.subclassLabel}`,
+      miyoHintText: `${notePair} bir ${spec.intervalLabel} aralığıdır ve ${qualityTitle} sayılır. ${spec.tip}`,
+      rootLabel: midiToSolfege(rootMidi),
+      presentationBadge: 'Sol Anahtarı · Armonik İki Ses',
+    };
+  }
+
   private generateIntervalQuestion(
-    levelId: 3 | 4 | 5,
+    levelId: 4 | 5 | 6,
     intervalTier: 1 | 2 | 3,
     previousAnswerId?: string
   ): EarQuestion {
-    // Tier 1 (Level 3): 2nds & 3rds
-    // Tier 2 (Level 4): Cumulative 2nds & 3rds + 4ths, Triton & 5ths (weighted ~68% toward 4ths & 5ths)
-    // Tier 3 (Level 5): Wide intervals (6ths, 7ths & Octave)
+    // Tier 1 (Level 4): 2nds & 3rds
+    // Tier 2 (Level 5): Cumulative 2nds & 3rds + 4ths, Triton & 5ths (weighted ~68% toward 4ths & 5ths)
+    // Tier 3 (Level 6): Wide intervals (6ths, 7ths & Octave)
     const optionPool =
       intervalTier === 2
         ? INTERVAL_LIBRARY.filter((i) => i.level === 1 || i.level === 2)
@@ -903,8 +1147,8 @@ export class CurriculumRepository {
     const solfegeList = notes.map((n) => midiToSolfege(n)).join(' – ');
 
     return {
-      id: `q-l6-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      levelId: 6,
+      id: `q-l7-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      levelId: 7,
       kind: 'multi_note',
       category: 'multi_note',
       prompt: `Aynı anda basılan ${targetNoteCount} sesi piyano tuşlarından bul`,
@@ -958,8 +1202,8 @@ export class CurriculumRepository {
     const invLabel = inversionLabels[inversionIndex];
 
     return {
-      id: `q-l7-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      levelId: 7,
+      id: `q-l9-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      levelId: 9,
       kind: 'chord',
       category: 'chords',
       prompt: 'Duyduğun akorun türünü seç',
@@ -995,8 +1239,8 @@ export class CurriculumRepository {
     const tonalityName = `${midiToSolfege(tonicMidi, false)} Majör`;
 
     return {
-      id: `q-l8-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      levelId: 8,
+      id: `q-l10-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      levelId: 10,
       kind: 'cadence',
       category: 'cadences',
       prompt: 'Akor yürüyüşünün sonundaki kadans türünü belirle',
@@ -1047,8 +1291,8 @@ export class CurriculumRepository {
     const solfegeSeq = notes.map((m) => midiToSolfege(m)).join(' – ');
 
     return {
-      id: `q-l9-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      levelId: 9,
+      id: `q-l8-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      levelId: 8,
       kind: 'dictation',
       category: 'dictation',
       prompt: `Duyduğun ${noteCount} notalık ezgiyi dizek üzerine sırayla işaretle`,

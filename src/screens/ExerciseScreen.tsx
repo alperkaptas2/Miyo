@@ -176,6 +176,29 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
       };
     }
 
+    if (question.kind === 'consonance_dissonance') {
+      return {
+        notes: question.notes.map((midi) => ({
+          midi,
+          state: playingNotes.includes(midi)
+            ? 'playing'
+            : !feedback
+              ? 'selected'
+              : feedback.isCorrect
+                ? 'correct'
+                : 'target',
+        })),
+        clef: question.clef ?? 'treble',
+        staffMode: 'harmonic',
+        caption: feedback
+          ? question.answerTitle
+          : isPlayingAudio
+            ? 'Dinleniyor · Dizekteki iki ses'
+            : question.presentationBadge,
+        hideLabels: !feedback,
+      };
+    }
+
     if (question.kind === 'multi_note') {
       if (!feedback) {
         return {
@@ -306,7 +329,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                 <span>Yeni Kademe Açıldı</span>
               </div>
               <div className="font-editorial text-xl text-[#F8F6F1]">
-                Seviye 0{nextLevelId} artık erişime açık!
+                Seviye {String(nextLevelId).padStart(2, '0')} artık erişime açık!
               </div>
             </div>
           )}
@@ -318,7 +341,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                 onClick={() => onStartMode(nextLevelId, 'practice', false)}
                 className="btn-gold min-h-[48px] px-6 py-3 rounded-xl text-sm inline-flex items-center gap-2 whitespace-nowrap"
               >
-                <span>Seviye 0{nextLevelId}’e Geç</span>
+                <span>Seviye {String(nextLevelId).padStart(2, '0')}’e Geç</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             ) : (
@@ -463,6 +486,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
   if (!question) return null;
 
   const isNoteReading = question.kind === 'note_reading';
+  const isConsonanceDissonance = question.kind === 'consonance_dissonance';
   const isMultiNote = question.kind === 'multi_note';
   const isDictation = question.kind === 'dictation';
   const isRhythm = question.kind === 'rhythm';
@@ -583,7 +607,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
               </div>
             )}
 
-            {/* Read-Only Staff Monitor (prominent on Level 01 Note Reading with Sol & Fa clefs) */}
+            {/* Read-Only Staff Monitor (prominent on Note Reading & Consonance/Dissonance) */}
             {!isDictation && !isRhythm && !isTimeSignature && (
               <MusicalStaff
                 notes={staffData.notes}
@@ -591,7 +615,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                 mode={staffData.staffMode}
                 caption={staffData.caption}
                 hideNoteLabels={staffData.hideLabels}
-                prominent={isNoteReading}
+                prominent={isNoteReading || isConsonanceDissonance}
               />
             )}
 

@@ -1,6 +1,7 @@
 import {
   CADENCE_LIBRARY,
   CHORD_LIBRARY,
+  CONSONANCE_DISSONANCE_LIBRARY,
   INTERVAL_LIBRARY,
 } from './CurriculumRepository';
 import { EarQuestion, midiToSolfege } from '../types/music';
@@ -105,6 +106,25 @@ export function buildWrongChoiceExplanation(
       ? `${chosenLabel} (${chosenBeats} vuruş)`
       : chosenLabel;
     return `Sen ${chosenDesc} seçtin; oysa bu ölçü toplam ${ts.beatsPerMeasure} vuruş (${ts.mathProof}), bu yüzden doğrusu ${ts.timeSignature}.`;
+  }
+
+  if (question.kind === 'consonance_dissonance') {
+    const semitones =
+      question.notes.length >= 2 ? Math.abs(question.notes[1] - question.notes[0]) : 0;
+    const spec = CONSONANCE_DISSONANCE_LIBRARY.find((item) => item.semitones === semitones);
+    const notePair =
+      question.notes.length >= 2
+        ? `${midiToSolfege(question.notes[0], false)}–${midiToSolfege(question.notes[1], false)}`
+        : '';
+    const chosenShort = selectedOptionId === 'consonant' ? 'Konsonans (Uyumlu)' : 'Disonans (Uyumsuz)';
+    const correctShort =
+      question.correctOptionId === 'consonant' ? 'Konsonans (Uyumlu)' : 'Disonans (Uyumsuz)';
+    const trait =
+      question.correctOptionId === 'consonant'
+        ? 'dingin ve kaynaşan uyumlu bir tınıdır'
+        : 'sürtünmeli, gerilimli ve çözülme isteyen uyumsuz bir tınıdır';
+    const intervalDesc = spec ? `${spec.intervalLabel}${notePair ? ` (${notePair})` : ''}` : notePair;
+    return `Sen ${chosenShort} seçtin; oysa ${intervalDesc} ${trait}, yani doğrusu ${correctShort}.`;
   }
 
   if (question.kind === 'interval') {

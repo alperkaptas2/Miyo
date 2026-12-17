@@ -12,13 +12,14 @@ interface StatsScreenProps {
 const CATEGORY_LABELS: Record<SkillCategory, string> = {
   note_reading: 'Nota Okuma (Sol & Fa Anahtarı)',
   rhythm: 'Ritim Tekrarı ve Ölçü Sayısı',
+  consonance_dissonance: 'Konsonans ve Disonans',
   basic_intervals: "Temel Aralıklar (2'li & 3'lü)",
   perfect_intervals: "4'lü ve 5'li Aralıklar",
   wide_intervals: "Geniş Aralıklar (6'lı, 7'li & 8'li)",
   multi_note: 'Çoklu Ses İşitme (2 ve 3 Ses)',
+  dictation: 'Ezgi Diktesi (Dizeğe Yazma)',
   chords: 'Akor Tanıma ve Çevrimler',
   cadences: 'Armonik Kadanslar',
-  dictation: 'Ezgi Diktesi (Dizeğe Yazma)',
 };
 
 export const StatsScreen: React.FC<StatsScreenProps> = ({

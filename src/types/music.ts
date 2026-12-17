@@ -1,10 +1,10 @@
 export type MiyoMood = 'idle' | 'talking' | 'happy' | 'hint';
 
-export type AppTab = 'home' | 'exercise' | 'piano' | 'mr' | 'stats';
+export type AppTab = 'home' | 'exercise' | 'metronome' | 'piano' | 'mr' | 'stats';
 
 export type ExerciseMode = 'practice' | 'exam';
 
-export type LevelId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+export type LevelId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
 
 export type ClefType = 'treble' | 'bass';
 
@@ -12,6 +12,7 @@ export type StaffAccidental = 'sharp' | 'flat' | 'natural' | null;
 
 export type QuestionKind =
   | 'note_reading'
+  | 'consonance_dissonance'
   | 'interval'
   | 'multi_note'
   | 'chord'
@@ -24,6 +25,7 @@ export type PlaybackStyle = 'melodic' | 'harmonic' | 'progression' | 'rhythm';
 
 export type SkillCategory =
   | 'note_reading'
+  | 'consonance_dissonance'
   | 'basic_intervals'
   | 'perfect_intervals'
   | 'wide_intervals'
