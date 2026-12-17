@@ -1,4 +1,6 @@
-export type BeatAccentLevel = 0 | 1 | 2 | 3; // 0: Sessiz, 1: Düşük, 2: Orta, 3: Yüksek
+import { getLanguage, Language } from '../i18n';
+
+export type BeatAccentLevel = 0 | 1 | 2 | 3; // 0: Mute, 1: Low, 2: Medium, 3: High
 
 export type MetronomeSubdivision = 'quarter' | 'eighth' | 'triplet' | 'sixteenth' | 'swing';
 
@@ -22,6 +24,20 @@ export const TIME_SIGNATURE_PRESETS: TimeSignaturePreset[] = [
   { id: '3/8', numerator: 3, denominator: 8, defaultAccents: [3, 1, 1], label: '3/8 · Hızlı Üçlü' },
 ];
 
+export function getTimeSignaturePresets(lang: Language = getLanguage()): TimeSignaturePreset[] {
+  if (lang === 'tr') return TIME_SIGNATURE_PRESETS;
+  const labels: Record<string, string> = {
+    '2/4': '2/4 · Duple',
+    '3/4': '3/4 · Waltz',
+    '4/4': '4/4 · Common',
+    '5/4': '5/4 · Odd',
+    '6/8': '6/8 · Compound',
+    '7/8': '7/8 · Aksak',
+    '3/8': '3/8 · Fast Triple',
+  };
+  return TIME_SIGNATURE_PRESETS.map((p) => ({ ...p, label: labels[p.id] ?? p.label }));
+}
+
 export const SUBDIVISION_OPTIONS: Array<{
   id: MetronomeSubdivision;
   label: string;
@@ -35,6 +51,18 @@ export const SUBDIVISION_OPTIONS: Array<{
   { id: 'swing', label: 'Swing (2:1)', shortLabel: 'Swing', stepsPerBeat: 2 },
 ];
 
+export function getSubdivisionOptions(lang: Language = getLanguage()) {
+  if (lang === 'tr') return SUBDIVISION_OPTIONS;
+  const labels: Record<MetronomeSubdivision, string> = {
+    quarter: 'Quarter Note (1x)',
+    eighth: 'Eighth Notes (2x)',
+    triplet: 'Triplets (3x)',
+    sixteenth: 'Sixteenths (4x)',
+    swing: 'Swing (2:1)',
+  };
+  return SUBDIVISION_OPTIONS.map((o) => ({ ...o, label: labels[o.id] }));
+}
+
 export const SOUND_KIT_OPTIONS: Array<{
   id: MetronomeSoundKit;
   label: string;
@@ -46,23 +74,35 @@ export const SOUND_KIT_OPTIONS: Array<{
   { id: 'soft', label: 'Yumuşak Darbe', description: 'Uzun etütler için kulağı yormayan ton' },
 ];
 
+export function getSoundKitOptions(lang: Language = getLanguage()) {
+  if (lang === 'tr') return SOUND_KIT_OPTIONS;
+  const enMap: Record<MetronomeSoundKit, { label: string; description: string }> = {
+    woodblock: { label: 'Woodblock', description: 'Classic conservatory wood tone' },
+    digital: { label: 'Digital Click', description: 'Crisp, precise studio click' },
+    rimshot: { label: 'Studio Stick', description: 'Tight wooden rimstick tap' },
+    soft: { label: 'Soft Pulse', description: 'Gentle marimba tone for long sessions' },
+  };
+  return SOUND_KIT_OPTIONS.map((k) => ({ ...k, ...enMap[k.id] }));
+}
+
 export interface TempoMarking {
   name: string;
   trHint: string;
 }
 
-export function getItalianTempoMarking(bpm: number): TempoMarking {
-  if (bpm < 40) return { name: 'Larghissimo', trHint: 'Çok ağır' };
-  if (bpm < 45) return { name: 'Grave', trHint: 'Ağırbaşlı ve yavaş' };
-  if (bpm < 60) return { name: 'Lento', trHint: 'Yavaş' };
-  if (bpm < 66) return { name: 'Largo', trHint: 'Geniş ve ağır' };
-  if (bpm < 76) return { name: 'Adagio', trHint: 'Sakin ve ağır' };
-  if (bpm < 108) return { name: 'Andante', trHint: 'Yürüyüş hızında' };
-  if (bpm < 120) return { name: 'Moderato', trHint: 'Orta hızda' };
-  if (bpm < 156) return { name: 'Allegro', trHint: 'Canlı ve hızlı' };
-  if (bpm < 176) return { name: 'Vivace', trHint: 'Çok canlı' };
-  if (bpm < 200) return { name: 'Presto', trHint: 'Çok hızlı' };
-  return { name: 'Prestissimo', trHint: 'Olabildiğince hızlı' };
+export function getItalianTempoMarking(bpm: number, lang: Language = getLanguage()): TempoMarking {
+  const en = lang === 'en';
+  if (bpm < 40) return { name: 'Larghissimo', trHint: en ? 'Very, very slow' : 'Çok ağır' };
+  if (bpm < 45) return { name: 'Grave', trHint: en ? 'Solemn and slow' : 'Ağırbaşlı ve yavaş' };
+  if (bpm < 60) return { name: 'Lento', trHint: en ? 'Slow' : 'Yavaş' };
+  if (bpm < 66) return { name: 'Largo', trHint: en ? 'Broad and slow' : 'Geniş ve ağır' };
+  if (bpm < 76) return { name: 'Adagio', trHint: en ? 'Calm and stately' : 'Sakin ve ağır' };
+  if (bpm < 108) return { name: 'Andante', trHint: en ? 'Walking pace' : 'Yürüyüş hızında' };
+  if (bpm < 120) return { name: 'Moderato', trHint: en ? 'Moderate tempo' : 'Orta hızda' };
+  if (bpm < 156) return { name: 'Allegro', trHint: en ? 'Bright and brisk' : 'Canlı ve hızlı' };
+  if (bpm < 176) return { name: 'Vivace', trHint: en ? 'Lively and fast' : 'Çok canlı' };
+  if (bpm < 200) return { name: 'Presto', trHint: en ? 'Very fast' : 'Çok hızlı' };
+  return { name: 'Prestissimo', trHint: en ? 'As fast as possible' : 'Olabildiğince hızlı' };
 }
 
 export interface MetronomeTickEvent {

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { isEn } from '../i18n';
 
 interface FireworkRocket {
   headMesh: THREE.Mesh;
@@ -50,12 +51,20 @@ const FIREWORK_PALETTE = [
 
 const CONFETTI_COLORS = [0xf59e0b, 0x34d399, 0x38bdf8, 0xf43f5e, 0xc084fc, 0xfef08a];
 
-const POPUP_PHRASES = [
+const POPUP_PHRASES_TR = [
   'MİYAV! ★',
   'HARİKA! ♪',
   'MÜKEMMEL!',
   'BRAVO! ♫',
   'SÜPERSİN!',
+];
+
+const POPUP_PHRASES_EN = [
+  'MEOW! ★',
+  'GREAT! ♪',
+  'PERFECT!',
+  'BRAVO! ♫',
+  'AWESOME!',
 ];
 
 const _tmpVec = new THREE.Vector3();
@@ -83,7 +92,8 @@ export class MRCelebrationFX {
   private readonly sparkleTex: THREE.CanvasTexture;
   private readonly starMaterials: THREE.MeshPhysicalMaterial[] = [];
   private readonly confettiMaterials: THREE.MeshStandardMaterial[] = [];
-  private readonly bannerTextures: THREE.CanvasTexture[] = [];
+  private readonly bannerTexturesTr: THREE.CanvasTexture[] = [];
+  private readonly bannerTexturesEn: THREE.CanvasTexture[] = [];
 
   constructor(parent: THREE.Object3D, maxAnisotropy = 4) {
     this.parent = parent;
@@ -121,8 +131,11 @@ export class MRCelebrationFX {
       );
     }
 
-    for (const phrase of POPUP_PHRASES) {
-      this.bannerTextures.push(this.createBannerTexture(phrase));
+    for (const phrase of POPUP_PHRASES_TR) {
+      this.bannerTexturesTr.push(this.createBannerTexture(phrase));
+    }
+    for (const phrase of POPUP_PHRASES_EN) {
+      this.bannerTexturesEn.push(this.createBannerTexture(phrase));
     }
   }
 
@@ -230,7 +243,8 @@ export class MRCelebrationFX {
     });
 
     // 2. Bouncy 3D Pop-Up Celebration Banner right above the staff
-    const tex = this.bannerTextures[Math.floor(Math.random() * this.bannerTextures.length)];
+    const pool = isEn() ? this.bannerTexturesEn : this.bannerTexturesTr;
+    const tex = pool[Math.floor(Math.random() * pool.length)];
     const bannerMat = new THREE.MeshBasicMaterial({
       map: tex,
       transparent: true,
@@ -636,6 +650,7 @@ export class MRCelebrationFX {
     this.sparkleTex.dispose();
     this.starMaterials.forEach((m) => m.dispose());
     this.confettiMaterials.forEach((m) => m.dispose());
-    this.bannerTextures.forEach((t) => t.dispose());
+    this.bannerTexturesTr.forEach((t) => t.dispose());
+    this.bannerTexturesEn.forEach((t) => t.dispose());
   }
 }

@@ -2,10 +2,13 @@ import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Download, Smartphone, WifiOff, X } from 'lucide-react';
 import { useOnlineStatus, usePWAInstall } from '../hooks/usePWAInstall';
+import { useLanguage } from '../i18n';
 
 export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [showGuide, setShowGuide] = useState(false);
+  const lang = useLanguage();
+  const en = lang === 'en';
 
   // Already running as an installed standalone app
   if (isInstalled) {
@@ -32,12 +35,12 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
         {isInstallable ? (
           <>
             <Download className="w-4 h-4" />
-            <span>Uygulamayı Kur</span>
+            <span>{en ? 'Install App' : 'Uygulamayı Kur'}</span>
           </>
         ) : (
           <>
             <Smartphone className="w-4 h-4" />
-            <span>Telefona Kur</span>
+            <span>{en ? 'Install on Phone' : 'Telefona Kur'}</span>
           </>
         )}
       </button>
@@ -57,18 +60,20 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
             >
             <div className="flex items-start justify-between gap-4">
               <div>
-                <div className="text-xs font-medium text-[#FBBF24]">Çevrimdışı & Tam Ekran</div>
+                <div className="text-xs font-medium text-[#FBBF24]">
+                  {en ? 'Offline & Fullscreen' : 'Çevrimdışı & Tam Ekran'}
+                </div>
                 <h3
                   id="pwa-guide-title"
                   className="font-editorial text-2xl font-semibold text-[#F8F6F1] mt-0.5"
                 >
-                  MİYO’yu Telefonuna Kur
+                  {en ? 'Install MİYO on Your Phone' : 'MİYO’yu Telefonuna Kur'}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setShowGuide(false)}
-                aria-label="Kapat"
+                aria-label={en ? 'Close' : 'Kapat'}
                 className="btn-surface min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center text-[#94A3B8] hover:text-[#F8F6F1]"
               >
                 <X className="w-4 h-4" />
@@ -80,30 +85,64 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
                 <div className="rounded-2xl card-recessed p-4 space-y-2">
                   <div className="font-semibold text-[#F8F6F1]">iPhone / iPad (Safari)</div>
                   <p className="text-xs sm:text-sm text-[#94A3B8]">
-                    1. Safari alt menüsündeki <strong className="text-[#F8F6F1]">Paylaş</strong> simgesine dokun.
-                    <br />
-                    2. Aşağı kaydırıp <strong className="text-[#F8F6F1]">Ana Ekrana Ekle</strong> seçeneğini seç.
+                    {en ? (
+                      <>
+                        1. Tap the <strong className="text-[#F8F6F1]">Share</strong> icon in Safari’s bottom bar.
+                        <br />
+                        2. Scroll down and select <strong className="text-[#F8F6F1]">Add to Home Screen</strong>.
+                      </>
+                    ) : (
+                      <>
+                        1. Safari alt menüsündeki <strong className="text-[#F8F6F1]">Paylaş</strong> simgesine dokun.
+                        <br />
+                        2. Aşağı kaydırıp <strong className="text-[#F8F6F1]">Ana Ekrana Ekle</strong> seçeneğini seç.
+                      </>
+                    )}
                   </p>
                 </div>
               ) : (
                 <div className="rounded-2xl card-recessed p-4 space-y-2">
                   <div className="font-semibold text-[#F8F6F1]">Android (Chrome)</div>
                   <p className="text-xs sm:text-sm text-[#94A3B8]">
-                    1. Paylaşılan uygulama bağlantısını telefonunda Chrome ile aç.
-                    <br />
-                    2. Sağ üstteki <strong className="text-[#F8F6F1]">⋮</strong> menüsünden{' '}
-                    <strong className="text-[#F8F6F1]">Uygulamayı yükle</strong> veya{' '}
-                    <strong className="text-[#F8F6F1]">Ana ekrana ekle</strong> seçeneğine dokun.
+                    {en ? (
+                      <>
+                        1. Open the app link in Chrome on your phone.
+                        <br />
+                        2. Tap the <strong className="text-[#F8F6F1]">⋮</strong> menu in the top right and select{' '}
+                        <strong className="text-[#F8F6F1]">Install app</strong> or{' '}
+                        <strong className="text-[#F8F6F1]">Add to Home screen</strong>.
+                      </>
+                    ) : (
+                      <>
+                        1. Paylaşılan uygulama bağlantısını telefonunda Chrome ile aç.
+                        <br />
+                        2. Sağ üstteki <strong className="text-[#F8F6F1]">⋮</strong> menüsünden{' '}
+                        <strong className="text-[#F8F6F1]">Uygulamayı yükle</strong> veya{' '}
+                        <strong className="text-[#F8F6F1]">Ana ekrana ekle</strong> seçeneğine dokun.
+                      </>
+                    )}
                   </p>
                 </div>
               )}
 
               <div className="rounded-2xl card-recessed p-4 space-y-1.5">
-                <div className="font-semibold text-[#F8F6F1]">APK Dosyası Olarak İndirmek İçin</div>
+                <div className="font-semibold text-[#F8F6F1]">
+                  {en ? 'To Download as an Android APK' : 'APK Dosyası Olarak İndirmek İçin'}
+                </div>
                 <p className="text-xs sm:text-sm text-[#94A3B8]">
-                  Uygulamayı herkese açık bir adrese yayınlayıp{' '}
-                  <span className="font-mono text-[#FCD34D]">pwabuilder.com</span> üzerinden tek tıkla Android{' '}
-                  <span className="font-mono text-[#F8F6F1]">.apk</span> paketi üretebilirsin.
+                  {en ? (
+                    <>
+                      Publish the app to a public URL and generate an Android{' '}
+                      <span className="font-mono text-[#F8F6F1]">.apk</span> package in one click via{' '}
+                      <span className="font-mono text-[#FCD34D]">pwabuilder.com</span>.
+                    </>
+                  ) : (
+                    <>
+                      Uygulamayı herkese açık bir adrese yayınlayıp{' '}
+                      <span className="font-mono text-[#FCD34D]">pwabuilder.com</span> üzerinden tek tıkla Android{' '}
+                      <span className="font-mono text-[#F8F6F1]">.apk</span> paketi üretebilirsin.
+                    </>
+                  )}
                 </p>
               </div>
             </div>
@@ -113,7 +152,7 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
               onClick={() => setShowGuide(false)}
               className="btn-gold w-full min-h-[46px] rounded-xl text-sm"
             >
-              Anladım
+              {en ? 'Got It' : 'Anladım'}
             </button>
             </div>
           </div>,
@@ -125,18 +164,20 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
 
 export const OfflineIndicator: React.FC = () => {
   const isOnline = useOnlineStatus();
+  const lang = useLanguage();
+  const en = lang === 'en';
 
   if (isOnline) return null;
 
   return (
     <div
       role="status"
-      title="Çevrimdışı Mod · Piyano ve egzersizler aktif"
+      title={en ? 'Offline Mode · Piano and exercises are active' : 'Çevrimdışı Mod · Piyano ve egzersizler aktif'}
       className="inline-flex items-center gap-1.5 min-h-[38px] px-2.5 rounded-xl bg-[#F59E0B]/16 border border-[#F59E0B]/45 text-xs font-medium text-[#FCD34D] whitespace-nowrap"
     >
       <WifiOff className="w-3.5 h-3.5 text-[#F59E0B] shrink-0" />
-      <span>Çevrimdışı</span>
-      <span className="hidden md:inline">Mod</span>
+      <span>{en ? 'Offline' : 'Çevrimdışı'}</span>
+      <span className="hidden md:inline">{en ? 'Mode' : 'Mod'}</span>
     </div>
   );
 };

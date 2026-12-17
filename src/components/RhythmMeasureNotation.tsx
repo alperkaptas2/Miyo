@@ -1,6 +1,7 @@
 import React from 'react';
 import { RhythmNoteValue, TimeSignatureQuestionData } from '../types/music';
 import { TrebleClefStaffGlyph } from './TrebleClefIcon';
+import { useLanguage } from '../i18n';
 
 interface RhythmMeasureNotationProps {
   measure: TimeSignatureQuestionData;
@@ -63,6 +64,8 @@ export const RhythmMeasureNotation: React.FC<RhythmMeasureNotationProps> = ({
   footerText,
   className = '',
 }) => {
+  const lang = useLanguage();
+  const en = lang === 'en';
   // Staff geometry (5 crisp ivory lines, span = 48px, identical line spacing to MusicalStaff)
   const SVG_W = 560;
   const SVG_H = 166;
@@ -170,15 +173,15 @@ export const RhythmMeasureNotation: React.FC<RhythmMeasureNotationProps> = ({
                 : 'text-[#FCD34D]'
             }`}
           >
-            {headerTitle ?? 'Ölçü Okuma'}
+            {headerTitle ?? (en ? 'Meter Reading' : 'Ölçü Okuma')}
           </span>
           <span aria-hidden="true" className="text-[#475569]">·</span>
           <span className={`font-semibold truncate ${headerBadge ? 'text-[#CBD5E1]' : difficultyTone}`}>
-            {headerBadge ?? `${measure.difficultyLabel} Seviye`}
+            {headerBadge ?? (en ? `${measure.difficultyLabel} Level` : `${measure.difficultyLabel} Seviye`)}
           </span>
         </div>
         <span className="font-mono tabular-nums text-[#CBD5E1] shrink-0">
-          {headerRightText ?? (revealed ? measure.mathProof : 'Ölçü sayısını (?) bul')}
+          {headerRightText ?? (revealed ? measure.mathProof : en ? 'Find time signature (?)' : 'Ölçü sayısını (?) bul')}
         </span>
       </div>
 
@@ -188,7 +191,7 @@ export const RhythmMeasureNotation: React.FC<RhythmMeasureNotationProps> = ({
           viewBox={`0 0 ${SVG_W} ${SVG_H}`}
           className="w-full min-w-[260px] h-[clamp(74px,13.5vh,126px)] landscape:h-[clamp(80px,22vh,138px)] max-h-[17.5vh] landscape:max-h-[28vh] select-none"
           role="img"
-          aria-label="Ritim ölçüsü nota gösterimi"
+          aria-label={en ? 'Rhythm measure notation' : 'Ritim ölçüsü nota gösterimi'}
         >
           {/* 5 Ivory Staff Lines */}
           {LINE_YS.map((ly) => (
@@ -216,7 +219,7 @@ export const RhythmMeasureNotation: React.FC<RhythmMeasureNotationProps> = ({
 
           {/* Time Signature Slot: Mystery '?' before answer, Stacked 4/4 · 3/4 · 2/4 after answer */}
           {revealed ? (
-            <g aria-label={`Ölçü sayısı ${measure.timeSignature}`}>
+            <g aria-label={en ? `Time signature ${measure.timeSignature}` : `Ölçü sayısı ${measure.timeSignature}`}>
               <rect
                 x="72"
                 y="49"
@@ -251,7 +254,7 @@ export const RhythmMeasureNotation: React.FC<RhythmMeasureNotationProps> = ({
               </text>
             </g>
           ) : (
-            <g aria-label="Bilinmeyen ölçü sayısı">
+            <g aria-label={en ? 'Unknown time signature' : 'Bilinmeyen ölçü sayısı'}>
               <rect
                 x="72"
                 y="50"
@@ -353,7 +356,7 @@ export const RhythmMeasureNotation: React.FC<RhythmMeasureNotationProps> = ({
 
                 {/* Conservatory Triplet Numeral / Bracket ('3') */}
                 {group.triplet && (
-                  <g aria-label="Üçleme">
+                  <g aria-label={en ? 'Triplet' : 'Üçleme'}>
                     {isQuarterTriplet ? (
                       <>
                         {/* Full square bracket ┌── 3 ──┐ for quarter-note triplets */}
@@ -431,7 +434,7 @@ export const RhythmMeasureNotation: React.FC<RhythmMeasureNotationProps> = ({
                   if (n.value === 'quarter_rest') {
                     // Classic calligraphic quarter rest (Dörtlük Es) centered vertically on staff lines 2..4
                     return (
-                      <g key={`n-${n.flatIndex}`} aria-label="Dörtlük es">
+                      <g key={`n-${n.flatIndex}`} aria-label={en ? 'Quarter rest' : 'Dörtlük es'}>
                         <path
                           d={`M ${n.x - 3} 59
                               L ${n.x + 5.5} 69.5
@@ -598,7 +601,9 @@ export const RhythmMeasureNotation: React.FC<RhythmMeasureNotationProps> = ({
           {footerText ??
             (revealed
               ? measure.formulaText
-              : 'İpucu: 1’lik = 4 · 2’lik = 2 · 4’lük = 1 · 8’lik = ½ · 16’lık = ¼ · Nokta +½ ekler')}
+              : en
+                ? 'Hint: Whole = 4 · Half = 2 · Quarter = 1 · 8th = ½ · 16th = ¼ · Dot adds +½'
+                : 'İpucu: 1’lik = 4 · 2’lik = 2 · 4’lük = 1 · 8’lik = ½ · 16’lık = ¼ · Nokta +½ ekler')}
         </span>
       </div>
     </div>

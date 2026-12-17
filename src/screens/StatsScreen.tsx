@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Award, CheckCircle2, Lock, RotateCcw } from 'lucide-react';
 import { MiyoCatMascot } from '../components/MiyoCatMascot';
+import { formatPercent, Language, useLanguage } from '../i18n';
 import { LevelDefinition, SkillCategory, UserProgress } from '../types/music';
 
 interface StatsScreenProps {
@@ -9,25 +10,45 @@ interface StatsScreenProps {
   onResetProgress: () => void;
 }
 
-const CATEGORY_LABELS: Record<SkillCategory, string> = {
-  note_reading: 'Nota Okuma (Sol & Fa Anahtarı)',
-  multi_clef_reading: 'Dört Anahtar (Sol · Alto · Tenor · Fa)',
-  rhythm: 'Ritim Tekrarı ve Ölçü Sayısı',
-  consonance_dissonance: 'Konsonans ve Disonans',
-  basic_intervals: "Temel Aralıklar (2'li & 3'lü)",
-  perfect_intervals: "4'lü ve 5'li Aralıklar",
-  wide_intervals: "Geniş Aralıklar (6'lı, 7'li & 8'li)",
-  multi_note: 'Çoklu Ses İşitme (2 ve 3 Ses)',
-  dictation: 'Ezgi Diktesi (Dizeğe Yazma)',
-  chords: 'Akor Tanıma ve Çevrimler',
-  cadences: 'Armonik Kadanslar',
-};
+function getCategoryLabels(lang: Language): Record<SkillCategory, string> {
+  if (lang === 'en') {
+    return {
+      note_reading: 'Sight-Reading (Treble & Bass Clef)',
+      multi_clef_reading: 'Four Clefs (Treble · Alto · Tenor · Bass)',
+      rhythm: 'Rhythm Repetition & Time Signatures',
+      consonance_dissonance: 'Consonance & Dissonance',
+      basic_intervals: 'Basic Intervals (2nds & 3rds)',
+      perfect_intervals: '4ths & 5ths Intervals',
+      wide_intervals: 'Wide Intervals (6ths, 7ths & Octave)',
+      multi_note: 'Multi-Note Ear Training (2 & 3 Notes)',
+      dictation: 'Melodic Dictation (Staff Writing)',
+      chords: 'Chord Recognition & Inversions',
+      cadences: 'Harmonic Cadences',
+    };
+  }
+  return {
+    note_reading: 'Nota Okuma (Sol & Fa Anahtarı)',
+    multi_clef_reading: 'Dört Anahtar (Sol · Alto · Tenor · Fa)',
+    rhythm: 'Ritim Tekrarı ve Ölçü Sayısı',
+    consonance_dissonance: 'Konsonans ve Disonans',
+    basic_intervals: "Temel Aralıklar (2'li & 3'lü)",
+    perfect_intervals: "4'lü ve 5'li Aralıklar",
+    wide_intervals: "Geniş Aralıklar (6'lı, 7'li & 8'li)",
+    multi_note: 'Çoklu Ses İşitme (2 ve 3 Ses)',
+    dictation: 'Ezgi Diktesi (Dizeğe Yazma)',
+    chords: 'Akor Tanıma ve Çevrimler',
+    cadences: 'Armonik Kadanslar',
+  };
+}
 
 export const StatsScreen: React.FC<StatsScreenProps> = ({
   levels,
   progress,
   onResetProgress,
 }) => {
+  const lang = useLanguage();
+  const en = lang === 'en';
+  const categoryLabels = getCategoryLabels(lang);
   const [confirmingReset, setConfirmingReset] = useState(false);
 
   const accuracy =
@@ -39,10 +60,16 @@ export const StatsScreen: React.FC<StatsScreenProps> = ({
 
   const miyoSummarySpeech =
     progress.totalAnswered === 0
-      ? 'Henüz çözülmüş soru bulunmuyor. İlk egzersizini tamamladığında tüm işitsel gelişimini burada takip edeceğiz.'
+      ? en
+        ? 'No questions answered yet. Once you finish your first exercise, we will track all of your musical progress right here.'
+        : 'Henüz çözülmüş soru bulunmuyor. İlk egzersizini tamamladığında tüm işitsel gelişimini burada takip edeceğiz.'
       : accuracy >= 85
-        ? `Şu ana kadar ${progress.totalAnswered} soruda %${accuracy} doğruluk yakaladın! Kulağın harika bir dengeye ulaşıyor.`
-        : `Toplam ${progress.totalAnswered} soru çözdün ve %${accuracy} doğruluktayız. Düzenli kısa pratiklerle her gün daha net duyacaksın.`;
+        ? en
+          ? `You have achieved ${formatPercent(accuracy, lang)} accuracy across ${progress.totalAnswered} questions so far! Your musical ear is coming into wonderful focus.`
+          : `Şu ana kadar ${progress.totalAnswered} soruda ${formatPercent(accuracy, lang)} doğruluk yakaladın! Kulağın harika bir dengeye ulaşıyor.`
+        : en
+          ? `You have solved ${progress.totalAnswered} questions at ${formatPercent(accuracy, lang)} accuracy. Short, steady daily practice will sharpen your ear every day.`
+          : `Toplam ${progress.totalAnswered} soru çözdün ve ${formatPercent(accuracy, lang)} doğruluktayız. Düzenli kısa pratiklerle her gün daha net duyacaksın.`;
 
   return (
     <div className="space-y-4 sm:space-y-5 mland:space-y-3.5">
@@ -53,74 +80,92 @@ export const StatsScreen: React.FC<StatsScreenProps> = ({
           speech={miyoSummarySpeech}
           size="sm"
           layout="horizontal"
-          accentLabel="Gelişim Özeti"
+          accentLabel={en ? 'Progress Summary' : 'Gelişim Özeti'}
         />
       </section>
 
       {/* Responsive 2x2 (portrait) / 4-Col (landscape & desktop) Metric Cards */}
       <section className="grid grid-cols-2 mland:grid-cols-4 lg:grid-cols-4 gap-2.5 sm:gap-3">
         <div className="card-atelier rounded-[20px] sm:rounded-[22px] p-3.5 sm:p-4 mland:p-3">
-          <div className="text-[11px] text-[#94A3B8]">Toplam Soru</div>
+          <div className="text-[11px] text-[#94A3B8]">
+            {en ? 'Total Questions' : 'Toplam Soru'}
+          </div>
           <div className="mt-1 sm:mt-1.5 text-xl sm:text-3xl mland:text-xl font-semibold font-mono tabular-nums text-[#F8F6F1]">
             {progress.totalAnswered}
           </div>
           <div className="text-[11px] text-[#64748B] mt-0.5 font-mono tabular-nums">
-            {progress.totalCorrect} doğru
+            {progress.totalCorrect} {en ? 'correct' : 'doğru'}
           </div>
         </div>
 
         <div className="card-atelier rounded-[20px] sm:rounded-[22px] p-3.5 sm:p-4 mland:p-3">
-          <div className="text-[11px] text-[#94A3B8]">Genel Doğruluk</div>
+          <div className="text-[11px] text-[#94A3B8]">
+            {en ? 'Overall Accuracy' : 'Genel Doğruluk'}
+          </div>
           <div className="mt-1 sm:mt-1.5 text-xl sm:text-3xl mland:text-xl font-semibold font-mono tabular-nums text-[#FBBF24]">
-            {progress.totalAnswered > 0 ? `%${accuracy}` : '—'}
+            {progress.totalAnswered > 0 ? formatPercent(accuracy, lang) : '—'}
           </div>
-          <div className="text-[11px] text-[#64748B] mt-0.5">Tüm seviyeler</div>
+          <div className="text-[11px] text-[#64748B] mt-0.5">
+            {en ? 'All levels' : 'Tüm seviyeler'}
+          </div>
         </div>
 
         <div className="card-atelier rounded-[20px] sm:rounded-[22px] p-3.5 sm:p-4 mland:p-3">
-          <div className="text-[11px] text-[#94A3B8]">En Uzun Seri</div>
+          <div className="text-[11px] text-[#94A3B8]">
+            {en ? 'Best Streak' : 'En Uzun Seri'}
+          </div>
           <div className="mt-1 sm:mt-1.5 text-xl sm:text-3xl mland:text-xl font-semibold font-mono tabular-nums text-[#F8F6F1]">
             {progress.bestAnswerStreak}
           </div>
-          <div className="text-[11px] text-[#64748B] mt-0.5">Arka arkaya doğru</div>
+          <div className="text-[11px] text-[#64748B] mt-0.5">
+            {en ? 'Correct in a row' : 'Arka arkaya doğru'}
+          </div>
         </div>
 
         <div className="card-atelier rounded-[20px] sm:rounded-[22px] p-3.5 sm:p-4 mland:p-3">
-          <div className="text-[11px] text-[#94A3B8]">Tamamlanan</div>
+          <div className="text-[11px] text-[#94A3B8]">
+            {en ? 'Completed' : 'Tamamlanan'}
+          </div>
           <div className="mt-1 sm:mt-1.5 text-xl sm:text-3xl mland:text-xl font-semibold font-mono tabular-nums text-[#F8F6F1]">
             {passedCount}
             <span className="text-sm text-[#64748B] font-normal"> / {levels.length}</span>
           </div>
           <div className="text-[11px] text-[#64748B] mt-0.5 font-mono tabular-nums">
-            {progress.currentStreakDays} günlük seri
+            {en ? `${progress.currentStreakDays}-day streak` : `${progress.currentStreakDays} günlük seri`}
           </div>
         </div>
       </section>
 
-      {/* Two-Column Breakdown: Category Mastery + Level Exam Table (side-by-side in landscape & desktop) */}
+      {/* Two-Column Breakdown: Category Mastery + Level Exam Table */}
       <div className="grid grid-cols-1 mland:grid-cols-2 lg:grid-cols-12 gap-4 sm:gap-6">
         <section className="lg:col-span-6 card-atelier rounded-2xl sm:rounded-3xl p-4 sm:p-6 mland:p-4 space-y-4 sm:space-y-5">
           <div>
             <h2 className="font-editorial text-lg sm:text-xl font-semibold text-[#F8F6F1]">
-              Konu Bazlı Hakimiyet
+              {en ? 'Mastery by Topic' : 'Konu Bazlı Hakimiyet'}
             </h2>
             <p className="text-xs text-[#94A3B8] mt-1">
-              Her kulak eğitimi disiplinindeki doğruluk oranların
+              {en
+                ? 'Your accuracy across every ear-training and reading discipline'
+                : 'Her kulak eğitimi disiplinindeki doğruluk oranların'}
             </p>
           </div>
 
           <div className="space-y-3.5 sm:space-y-4">
-            {(Object.keys(CATEGORY_LABELS) as SkillCategory[]).map((cat) => {
+            {(Object.keys(categoryLabels) as SkillCategory[]).map((cat) => {
               const stat = progress.categories[cat];
               const pct = stat.attempts > 0 ? Math.round((stat.correct / stat.attempts) * 100) : 0;
               return (
                 <div key={cat} className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2 text-xs sm:text-sm">
                     <span className="text-[#F8F6F1] font-medium truncate min-w-0">
-                      {CATEGORY_LABELS[cat]}
+                      {categoryLabels[cat]}
                     </span>
                     <span className="font-mono tabular-nums text-[#CBD5E1] shrink-0">
-                      {stat.attempts > 0 ? `%${pct} · ${stat.correct}/${stat.attempts}` : 'Henüz yok'}
+                      {stat.attempts > 0
+                        ? `${formatPercent(pct, lang)} · ${stat.correct}/${stat.attempts}`
+                        : en
+                          ? 'Not yet'
+                          : 'Henüz yok'}
                     </span>
                   </div>
                   <div className="h-2 w-full rounded-full bg-[#090F1E] overflow-hidden">
@@ -142,10 +187,12 @@ export const StatsScreen: React.FC<StatsScreenProps> = ({
         <section className="lg:col-span-6 card-atelier rounded-2xl sm:rounded-3xl p-4 sm:p-6 mland:p-4 space-y-4 sm:space-y-5">
           <div>
             <h2 className="font-editorial text-lg sm:text-xl font-semibold text-[#F8F6F1]">
-              Bölüm Sonu Testi Karnesi
+              {en ? 'Level Exam Report Card' : 'Bölüm Sonu Testi Karnesi'}
             </h2>
             <p className="text-xs text-[#94A3B8] mt-1">
-              Seviye geçişi için gereken baraj: 8/10 (%80)
+              {en
+                ? `Passing threshold to advance: 8/10 (${formatPercent(80, lang)})`
+                : `Seviye geçişi için gereken baraj: 8/10 (${formatPercent(80, lang)})`}
             </p>
           </div>
 
@@ -164,7 +211,9 @@ export const StatsScreen: React.FC<StatsScreenProps> = ({
                       <span aria-hidden="true" className="text-[#475569]">
                         ·
                       </span>
-                      <span>{lp.practicedCount} pratik</span>
+                      <span>
+                        {lp.practicedCount} {en ? 'practiced' : 'pratik'}
+                      </span>
                     </div>
                     <div className="text-sm font-medium text-[#F8F6F1] mt-0.5 truncate">{lvl.title}</div>
                   </div>
@@ -174,7 +223,7 @@ export const StatsScreen: React.FC<StatsScreenProps> = ({
                       <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#34D399]">
                         <CheckCircle2 className="w-4 h-4" />
                         <span className="font-mono tabular-nums">
-                          {lp.bestExamScore}/{lvl.examQuestionCount} Geçti
+                          {lp.bestExamScore}/{lvl.examQuestionCount} {en ? 'Passed' : 'Geçti'}
                         </span>
                       </div>
                     ) : isUnlocked ? (
@@ -183,17 +232,19 @@ export const StatsScreen: React.FC<StatsScreenProps> = ({
                           <>
                             <Award className="w-3.5 h-3.5 text-[#F59E0B]" />
                             <span>
-                              En iyi: {lp.bestExamScore}/{lvl.examQuestionCount}
+                              {en ? 'Best:' : 'En iyi:'} {lp.bestExamScore}/{lvl.examQuestionCount}
                             </span>
                           </>
                         ) : (
-                          <span className="text-[#94A3B8]">Sınava hazır</span>
+                          <span className="text-[#94A3B8]">
+                            {en ? 'Ready for exam' : 'Sınava hazır'}
+                          </span>
                         )}
                       </div>
                     ) : (
                       <div className="inline-flex items-center gap-1.5 text-xs text-[#64748B]">
                         <Lock className="w-3.5 h-3.5" />
-                        <span>Kilitli</span>
+                        <span>{en ? 'Locked' : 'Kilitli'}</span>
                       </div>
                     )}
                   </div>
@@ -209,7 +260,9 @@ export const StatsScreen: React.FC<StatsScreenProps> = ({
 
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="text-xs text-[#94A3B8]">
-          Tüm ilerleme ve sınav skorların yalnızca bu cihazda güvenle saklanır.
+          {en
+            ? 'All progress and exam scores are stored safely on this device only.'
+            : 'Tüm ilerleme ve sınav skorların yalnızca bu cihazda güvenle saklanır.'}
         </div>
 
         {!confirmingReset ? (
@@ -219,11 +272,13 @@ export const StatsScreen: React.FC<StatsScreenProps> = ({
             className="btn-surface min-h-[40px] px-4 py-2 rounded-xl hover:!border-[#F43F5E]/45 text-xs text-[#94A3B8] hover:text-[#FB7185] inline-flex items-center gap-1.5"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            <span>İlerlemeyi Sıfırla</span>
+            <span>{en ? 'Reset Progress' : 'İlerlemeyi Sıfırla'}</span>
           </button>
         ) : (
           <div className="flex items-center gap-2">
-            <span className="text-xs text-[#FB7185]">Emin misiniz?</span>
+            <span className="text-xs text-[#FB7185]">
+              {en ? 'Are you sure?' : 'Emin misiniz?'}
+            </span>
             <button
               type="button"
               onClick={() => {
@@ -232,14 +287,14 @@ export const StatsScreen: React.FC<StatsScreenProps> = ({
               }}
               className="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-[#F43F5E] hover:bg-[#E11D48] text-white text-xs font-semibold transition-colors"
             >
-              Evet, Sıfırla
+              {en ? 'Yes, Reset' : 'Evet, Sıfırla'}
             </button>
             <button
               type="button"
               onClick={() => setConfirmingReset(false)}
               className="btn-surface min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs text-[#CBD5E1]"
             >
-              Vazgeç
+              {en ? 'Cancel' : 'Vazgeç'}
             </button>
           </div>
         )}

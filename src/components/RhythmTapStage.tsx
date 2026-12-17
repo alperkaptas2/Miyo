@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Drum, Play, RotateCcw } from 'lucide-react';
 import { pianoSynth } from '../audio/PianoSynthEngine';
+import { useLanguage } from '../i18n';
 import { RhythmPatternData } from '../types/music';
 
 export interface RhythmEvaluationResult {
@@ -82,6 +83,8 @@ export const RhythmTapStage: React.FC<RhythmTapStageProps> = ({
   onBeforeStartRecording,
   onEvaluateRhythm,
 }) => {
+  const lang = useLanguage();
+  const en = lang === 'en';
   const [phase, setPhase] = useState<TapPhase>('ready');
   const [recordCountInBeat, setRecordCountInBeat] = useState<number>(-1);
   const [recordProgress, setRecordProgress] = useState<number>(0); // 0..1 across the measure
@@ -276,20 +279,32 @@ export const RhythmTapStage: React.FC<RhythmTapStageProps> = ({
 
   const beatStatusText =
     phase === 'count_in'
-      ? `Hazırlan... ${recordCountInBeat + 1}`
+      ? en
+        ? `Get ready... ${recordCountInBeat + 1}`
+        : `Hazırlan... ${recordCountInBeat + 1}`
       : phase === 'recording'
-        ? 'SIRA SENDE! Şimdi Vur'
+        ? en
+          ? 'YOUR TURN! Tap Now'
+          : 'SIRA SENDE! Şimdi Vur'
         : listeningCountInBeat >= 0
-          ? `Sayım: ${listeningCountInBeat + 1}`
+          ? en
+            ? `Count-in: ${listeningCountInBeat + 1}`
+            : `Sayım: ${listeningCountInBeat + 1}`
           : listeningPatternBeat >= 0
-            ? 'Tartım Dinleniyor...'
+            ? en
+              ? 'Playing rhythm...'
+              : 'Tartım Dinleniyor...'
             : evaluated
-              ? `Tartım: ${rhythm.syllableGuide}`
-              : 'Önce tartımı dinle, sonra Tekrarla’ya bas';
+              ? en
+                ? `Pattern: ${rhythm.syllableGuide}`
+                : `Tartım: ${rhythm.syllableGuide}`
+              : en
+                ? 'Listen to the rhythm first, then press Repeat'
+                : 'Önce tartımı dinle, sonra Tekrarla’ya bas';
 
   return (
     <div className="space-y-[clamp(0.45rem,1.2vh,0.9rem)]">
-      {/* Unmistakable "SIRA SENDE!" Turn Alert Banner */}
+      {/* Unmistakable "SIRA SENDE!" / "YOUR TURN!" Turn Alert Banner */}
       {!evaluated && (phase === 'count_in' || phase === 'recording') && (
         <div
           role="status"
@@ -308,8 +323,12 @@ export const RhythmTapStage: React.FC<RhythmTapStageProps> = ({
             />
             <span className="font-editorial text-[clamp(0.85rem,2.1vh,1.08rem)] font-bold tracking-wide truncate">
               {phase === 'recording'
-                ? 'SIRA SENDE!'
-                : `HAZIRLAN... (${Math.max(1, recordCountInBeat + 1)} / ${rhythm.beatsPerMeasure})`}
+                ? en
+                  ? 'YOUR TURN!'
+                  : 'SIRA SENDE!'
+                : en
+                  ? `GET READY... (${Math.max(1, recordCountInBeat + 1)} / ${rhythm.beatsPerMeasure})`
+                  : `HAZIRLAN... (${Math.max(1, recordCountInBeat + 1)} / ${rhythm.beatsPerMeasure})`}
             </span>
           </div>
           <span
@@ -317,7 +336,13 @@ export const RhythmTapStage: React.FC<RhythmTapStageProps> = ({
               phase === 'recording' ? 'text-[#6EE7B7]' : 'text-[#FCD34D]'
             }`}
           >
-            {phase === 'recording' ? 'Şimdi ritmi vur!' : 'Sayım bitince başla'}
+            {phase === 'recording'
+              ? en
+                ? 'Tap the rhythm now!'
+                : 'Şimdi ritmi vur!'
+              : en
+                ? 'Start right after count-in'
+                : 'Sayım bitince başla'}
           </span>
         </div>
       )}
@@ -326,7 +351,9 @@ export const RhythmTapStage: React.FC<RhythmTapStageProps> = ({
       <div className="card-recessed rounded-2xl p-[clamp(0.55rem,1.4vh,1rem)] space-y-[clamp(0.45rem,1.1vh,0.8rem)]">
         <div className="flex flex-wrap items-center justify-between gap-1.5 text-[clamp(0.66rem,1.45vh,0.78rem)]">
           <div className="flex items-center gap-1.5 font-mono text-[#CBD5E1]">
-            <span className="text-[#F59E0B] font-semibold">{rhythm.timeSignature} Ölçü</span>
+            <span className="text-[#F59E0B] font-semibold">
+              {en ? `${rhythm.timeSignature} Meter` : `${rhythm.timeSignature} Ölçü`}
+            </span>
             <span aria-hidden="true" className="text-[#475569]">·</span>
             <span>{rhythm.bpm} BPM</span>
           </div>
@@ -364,7 +391,7 @@ export const RhythmTapStage: React.FC<RhythmTapStageProps> = ({
               >
                 <div className="text-[clamp(0.82rem,1.9vh,1.05rem)] font-semibold leading-none">{bIdx + 1}</div>
                 <div className="text-[clamp(0.56rem,1.2vh,0.65rem)] mt-0.5 opacity-75">
-                  {bIdx === 0 ? 'Kuvvetli' : 'Vuruş'}
+                  {bIdx === 0 ? (en ? 'Accent' : 'Kuvvetli') : en ? 'Beat' : 'Vuruş'}
                 </div>
               </div>
             );
@@ -403,7 +430,7 @@ export const RhythmTapStage: React.FC<RhythmTapStageProps> = ({
                 <div
                   key={`target-${i}`}
                   style={{ left: `${(hb / rhythm.beatsPerMeasure) * 100}%` }}
-                  title="Hedef vuruş"
+                  title={en ? 'Target beat' : 'Hedef vuruş'}
                   className="absolute top-2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-[#10B981] ring-2 ring-[#10B981]/30"
                 />
               ))}
@@ -430,7 +457,9 @@ export const RhythmTapStage: React.FC<RhythmTapStageProps> = ({
 
             {!evaluated && tappedBeats.length === 0 && phase !== 'recording' && (
               <div className="h-full flex items-center justify-center text-[clamp(0.65rem,1.45vh,0.75rem)] text-[#64748B]">
-                Vuruşların zaman çizgisinde anlık görünür
+                {en
+                  ? 'Your taps appear live on the beat timeline'
+                  : 'Vuruşların zaman çizgisinde anlık görünür'}
               </div>
             )}
           </div>
@@ -440,11 +469,11 @@ export const RhythmTapStage: React.FC<RhythmTapStageProps> = ({
               <div className="flex items-center gap-3">
                 <span className="inline-flex items-center gap-1">
                   <span className="w-2 h-2 rounded-full bg-[#10B981]" />
-                  <span>Hedef ({rhythm.hitBeats.length})</span>
+                  <span>{en ? 'Target' : 'Hedef'} ({rhythm.hitBeats.length})</span>
                 </span>
                 <span className="inline-flex items-center gap-1">
                   <span className="w-2 h-2 rounded-full bg-[#FBBF24]" />
-                  <span>Senin ({tappedBeats.length})</span>
+                  <span>{en ? 'Yours' : 'Senin'} ({tappedBeats.length})</span>
                 </span>
               </div>
               <span className="font-mono text-[#F8FAFC] tracking-wider">
@@ -455,7 +484,7 @@ export const RhythmTapStage: React.FC<RhythmTapStageProps> = ({
         </div>
       </div>
 
-      {/* Primary Action + Large Tactile Vuruş Pedi */}
+      {/* Primary Action + Large Tactile Tap Pad */}
       {!evaluated && (
         <div className="space-y-1.5">
           {phase === 'ready' ? (
@@ -465,7 +494,11 @@ export const RhythmTapStage: React.FC<RhythmTapStageProps> = ({
               className="btn-gold w-full min-h-[clamp(2.75rem,6.4vh,3.6rem)] px-4 rounded-2xl text-[clamp(0.8rem,1.85vh,0.95rem)] flex items-center justify-center gap-2"
             >
               <Play className="w-4 h-4 fill-current shrink-0" />
-              <span>Tartımı Tekrarla (Sayım ile Başlat)</span>
+              <span>
+                {en
+                  ? 'Repeat Rhythm (Start Count-In)'
+                  : 'Tartımı Tekrarla (Sayım ile Başlat)'}
+              </span>
             </button>
           ) : (
             <button
@@ -494,13 +527,21 @@ export const RhythmTapStage: React.FC<RhythmTapStageProps> = ({
               />
               <span className="font-editorial text-[clamp(0.9rem,2.2vh,1.2rem)] font-bold text-center leading-tight">
                 {phase === 'count_in'
-                  ? `Hazırlan... (${Math.max(1, recordCountInBeat + 1)} / ${rhythm.beatsPerMeasure})`
-                  : 'SIRA SENDE! — Dokun veya Boşluk’a Bas'}
+                  ? en
+                    ? `Get ready... (${Math.max(1, recordCountInBeat + 1)} / ${rhythm.beatsPerMeasure})`
+                    : `Hazırlan... (${Math.max(1, recordCountInBeat + 1)} / ${rhythm.beatsPerMeasure})`
+                  : en
+                    ? 'YOUR TURN! — Tap or Press Space'
+                    : 'SIRA SENDE! — Dokun veya Boşluk’a Bas'}
               </span>
               <span className="text-[clamp(0.65rem,1.45vh,0.76rem)] font-mono opacity-85">
                 {phase === 'recording'
-                  ? `Kaydedilen vuruş: ${tappedBeats.length}`
-                  : 'Sayım biter bitmez 1. vuruşla başla'}
+                  ? en
+                    ? `Taps recorded: ${tappedBeats.length}`
+                    : `Kaydedilen vuruş: ${tappedBeats.length}`
+                  : en
+                    ? 'Begin on beat 1 right after count-in'
+                    : 'Sayım biter bitmez 1. vuruşla başla'}
               </span>
             </button>
           )}
@@ -513,7 +554,7 @@ export const RhythmTapStage: React.FC<RhythmTapStageProps> = ({
                 className="btn-surface min-h-[32px] px-3 py-1 rounded-xl text-[11px] text-[#94A3B8] hover:text-[#F8F6F1] inline-flex items-center gap-1.5"
               >
                 <RotateCcw className="w-3 h-3" />
-                <span>Sayımı Baştan Al</span>
+                <span>{en ? 'Restart Count-In' : 'Sayımı Baştan Al'}</span>
               </button>
             </div>
           )}

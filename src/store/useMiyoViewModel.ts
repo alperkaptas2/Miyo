@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { metronomeEngine } from '../audio/MetronomeEngine';
 import { pianoSynth } from '../audio/PianoSynthEngine';
 import { RhythmEvaluationResult } from '../components/RhythmTapStage';
-import { curriculumRepository, LEVEL_DEFINITIONS } from '../data/CurriculumRepository';
+import { curriculumRepository } from '../data/CurriculumRepository';
 import { buildMeasurePlaybackEvents } from '../data/timeSignatureBank';
 import {
   buildWrongChoiceExplanation,
@@ -10,6 +10,7 @@ import {
   buildWrongMultiNoteExplanation,
   buildWrongRhythmExplanation,
 } from '../data/wrongAnswerExplainer';
+import { getLanguage, Language, useLanguage } from '../i18n';
 import {
   AppTab,
   EarQuestion,
@@ -240,35 +241,63 @@ export interface AnswerFeedback {
   detail: string;
 }
 
-function getQuestionPromptBubble(q: EarQuestion): string {
+function getHomeGreetingSpeech(lang: Language): string {
+  return lang === 'en'
+    ? 'Welcome! I’m Miyo, your conservatory guide. I’m right beside you step by step for sight-reading, rhythm, and ear training. Ready to begin?'
+    : 'Hoş geldin! Ben Miyo, konservatuvar rehberin. Nota okuma, ritim ve işitme eğitiminde adım adım yanındayım. Hazırsan başlayalım.';
+}
+
+function getQuestionPromptBubble(q: EarQuestion, lang: Language = getLanguage()): string {
+  const en = lang === 'en';
   if (q.kind === 'note_reading') {
     if (q.hideClefLabel) {
-      return 'Dizekteki anahtarın şekline ve hangi çizgiyi gösterdiğine dikkatlice bak; A, B, C, D seçeneklerinden doğru anahtarı seç!';
+      return en
+        ? 'Look closely at the clef’s shape and which staff line it marks, then pick the right clef from A, B, C, or D!'
+        : 'Dizekteki anahtarın şekline ve hangi çizgiyi gösterdiğine dikkatlice bak; A, B, C, D seçeneklerinden doğru anahtarı seç!';
     }
-    return `${getClefDisplayName(q.clef ?? 'treble')} üzerindeki notaya ve değiştirici işaretine dikkatlice bak; A, B, C, D seçeneklerinden doğru notayı seç!`;
+    return en
+      ? `Check the note’s position and accidental in ${getClefDisplayName(q.clef ?? 'treble', lang)}, then choose A, B, C, or D!`
+      : `${getClefDisplayName(q.clef ?? 'treble', lang)} üzerindeki notaya ve değiştirici işaretine dikkatlice bak; A, B, C, D seçeneklerinden doğru notayı seç!`;
   }
   if (q.kind === 'consonance_dissonance') {
-    return 'Dizekteki iki notaya bak ve tınıyı dinle! Sesler dingin ve uyumluysa Konsonans, sürtünmeli ve gerilimliyse Disonans seç.';
+    return en
+      ? 'Look at the two notes on the staff and listen closely! Pick Consonance if they blend smoothly, or Dissonance if you hear tension.'
+      : 'Dizekteki iki notaya bak ve tınıyı dinle! Sesler dingin ve uyumluysa Konsonans, sürtünmeli ve gerilimliyse Disonans seç.';
   }
   if (q.kind === 'dictation') {
-    return `Ezgi Diktesi: İlk ses ${midiToSolfege(q.notes[0])}. Ezgiyi dinle ve duyduğun notaları Sol Anahtarlı dizek üzerindeki çizgi veya aralıklara sırayla yerleştir.`;
+    const first = midiToSolfege(q.notes[0], true, lang);
+    return en
+      ? `Melodic Dictation: Starting note is ${first}. Listen to the melody and place each pitch in order on the Treble staff.`
+      : `Ezgi Diktesi: İlk ses ${first}. Ezgiyi dinle ve duyduğun notaları Sol Anahtarlı dizek üzerindeki çizgi veya aralıklara sırayla yerleştir.`;
   }
   if (q.kind === 'time_signature') {
-    return `Ölçü Sayısı (${q.timeSignatureData?.difficultyLabel ?? 'Karışık'}): Dizekteki nota değerlerini toplayıp 2/4, 3/4 veya 4/4 seç; istersen ‘Ölçüyü Dinle’ ile tartımı duyabilirsin!`;
+    const diff = q.timeSignatureData?.difficultyLabel ?? (en ? 'Mixed' : 'Karışık');
+    return en
+      ? `Time Signature (${diff}): Add up the note values on the staff and choose 2/4, 3/4, or 4/4 — tap “Play Bar” anytime to hear the groove!`
+      : `Ölçü Sayısı (${diff}): Dizekteki nota değerlerini toplayıp 2/4, 3/4 veya 4/4 seç; istersen ‘Ölçüyü Dinle’ ile tartımı duyabilirsin!`;
   }
   if (q.kind === 'rhythm') {
-    return `Önce ${q.rhythm?.timeSignature} sayımını ve tartımı dinle; ardından ‘Tartımı Tekrarla’ya basıp aynı zamanlamayla vur.`;
+    return en
+      ? `Listen to the ${q.rhythm?.timeSignature} count-in and rhythm first, then hit “Repeat Rhythm” and tap it back in time.`
+      : `Önce ${q.rhythm?.timeSignature} sayımını ve tartımı dinle; ardından ‘Tartımı Tekrarla’ya basıp aynı zamanlamayla vur.`;
   }
   if (q.kind === 'multi_note') {
-    return `Dikkatle dinle: Aynı anda ${q.targetNoteCount} ses çalınacak. İstersen önce Do4 referansını dinleyebilirsin.`;
+    return en
+      ? `Listen closely: ${q.targetNoteCount} notes will play together. Tap the C4 or A4 reference pitch anytime if you need an anchor.`
+      : `Dikkatle dinle: Aynı anda ${q.targetNoteCount} ses çalınacak. İstersen önce Do4 referansını dinleyebilirsin.`;
   }
   if (q.kind === 'cadence') {
-    return 'Yürüyüşün son iki akoruna kulak ver. Cümle nasıl kapanıyor?';
+    return en
+      ? 'Focus on the final two chords of the progression. How does the musical phrase close?'
+      : 'Yürüyüşün son iki akoruna kulak ver. Cümle nasıl kapanıyor?';
   }
-  return 'Kulaklarını kabart! Sesi dinle ve istersen Yavaş/Melodik ya da Armonik olarak tekrar çal.';
+  return en
+    ? 'Perked ears ready! Listen closely, and feel free to replay in Slow/Melodic or Harmonic mode.'
+    : 'Kulaklarını kabart! Sesi dinle ve istersen Yavaş/Melodik ya da Armonik olarak tekrar çal.';
 }
 
 export function useMiyoViewModel() {
+  const lang = useLanguage();
   const [activeTab, setActiveTab] = useState<AppTab>('home');
   const [progress, setProgress] = useState<UserProgress>(() => loadProgress());
   const [isMuted, setIsMuted] = useState(false);
@@ -287,12 +316,15 @@ export function useMiyoViewModel() {
   const [questionRetryNonce, setQuestionRetryNonce] = useState<number>(0);
   const [examSummary, setExamSummary] = useState<ExamResultSummary | null>(null);
 
-  const HOME_GREETING_SPEECH =
-    'Hoş geldin! Ben Miyo, konservatuvar rehberin. Nota okuma, ritim ve işitme eğitiminde adım adım yanındayım. Hazırsan başlayalım.';
+  const levels = useMemo(() => curriculumRepository.getLevels(lang), [lang]);
+  const activeLevel = useMemo(
+    () => curriculumRepository.getLevel(activeLevelId, lang),
+    [activeLevelId, lang]
+  );
 
   // Miyo mascot state
   const [miyoMood, setMiyoMood] = useState<MiyoMood>('idle');
-  const [miyoSpeech, setMiyoSpeech] = useState<string>(HOME_GREETING_SPEECH);
+  const [miyoSpeech, setMiyoSpeech] = useState<string>(() => getHomeGreetingSpeech(getLanguage()));
 
   // Audio highlight state (for live staff, piano & rhythm pulse sync)
   const [playingNotes, setPlayingNotes] = useState<number[]>([]);
@@ -304,6 +336,7 @@ export function useMiyoViewModel() {
 
   const playEndTimerRef = useRef<number | null>(null);
   const autoPlayTimerRef = useRef<number | null>(null);
+  const prevLangRef = useRef<Language>(lang);
 
   useEffect(() => {
     try {
@@ -435,7 +468,8 @@ export function useMiyoViewModel() {
 
   const loadNewQuestion = useCallback(
     (levelId: LevelId, nextIdx: number, previousAnswerId?: string, autoPlay = true) => {
-      const q = curriculumRepository.generateQuestion(levelId, nextIdx, previousAnswerId);
+      const currentLang = getLanguage();
+      const q = curriculumRepository.generateQuestion(levelId, nextIdx, previousAnswerId, currentLang);
       setCurrentQuestion(q);
       setQuestionIndex(nextIdx);
       setSelectedNotes([]);
@@ -445,7 +479,7 @@ export function useMiyoViewModel() {
       setFeedback(null);
       setQuestionRetryNonce(0);
       setMiyoMood('idle');
-      setMiyoSpeech(getQuestionPromptBubble(q));
+      setMiyoSpeech(getQuestionPromptBubble(q, currentLang));
 
       clearPlayTimer();
       if (autoPlay && q.kind !== 'note_reading' && q.kind !== 'time_signature') {
@@ -457,6 +491,46 @@ export function useMiyoViewModel() {
     },
     [clearPlayTimer, playQuestionAudio]
   );
+
+  // React immediately when user toggles TR | EN mid-session
+  useEffect(() => {
+    if (prevLangRef.current === lang) return;
+    prevLangRef.current = lang;
+
+    if (activeTab === 'home') {
+      setMiyoSpeech(getHomeGreetingSpeech(lang));
+      return;
+    }
+
+    if (activeTab === 'exercise') {
+      if (examSummary) {
+        const pct = examSummary.percentage;
+        const nextId = examSummary.newlyUnlockedLevel;
+        if (examSummary.passed) {
+          setMiyoSpeech(
+            lang === 'en'
+              ? nextId
+                ? `Congratulations! You passed with ${pct}% and unlocked Level ${String(nextId).padStart(2, '0')}!`
+                : `Bravo! You mastered this level with ${pct}% accuracy.`
+              : nextId
+                ? `Tebrikler! %${pct} başarıyla Bölüm Sonu Testini geçtin ve Seviye ${String(nextId).padStart(2, '0')} açıldı!`
+                : `Harika! %${pct} başarıyla bölümü ustalıkla tamamladın.`
+          );
+        } else {
+          setMiyoSpeech(
+            lang === 'en'
+              ? `You scored ${pct}% on this run. You need 80% to pass — let’s practice a little more and try again!`
+              : `Bu denemede %${pct} yaptın. Başarı için %80 gerekiyor; biraz pratik yapıp tekrar deneyelim!`
+          );
+        }
+      } else if (showLevelIntro) {
+        const def = curriculumRepository.getLevel(activeLevelId, lang);
+        setMiyoSpeech(def.miyoIntroLines.join(' '));
+      } else if (currentQuestion && !feedback) {
+        loadNewQuestion(activeLevelId, questionIndex, undefined, false);
+      }
+    }
+  }, [activeLevelId, activeTab, currentQuestion, examSummary, feedback, lang, loadNewQuestion, questionIndex, showLevelIntro]);
 
   const startLevel = useCallback(
     (levelId: LevelId, mode: ExerciseMode, skipIntro = false) => {
@@ -518,16 +592,16 @@ export function useMiyoViewModel() {
         if (!currentQuestion && !showLevelIntro) {
           startLevel(activeLevelId, exerciseMode, false);
         } else if (showLevelIntro) {
-          const activeDef = curriculumRepository.getLevel(activeLevelId);
+          const activeDef = curriculumRepository.getLevel(activeLevelId, getLanguage());
           setMiyoMood('talking');
           setMiyoSpeech(activeDef.miyoIntroLines.join(' '));
         } else if (currentQuestion && !feedback) {
           setMiyoMood('idle');
-          setMiyoSpeech(getQuestionPromptBubble(currentQuestion));
+          setMiyoSpeech(getQuestionPromptBubble(currentQuestion, getLanguage()));
         }
       } else if (tab === 'home') {
         setMiyoMood('idle');
-        setMiyoSpeech(HOME_GREETING_SPEECH);
+        setMiyoSpeech(getHomeGreetingSpeech(getLanguage()));
       }
     },
     [activeLevelId, clearPlayTimer, currentQuestion, exerciseMode, feedback, showLevelIntro, startLevel]
@@ -615,20 +689,27 @@ export function useMiyoViewModel() {
       const isCorrect = optionId === currentQuestion.correctOptionId;
       recordAttempt(currentQuestion.levelId, currentQuestion.category, isCorrect, exerciseMode);
 
+      const en = getLanguage() === 'en';
       if (isCorrect) {
         setSessionCorrectCount((c) => c + 1);
         setMiyoMood('happy');
         setMiyoSpeech(
-          currentQuestion.kind === 'note_reading'
-            ? `Miyav! Harika okuma! ${currentQuestion.answerTitle} doğru cevap.`
-            : currentQuestion.kind === 'time_signature'
-              ? `Miyav! Harika ritim hesabı! ${currentQuestion.answerTitle} doğru cevap.`
-              : `Miyav! Harika kulak! ${currentQuestion.answerTitle} doğru cevap.`
+          en
+            ? currentQuestion.kind === 'note_reading'
+              ? `Purrfect sight-reading! ${currentQuestion.answerTitle} is spot on.`
+              : currentQuestion.kind === 'time_signature'
+                ? `Spot-on rhythm math! ${currentQuestion.answerTitle} is right.`
+                : `Great ear! ${currentQuestion.answerTitle} is the right answer.`
+            : currentQuestion.kind === 'note_reading'
+              ? `Miyav! Harika okuma! ${currentQuestion.answerTitle} doğru cevap.`
+              : currentQuestion.kind === 'time_signature'
+                ? `Miyav! Harika ritim hesabı! ${currentQuestion.answerTitle} doğru cevap.`
+                : `Miyav! Harika kulak! ${currentQuestion.answerTitle} doğru cevap.`
         );
         setFeedback({
           isCorrect: true,
           selectedOptionId: optionId,
-          headline: `Doğru · ${currentQuestion.answerTitle}`,
+          headline: `${en ? 'Correct' : 'Doğru'} · ${currentQuestion.answerTitle}`,
           detail: currentQuestion.theoryDetail,
         });
         if (currentQuestion.kind === 'note_reading') {
@@ -648,7 +729,7 @@ export function useMiyoViewModel() {
         setFeedback({
           isCorrect: false,
           selectedOptionId: optionId,
-          headline: `Doğrusu: ${currentQuestion.answerTitle}`,
+          headline: `${en ? 'Answer:' : 'Doğrusu:'} ${currentQuestion.answerTitle}`,
           detail: currentQuestion.theoryDetail,
         });
         pianoSynth.playCrowdAww(0.02);
@@ -698,14 +779,19 @@ export function useMiyoViewModel() {
 
     recordAttempt(currentQuestion.levelId, currentQuestion.category, isCorrect, exerciseMode);
 
+    const en = getLanguage() === 'en';
     if (isCorrect) {
       setSessionCorrectCount((c) => c + 1);
       setMiyoMood('happy');
-      setMiyoSpeech(`Mükemmel! Tüm sesleri (${currentQuestion.answerTitle}) eksiksiz yakaladın.`);
+      setMiyoSpeech(
+        en
+          ? `Bravo! You nailed every single pitch (${currentQuestion.answerTitle}).`
+          : `Mükemmel! Tüm sesleri (${currentQuestion.answerTitle}) eksiksiz yakaladın.`
+      );
       setFeedback({
         isCorrect: true,
         selectedNotes: userSorted,
-        headline: `Doğru · ${currentQuestion.answerTitle}`,
+        headline: `${en ? 'Correct' : 'Doğru'} · ${currentQuestion.answerTitle}`,
         detail: currentQuestion.theoryDetail,
       });
       pianoSynth.playCrowdApplause(0.02);
@@ -715,7 +801,7 @@ export function useMiyoViewModel() {
       setFeedback({
         isCorrect: false,
         selectedNotes: userSorted,
-        headline: `Doğru Sesler: ${currentQuestion.answerTitle}`,
+        headline: `${en ? 'Target Notes:' : 'Doğru Sesler:'} ${currentQuestion.answerTitle}`,
         detail: currentQuestion.theoryDetail,
       });
       pianoSynth.playCrowdAww(0.02);
@@ -770,14 +856,19 @@ export function useMiyoViewModel() {
 
     recordAttempt(currentQuestion.levelId, currentQuestion.category, isCorrect, exerciseMode);
 
+    const en = getLanguage() === 'en';
     if (isCorrect) {
       setSessionCorrectCount((c) => c + 1);
       setMiyoMood('happy');
-      setMiyoSpeech(`Kusursuz dikte! ${currentQuestion.answerTitle} ezgisini dizeğe eksiksiz yazdın.`);
+      setMiyoSpeech(
+        en
+          ? `Flawless dictation! You wrote ${currentQuestion.answerTitle} cleanly onto the staff.`
+          : `Kusursuz dikte! ${currentQuestion.answerTitle} ezgisini dizeğe eksiksiz yazdın.`
+      );
       setFeedback({
         isCorrect: true,
         selectedNotes: userSeq,
-        headline: `Doğru Dikte · ${currentQuestion.answerTitle}`,
+        headline: `${en ? 'Exact Dictation' : 'Doğru Dikte'} · ${currentQuestion.answerTitle}`,
         detail: currentQuestion.theoryDetail,
       });
       pianoSynth.playCrowdApplause(0.02);
@@ -787,7 +878,7 @@ export function useMiyoViewModel() {
       setFeedback({
         isCorrect: false,
         selectedNotes: userSeq,
-        headline: `Doğru Ezgi: ${currentQuestion.answerTitle}`,
+        headline: `${en ? 'Melody:' : 'Doğru Ezgi:'} ${currentQuestion.answerTitle}`,
         detail: currentQuestion.theoryDetail,
       });
       pianoSynth.playCrowdAww(0.02);
@@ -804,15 +895,20 @@ export function useMiyoViewModel() {
 
       recordAttempt(currentQuestion.levelId, currentQuestion.category, result.isCorrect, exerciseMode);
 
+      const en = getLanguage() === 'en';
       if (result.isCorrect) {
         setSessionCorrectCount((c) => c + 1);
         setMiyoMood('happy');
         setMiyoSpeech(
-          `Harika ritim duygusu! %${result.accuracyPercent} zamanlama uyumuyla ${currentQuestion.answerTitle} tartımını yakaladın.`
+          en
+            ? `Awesome groove! You locked in ${currentQuestion.answerTitle} with ${result.accuracyPercent}% timing accuracy.`
+            : `Harika ritim duygusu! %${result.accuracyPercent} zamanlama uyumuyla ${currentQuestion.answerTitle} tartımını yakaladın.`
         );
         setFeedback({
           isCorrect: true,
-          headline: `Doğru · %${result.accuracyPercent} Zamanlama Uyumu`,
+          headline: en
+            ? `Correct · ${result.accuracyPercent}% Timing Match`
+            : `Doğru · %${result.accuracyPercent} Zamanlama Uyumu`,
           detail: currentQuestion.theoryDetail,
         });
         pianoSynth.playCrowdApplause(0.02);
@@ -829,7 +925,9 @@ export function useMiyoViewModel() {
         );
         setFeedback({
           isCorrect: false,
-          headline: `%${result.accuracyPercent} Uyum (${result.matchedCount}/${result.expectedCount} vuruş) · ${currentQuestion.answerTitle}`,
+          headline: en
+            ? `${result.accuracyPercent}% Match (${result.matchedCount}/${result.expectedCount} hits) · ${currentQuestion.answerTitle}`
+            : `%${result.accuracyPercent} Uyum (${result.matchedCount}/${result.expectedCount} vuruş) · ${currentQuestion.answerTitle}`,
           detail: currentQuestion.theoryDetail,
         });
         pianoSynth.playCrowdAww(0.02);
@@ -887,18 +985,25 @@ export function useMiyoViewModel() {
         newlyUnlockedLevel,
       });
 
+      const en = getLanguage() === 'en';
       if (passed) {
         setMiyoMood('happy');
         setMiyoSpeech(
-          newlyUnlockedLevel
-            ? `Tebrikler! %${percentage} başarıyla Bölüm Sonu Testini geçtin ve Seviye ${String(newlyUnlockedLevel).padStart(2, '0')} açıldı!`
-            : `Harika! %${percentage} başarıyla bölümü ustalıkla tamamladın.`
+          en
+            ? newlyUnlockedLevel
+              ? `Congratulations! You passed the Level Exam with ${percentage}% and unlocked Level ${String(newlyUnlockedLevel).padStart(2, '0')}!`
+              : `Bravo! You mastered this level with ${percentage}% accuracy.`
+            : newlyUnlockedLevel
+              ? `Tebrikler! %${percentage} başarıyla Bölüm Sonu Testini geçtin ve Seviye ${String(newlyUnlockedLevel).padStart(2, '0')} açıldı!`
+              : `Harika! %${percentage} başarıyla bölümü ustalıkla tamamladın.`
         );
         pianoSynth.playCrowdApplause(0.02);
       } else {
         setMiyoMood('hint');
         setMiyoSpeech(
-          `Bu denemede %${percentage} yaptın. Başarı için %80 gerekiyor; biraz pratik yapıp tekrar deneyelim!`
+          en
+            ? `You scored ${percentage}% on this attempt. You need 80% to pass — let’s practice a bit and give it another go!`
+            : `Bu denemede %${percentage} yaptın. Başarı için %80 gerekiyor; biraz pratik yapıp tekrar deneyelim!`
         );
         pianoSynth.playCrowdAww(0.02);
       }
@@ -953,10 +1058,15 @@ export function useMiyoViewModel() {
     setFeedback(null);
     setQuestionRetryNonce((n) => n + 1);
     setMiyoMood('idle');
+    const en = getLanguage() === 'en';
     setMiyoSpeech(
-      currentQuestion.kind === 'rhythm'
-        ? 'Haydi aynı tartımı tekrar deneyelim! İstersen önce dinle, istersen hemen Tartımı Tekrarla’ya bas.'
-        : 'Haydi aynı ölçüyü tekrar deneyelim! Nota değerlerini toplayıp 2/4, 3/4 veya 4/4 seç.'
+      en
+        ? currentQuestion.kind === 'rhythm'
+          ? 'Let’s try that same rhythm again! Listen once more or jump straight into “Repeat Rhythm”.'
+          : 'Let’s try this bar again! Add up the note values and pick 2/4, 3/4, or 4/4.'
+        : currentQuestion.kind === 'rhythm'
+          ? 'Haydi aynı tartımı tekrar deneyelim! İstersen önce dinle, istersen hemen Tartımı Tekrarla’ya bas.'
+          : 'Haydi aynı ölçüyü tekrar deneyelim! Nota değerlerini toplayıp 2/4, 3/4 veya 4/4 seç.'
     );
   }, [clearPlayTimer, currentQuestion, exerciseMode, feedback]);
 
@@ -976,7 +1086,11 @@ export function useMiyoViewModel() {
     setShowLevelIntro(true);
     setLiveAnswerStreak(0);
     setMiyoMood('talking');
-    setMiyoSpeech('Tüm ilerlemen sıfırlandı. Taze bir başlangıç yapmaya hazırız!');
+    setMiyoSpeech(
+      getLanguage() === 'en'
+        ? 'Your progress has been reset. Ready for a fresh conservatory start!'
+        : 'Tüm ilerlemen sıfırlandı. Taze bir başlangıç yapmaya hazırız!'
+    );
   }, []);
 
   return {
@@ -984,12 +1098,12 @@ export function useMiyoViewModel() {
     navigateTab,
     isMuted,
     toggleMute,
-    levels: LEVEL_DEFINITIONS,
+    levels,
     progress,
     resetProgress,
 
     activeLevelId,
-    activeLevel: curriculumRepository.getLevel(activeLevelId),
+    activeLevel,
     exerciseMode,
     showLevelIntro,
     currentQuestion,

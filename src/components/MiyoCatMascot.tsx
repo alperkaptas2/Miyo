@@ -2,6 +2,7 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { pianoSynth } from '../audio/PianoSynthEngine';
 import { MiyoMood } from '../types/music';
 import { TrebleClefStaffGlyph } from './TrebleClefIcon';
+import { useLanguage } from '../i18n';
 
 interface MiyoCatMascotProps {
   mood: MiyoMood;
@@ -41,6 +42,8 @@ export const MiyoCatMascot: React.FC<MiyoCatMascotProps> = ({
   className = '',
 }) => {
   const uid = useId().replace(/:/g, '');
+  const lang = useLanguage();
+  const en = lang === 'en';
   const sizeClasses = compact
     ? 'w-[clamp(42px,7vh,66px)] h-[clamp(42px,7vh,66px)]'
     : SIZE_CLASS_MAP[size];
@@ -487,8 +490,8 @@ export const MiyoCatMascot: React.FC<MiyoCatMascotProps> = ({
           type="button"
           data-sound-custom="true"
           onClick={handlePetMiyo}
-          aria-label="Miyo'yu sev ve mırlamasını dinle"
-          title="Miyo'yu sev"
+          aria-label={en ? 'Pet Miyo and hear her purr' : "Miyo'yu sev ve mırlamasını dinle"}
+          title={en ? 'Pet Miyo' : "Miyo'yu sev"}
           className="relative w-full h-full rounded-full focus-visible:outline-2 focus-visible:outline-[#F59E0B] focus-visible:outline-offset-2 transition-transform active:scale-95"
         >
           <svg
@@ -1039,15 +1042,25 @@ export const MiyoCatMascot: React.FC<MiyoCatMascotProps> = ({
             </span>
             <span className="truncate">
               {isPetted
-                ? 'Mırlıyor...'
+                ? en
+                  ? 'Purring...'
+                  : 'Mırlıyor...'
                 : accentLabel ??
                   (isHappy
-                    ? 'Kutluyor'
+                    ? en
+                      ? 'Celebrating'
+                      : 'Kutluyor'
                     : isHint
-                      ? 'Kulak İpucu'
+                      ? en
+                        ? 'Ear Tip'
+                        : 'Kulak İpucu'
                       : isTalking
-                        ? 'Bölüm Rehberi'
-                        : 'Konservatuvar Rehberi')}
+                        ? en
+                          ? 'Level Guide'
+                          : 'Bölüm Rehberi'
+                        : en
+                          ? 'Conservatory Guide'
+                          : 'Konservatuvar Rehberi')}
             </span>
           </div>
           <p

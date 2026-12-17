@@ -13,6 +13,7 @@ import { pianoSynth } from './audio/PianoSynthEngine';
 import { MetronomeNavIcon } from './components/MetronomeNoteIcons';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
 import { TrebleClefIcon } from './components/TrebleClefIcon';
+import { formatPercent, Language, setLanguage, useLanguage } from './i18n';
 import { ExerciseScreen } from './screens/ExerciseScreen';
 import { FreePianoScreen } from './screens/FreePianoScreen';
 import { HomeScreen } from './screens/HomeScreen';
@@ -22,30 +23,40 @@ import { StatsScreen } from './screens/StatsScreen';
 import { useMiyoViewModel } from './store/useMiyoViewModel';
 import { AppTab } from './types/music';
 
-const NAV_ITEMS: Array<{
+function getNavItems(lang: Language): Array<{
   id: AppTab;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
-}> = [
-  { id: 'home', label: 'Seviyeler', icon: Compass },
-  { id: 'exercise', label: 'Egzersiz', icon: Headphones },
-  { id: 'metronome', label: 'Metronom', icon: MetronomeNavIcon },
-  { id: 'piano', label: 'Piyano', icon: Piano },
-  { id: 'mr', label: 'VR Modu', icon: Glasses },
-  { id: 'stats', label: 'Gelişim', icon: BarChart3 },
-];
+}> {
+  const en = lang === 'en';
+  return [
+    { id: 'home', label: en ? 'Levels' : 'Seviyeler', icon: Compass },
+    { id: 'exercise', label: en ? 'Practice' : 'Egzersiz', icon: Headphones },
+    { id: 'metronome', label: en ? 'Metronome' : 'Metronom', icon: MetronomeNavIcon },
+    { id: 'piano', label: en ? 'Piano' : 'Piyano', icon: Piano },
+    { id: 'mr', label: en ? 'VR Mode' : 'VR Modu', icon: Glasses },
+    { id: 'stats', label: en ? 'Progress' : 'Gelişim', icon: BarChart3 },
+  ];
+}
 
-const TAB_TITLES: Record<AppTab, string> = {
-  home: 'MİYO',
-  exercise: 'Egzersiz',
-  metronome: 'Metronom',
-  piano: 'Piyano Stüdyosu',
-  mr: 'VR Modu',
-  stats: 'Gelişim Karnesi',
-};
+function getTabTitles(lang: Language): Record<AppTab, string> {
+  const en = lang === 'en';
+  return {
+    home: 'MİYO',
+    exercise: en ? 'Practice' : 'Egzersiz',
+    metronome: en ? 'Metronome' : 'Metronom',
+    piano: en ? 'Piano Studio' : 'Piyano Stüdyosu',
+    mr: en ? 'VR Studio' : 'VR Modu',
+    stats: en ? 'Progress Report' : 'Gelişim Karnesi',
+  };
+}
 
 export default function App() {
   const vm = useMiyoViewModel();
+  const lang = useLanguage();
+  const en = lang === 'en';
+  const navItems = getNavItems(lang);
+  const tabTitles = getTabTitles(lang);
 
   // Tactile mechanical keyboard click sound ("klavye tıkı") for UI buttons
   useEffect(() => {
@@ -78,32 +89,78 @@ export default function App() {
           vm.activeTab === 'mr' ? 'bg-[#0B1221]' : 'bg-[#0B1221]/92 backdrop-blur-xl'
         }`}
       >
-        <div className="max-w-5xl mx-auto h-[clamp(2.5rem,6vh,3.15rem)] px-3 sm:px-5 flex items-center justify-between gap-2 sm:gap-3">
+        <div className="max-w-5xl mx-auto h-[clamp(2.5rem,6vh,3.15rem)] px-2.5 sm:px-5 flex items-center justify-between gap-1.5 sm:gap-3">
           {/* Brand / Current App Screen Title */}
           <button
             type="button"
             onClick={() => vm.navigateTab('home')}
-            className="flex items-center gap-2 min-h-[36px] pr-1.5 text-left active:opacity-75 transition-opacity whitespace-nowrap shrink-0 min-w-0"
+            className="flex items-center gap-2 min-h-[36px] pr-1 text-left active:opacity-75 transition-opacity whitespace-nowrap shrink-0 min-w-0"
           >
             <span className="w-7 h-7 rounded-xl bg-[#F59E0B]/14 border border-[#F59E0B]/30 flex items-center justify-center text-[#FBBF24] shrink-0">
               <TrebleClefIcon className="w-3.5 h-5" />
             </span>
             <div className="leading-tight min-w-0">
               <div className="font-editorial text-[clamp(0.875rem,2.1vh,1.05rem)] font-semibold tracking-tight text-[#F8F6F1] truncate">
-                {TAB_TITLES[vm.activeTab]}
+                {tabTitles[vm.activeTab]}
               </div>
+              {vm.activeTab === 'home' && (
+                <div className="hidden md:block text-[10px] text-[#94A3B8] tracking-wide truncate">
+                  {en
+                    ? 'Musical Ear Training, Writing & Sight-Reading'
+                    : 'Müzikal İşitme, Yazma, Okuma'}
+                </div>
+              )}
             </div>
           </button>
 
-          {/* Compact App Status Counters + Audio Action */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {/* Compact App Status Counters + Language Switcher + Audio Action */}
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             <OfflineIndicator />
+
+            {/* Sleek TR | EN Language Switcher */}
+            <div
+              role="group"
+              aria-label={en ? 'Language selector' : 'Dil seçici'}
+              className="inline-flex items-center p-0.5 rounded-xl bg-[#152036] border border-[#F8F6F1]/10"
+            >
+              <button
+                type="button"
+                onClick={() => setLanguage('tr')}
+                aria-pressed={lang === 'tr'}
+                className={`min-h-[28px] px-1.5 sm:px-2 rounded-[9px] text-[11px] font-mono font-semibold tracking-wide transition-all ${
+                  lang === 'tr'
+                    ? 'bg-[#F59E0B]/24 text-[#FCD34D] shadow-[inset_0_1px_0_rgba(253,230,138,0.2)]'
+                    : 'text-[#94A3B8] hover:text-[#F8F6F1]'
+                }`}
+              >
+                TR
+              </button>
+              <span aria-hidden="true" className="text-[#475569] text-[10px] select-none px-0.5">
+                |
+              </span>
+              <button
+                type="button"
+                onClick={() => setLanguage('en')}
+                aria-pressed={lang === 'en'}
+                className={`min-h-[28px] px-1.5 sm:px-2 rounded-[9px] text-[11px] font-mono font-semibold tracking-wide transition-all ${
+                  lang === 'en'
+                    ? 'bg-[#F59E0B]/24 text-[#FCD34D] shadow-[inset_0_1px_0_rgba(253,230,138,0.2)]'
+                    : 'text-[#94A3B8] hover:text-[#F8F6F1]'
+                }`}
+              >
+                EN
+              </button>
+            </div>
 
             {/* Streak Counter */}
             <button
               type="button"
               onClick={() => vm.navigateTab('stats')}
-              aria-label={`Çalışma serisi ${vm.progress.currentStreakDays} gün`}
+              aria-label={
+                en
+                  ? `Study streak ${vm.progress.currentStreakDays} days`
+                  : `Çalışma serisi ${vm.progress.currentStreakDays} gün`
+              }
               className="min-h-[34px] px-2 rounded-xl bg-[#152036] border border-[#F8F6F1]/8 flex items-center gap-1 text-xs font-mono tabular-nums text-[#FCD34D] active:scale-95 transition-transform"
             >
               <Flame className="w-3.5 h-3.5 text-[#F59E0B] shrink-0" />
@@ -114,10 +171,14 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => vm.navigateTab('stats')}
-                aria-label={`Genel doğruluk yüzde ${overallAccuracy}`}
-                className="hidden xs:flex sm:flex min-h-[34px] px-2 rounded-xl bg-[#152036] border border-[#F8F6F1]/8 items-center gap-1 text-xs font-mono tabular-nums text-[#CBD5E1] active:scale-95 transition-transform"
+                aria-label={
+                  en
+                    ? `Overall accuracy ${overallAccuracy} percent`
+                    : `Genel doğruluk yüzde ${overallAccuracy}`
+                }
+                className="hidden sm:flex min-h-[34px] px-2 rounded-xl bg-[#152036] border border-[#F8F6F1]/8 items-center gap-1 text-xs font-mono tabular-nums text-[#CBD5E1] active:scale-95 transition-transform"
               >
-                <span className="text-[#34D399]">%{overallAccuracy}</span>
+                <span className="text-[#34D399]">{formatPercent(overallAccuracy, lang)}</span>
               </button>
             )}
 
@@ -129,7 +190,15 @@ export default function App() {
             <button
               type="button"
               onClick={vm.toggleMute}
-              aria-label={vm.isMuted ? 'Sesi aç' : 'Sesi kapat'}
+              aria-label={
+                vm.isMuted
+                  ? en
+                    ? 'Unmute audio'
+                    : 'Sesi aç'
+                  : en
+                    ? 'Mute audio'
+                    : 'Sesi kapat'
+              }
               className={`min-h-[34px] min-w-[34px] px-2 rounded-xl border flex items-center justify-center gap-1.5 text-xs transition-all active:scale-95 ${
                 vm.isMuted
                   ? 'bg-[#F43F5E]/14 border-[#F43F5E]/35 text-[#FB7185]'
@@ -142,7 +211,7 @@ export default function App() {
                 <Volume2 className="w-4 h-4" />
               )}
               <span className="hidden sm:inline landscape:hidden text-[#F8F6F1] font-medium">
-                {vm.isMuted ? 'Sessiz' : 'Ses'}
+                {vm.isMuted ? (en ? 'Muted' : 'Sessiz') : en ? 'Sound' : 'Ses'}
               </span>
             </button>
           </div>
@@ -239,13 +308,13 @@ export default function App() {
 
       {/* Bottom Navigation Bar (shrink-0, always cleanly docked with zero content overlap) */}
       <nav
-        aria-label="Ana gezinme menüsü"
+        aria-label={en ? 'Main navigation' : 'Ana gezinme menüsü'}
         className={`shrink-0 z-40 border-t border-[#F8F6F1]/10 pb-safe pl-safe pr-safe ${
           vm.activeTab === 'mr' ? 'bg-[#0B1221]' : 'bg-[#0B1221]/95 backdrop-blur-xl'
         }`}
       >
         <div className="max-w-xl mx-auto grid grid-cols-6 h-[clamp(3rem,7.2vh,3.75rem)] px-0.5 sm:px-1">
-          {NAV_ITEMS.map((item) => {
+          {navItems.map((item) => {
             const Icon = item.icon;
             const active = vm.activeTab === item.id;
             return (

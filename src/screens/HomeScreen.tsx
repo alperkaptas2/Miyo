@@ -15,6 +15,7 @@ import {
 import { MiyoCatMascot } from '../components/MiyoCatMascot';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 import { TrebleClefIcon } from '../components/TrebleClefIcon';
+import { formatPercent, useLanguage } from '../i18n';
 import {
   ExerciseMode,
   LevelDefinition,
@@ -98,7 +99,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   miyoSpeech,
   onStartLevel,
 }) => {
-  const [sheetLevel, setSheetLevel] = useState<LevelDefinition | null>(null);
+  const lang = useLanguage();
+  const en = lang === 'en';
+  const [sheetLevelId, setSheetLevelId] = useState<LevelId | null>(null);
+  const sheetLevel = sheetLevelId !== null ? levels.find((l) => l.id === sheetLevelId) ?? null : null;
 
   const passedLevelsCount = Object.values(progress.levels).filter((l) => l.examPassed).length;
   const sequentialLevels = levels;
@@ -121,7 +125,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const handleOpenLevel = (level: LevelDefinition) => {
     const isUnlocked = Boolean(level.alwaysUnlocked) || level.id <= progress.unlockedLevel;
     if (!isUnlocked) return;
-    setSheetLevel(level);
+    setSheetLevelId(level.id);
   };
 
   return (
@@ -129,13 +133,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       {/* Top Native App Section: Miyo Coach + Continue Active Module */}
       <div className="grid grid-cols-1 mland:grid-cols-12 lg:grid-cols-12 gap-3 sm:gap-4 items-stretch">
         {/* Compact Miyo Coach Greeting Card */}
-        <section className="mland:col-span-7 lg:col-span-7 card-atelier rounded-[22px] sm:rounded-[26px] p-3.5 sm:p-5 mland:p-3 flex items-center">
+        <section className="mland:col-span-7 lg:col-span-7 card-atelier rounded-[22px] sm:rounded-[26px] p-3.5 sm:p-5 mland:p-3 flex flex-col justify-center gap-2">
+          <div className="md:hidden text-[10.5px] font-mono tracking-wide text-[#94A3B8]">
+            {en
+              ? 'Musical Ear Training, Writing & Sight-Reading'
+              : 'Müzikal İşitme, Yazma, Okuma'}
+          </div>
           <MiyoCatMascot
             mood={miyoMood}
             speech={miyoSpeech}
             size="sm"
             layout="horizontal"
-            accentLabel="Konservatuvar Rehberi"
+            accentLabel={en ? 'Conservatory Guide' : 'Konservatuvar Rehberi'}
             className="w-full"
           />
         </section>
@@ -145,7 +154,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           <div className="flex items-start justify-between gap-2.5 sm:gap-3">
             <div className="space-y-0.5 sm:space-y-1 min-w-0">
               <div className="text-[10.5px] sm:text-[11px] font-mono uppercase tracking-[0.12em] text-[#F59E0B] font-semibold">
-                Sıradaki Kademe · {activeRecommendedLevel.numberLabel}
+                {en ? 'Next Level' : 'Sıradaki Kademe'} · {activeRecommendedLevel.numberLabel}
               </div>
               <h1 className="font-editorial text-lg sm:text-2xl mland:text-lg font-semibold text-[#F8F6F1] leading-snug truncate">
                 {activeRecommendedLevel.title}
@@ -169,7 +178,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             className="btn-gold w-full min-h-[46px] sm:min-h-[48px] mland:min-h-[42px] rounded-2xl text-sm flex items-center justify-center gap-2"
           >
             <Play className="w-4 h-4 fill-current" />
-            <span>Derse Devam Et</span>
+            <span>{en ? 'Continue Lesson' : 'Derse Devam Et'}</span>
           </button>
         </section>
       </div>
@@ -178,9 +187,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       <section className="space-y-2.5 sm:space-y-3">
         <div className="flex items-center justify-between px-1">
           <h2 className="text-xs sm:text-sm font-semibold text-[#CBD5E1] tracking-wide uppercase">
-            Hızlı Atölyeler
+            {en ? 'Quick Workshops' : 'Hızlı Atölyeler'}
           </h2>
-          <span className="text-[11px] font-mono text-[#F59E0B]">Doğrudan Açık</span>
+          <span className="text-[11px] font-mono text-[#F59E0B]">
+            {en ? 'Open Access' : 'Doğrudan Açık'}
+          </span>
         </div>
 
         <div className="grid grid-cols-2 mland:grid-cols-4 lg:grid-cols-4 gap-2.5 sm:gap-3">
@@ -190,19 +201,35 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             const isRhythm = level.questionKind === 'rhythm';
             const isConsonance = level.questionKind === 'consonance_dissonance';
             const shortTitle = isNoteReading
-              ? 'Nota Okuma'
+              ? en
+                ? 'Sight-Reading'
+                : 'Nota Okuma'
               : isRhythm
-                ? 'Ritim & Ölçü'
+                ? en
+                  ? 'Rhythm & Meter'
+                  : 'Ritim & Ölçü'
                 : isConsonance
-                  ? 'Konsonans / Disonans'
-                  : 'Temel Aralıklar';
+                  ? en
+                    ? 'Consonance / Dissonance'
+                    : 'Konsonans / Disonans'
+                  : en
+                    ? 'Basic Intervals'
+                    : 'Temel Aralıklar';
             const shortHint = isNoteReading
-              ? 'Sol & Fa anahtarı'
+              ? en
+                ? 'Treble & Bass clefs'
+                : 'Sol & Fa anahtarı'
               : isRhythm
-                ? 'Ölçü sayısı & vuruş'
+                ? en
+                  ? 'Time signatures & beats'
+                  : 'Ölçü sayısı & vuruş'
                 : isConsonance
-                  ? 'Uyumlu & uyumsuz tını'
-                  : "2'li & 3'lü kulak";
+                  ? en
+                    ? 'Stable & tense sonorities'
+                    : 'Uyumlu & uyumsuz tını'
+                  : en
+                    ? '2nds & 3rds ear training'
+                    : "2'li & 3'lü kulak";
 
             return (
               <button
@@ -239,7 +266,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   </div>
                   <div className="text-[11px] text-[#94A3B8] mt-0.5 sm:mt-1 line-clamp-1">
                     {lp.bestExamScore > 0
-                      ? `En iyi test: ${lp.bestExamScore}/${level.examQuestionCount}`
+                      ? en
+                        ? `Best exam: ${lp.bestExamScore}/${level.examQuestionCount}`
+                        : `En iyi test: ${lp.bestExamScore}/${level.examQuestionCount}`
                       : shortHint}
                   </div>
                 </div>
@@ -249,14 +278,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </div>
       </section>
 
-      {/* Progressive 8-Level Conservatory Path */}
+      {/* Progressive 11-Level Conservatory Path */}
       <section className="space-y-2.5 sm:space-y-3">
         <div className="flex items-center justify-between px-1">
           <h2 className="text-xs sm:text-sm font-semibold text-[#CBD5E1] tracking-wide uppercase">
-            İşitme Yolu
+            {en ? 'Conservatory Path' : 'İşitme Yolu'}
           </h2>
           <span className="text-xs font-mono tabular-nums text-[#94A3B8]">
-            {passedLevelsCount} / {levels.length} tamamlandı
+            {passedLevelsCount} / {levels.length} {en ? 'completed' : 'tamamlandı'}
           </span>
         </div>
 
@@ -313,15 +342,21 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     </span>
                     {isPassed ? (
                       <span className="text-[#34D399] font-sans font-medium">
-                        Geçildi ({lp.bestExamScore}/{level.examQuestionCount})
+                        {en ? 'Passed' : 'Geçildi'} ({lp.bestExamScore}/{level.examQuestionCount})
                       </span>
                     ) : isCurrent ? (
-                      <span className="text-[#FCD34D] font-sans font-medium">Aktif Kademe</span>
+                      <span className="text-[#FCD34D] font-sans font-medium">
+                        {en ? 'Active Level' : 'Aktif Kademe'}
+                      </span>
                     ) : isUnlocked ? (
-                      <span className="text-[#94A3B8] font-sans">Açık</span>
+                      <span className="text-[#94A3B8] font-sans">
+                        {en ? 'Unlocked' : 'Açık'}
+                      </span>
                     ) : (
                       <span className="text-[#64748B] font-sans">
-                        Seviye {String(level.id - 1).padStart(2, '0')} Testi (%80)
+                        {en
+                          ? `Level ${String(level.id - 1).padStart(2, '0')} Exam (${formatPercent(80, lang)})`
+                          : `Seviye ${String(level.id - 1).padStart(2, '0')} Testi (${formatPercent(80, lang)})`}
                       </span>
                     )}
                   </div>
@@ -363,7 +398,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             role="dialog"
             aria-modal="true"
             aria-labelledby="level-sheet-title"
-            onClick={() => setSheetLevel(null)}
+            onClick={() => setSheetLevelId(null)}
           >
             <div
               className="animate-sheet-up w-full sm:max-w-md mland:max-w-lg max-h-[88dvh] overflow-y-auto bg-[#121C32] border-t mland:border sm:border border-[#F8F6F1]/14 rounded-t-[26px] mland:rounded-[24px] sm:rounded-[28px] p-5 sm:p-6 mland:p-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] mland:pb-4 sm:pb-6 shadow-[0_-18px_48px_rgba(2,6,23,0.9)] space-y-4 sm:space-y-5 mland:space-y-3"
@@ -383,7 +418,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                         </span>
                         <span className="inline-flex items-center gap-1 text-[#CBD5E1] font-normal">
                           <Award className="w-3.5 h-3.5 text-[#F59E0B]" />
-                          En İyi: {progress.levels[sheetLevel.id].bestExamScore}/
+                          {en ? 'Best:' : 'En İyi:'} {progress.levels[sheetLevel.id].bestExamScore}/
                           {sheetLevel.examQuestionCount}
                         </span>
                       </>
@@ -399,8 +434,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
                 <button
                   type="button"
-                  onClick={() => setSheetLevel(null)}
-                  aria-label="Kapat"
+                  onClick={() => setSheetLevelId(null)}
+                  aria-label={en ? 'Close' : 'Kapat'}
                   className="min-h-[40px] min-w-[40px] rounded-full bg-[#1B2845] text-[#CBD5E1] flex items-center justify-center active:scale-90 transition-transform shrink-0"
                 >
                   <X className="w-4 h-4" />
@@ -428,20 +463,20 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   type="button"
                   onClick={() => {
                     const id = sheetLevel.id;
-                    setSheetLevel(null);
+                    setSheetLevelId(null);
                     onStartLevel(id, 'practice');
                   }}
                   className="btn-gold w-full min-h-[48px] sm:min-h-[52px] mland:min-h-[44px] rounded-2xl text-sm flex items-center justify-center gap-2"
                 >
                   <Play className="w-4 h-4 fill-current" />
-                  <span>Pratik Yap (Sınırsız)</span>
+                  <span>{en ? 'Practice (Unlimited)' : 'Pratik Yap (Sınırsız)'}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => {
                     const id = sheetLevel.id;
-                    setSheetLevel(null);
+                    setSheetLevelId(null);
                     onStartLevel(id, 'exam');
                   }}
                   className="btn-gold-ghost w-full min-h-[48px] sm:min-h-[50px] mland:min-h-[44px] px-3 rounded-2xl text-xs sm:text-sm flex items-center justify-center gap-2"
@@ -449,8 +484,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   <GraduationCap className="w-4 h-4 shrink-0" />
                   <span className="truncate">
                     {progress.levels[sheetLevel.id].examPassed
-                      ? 'Bölüm Testini Tekrarla (10 Soru)'
-                      : 'Bölüm Sonu Testi (10 Soru)'}
+                      ? en
+                        ? 'Retake Level Exam (10 Qs)'
+                        : 'Bölüm Testini Tekrarla (10 Soru)'
+                      : en
+                        ? 'Level Exam (10 Questions)'
+                        : 'Bölüm Sonu Testi (10 Soru)'}
                   </span>
                 </button>
               </div>

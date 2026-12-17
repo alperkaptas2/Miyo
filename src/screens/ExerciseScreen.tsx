@@ -20,6 +20,7 @@ import { RhythmMeasureNotation } from '../components/RhythmMeasureNotation';
 import { RhythmEvaluationResult, RhythmTapStage } from '../components/RhythmTapStage';
 import { TrebleClefIcon } from '../components/TrebleClefIcon';
 import { VirtualPiano } from '../components/VirtualPiano';
+import { formatPercent, useLanguage } from '../i18n';
 import { AnswerFeedback } from '../store/useMiyoViewModel';
 import {
   ClefType,
@@ -114,6 +115,9 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
   onSkipQuestion,
   onRetryQuestion,
 }) => {
+  const lang = useLanguage();
+  const en = lang === 'en';
+
   // Keyboard ergonomics: Space replays sound (except in Rhythm), A/B/C/D picks options, Enter advances
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -214,7 +218,9 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
         caption: feedback
           ? question.answerTitle
           : isPlayingAudio
-            ? 'Dinleniyor · Dizekteki iki ses'
+            ? en
+              ? 'Listening · Two notes on the staff'
+              : 'Dinleniyor · Dizekteki iki ses'
             : question.presentationBadge,
         hideLabels: !feedback,
       };
@@ -229,7 +235,9 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
           })),
           clef: 'treble',
           staffMode: 'harmonic',
-          caption: `${selectedNotes.length} / ${question.targetNoteCount} ses seçildi`,
+          caption: en
+            ? `${selectedNotes.length} / ${question.targetNoteCount} notes selected`
+            : `${selectedNotes.length} / ${question.targetNoteCount} ses seçildi`,
           hideLabels: false,
         };
       }
@@ -255,7 +263,13 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
         notes: highlights,
         clef: 'treble',
         staffMode: 'harmonic',
-        caption: feedback.isCorrect ? 'Tüm sesler doğru' : 'Doğru sesler ve seçimlerin',
+        caption: feedback.isCorrect
+          ? en
+            ? 'All notes correct'
+            : 'Tüm sesler doğru'
+          : en
+            ? 'Target notes & your picks'
+            : 'Doğru sesler ve seçimlerin',
         hideLabels: false,
       };
     }
@@ -265,7 +279,13 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
         notes: [],
         clef: 'treble',
         staffMode: question.defaultPlayback === 'melodic' ? 'melodic' : 'harmonic',
-        caption: isPlayingAudio ? 'Dinleniyor...' : 'Cevap sonrası dizekte görünür',
+        caption: isPlayingAudio
+          ? en
+            ? 'Playing...'
+            : 'Dinleniyor...'
+          : en
+            ? 'Revealed on staff after answering'
+            : 'Cevap sonrası dizekte görünür',
         hideLabels: true,
       };
     }
@@ -289,7 +309,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
       caption: question.answerTitle,
       hideLabels: false,
     };
-  }, [feedback, isPlayingAudio, playingNotes, question, selectedNotes]);
+  }, [en, feedback, isPlayingAudio, playingNotes, question, selectedNotes]);
 
   const revealedRhythmMeasure = useMemo((): TimeSignatureQuestionData | null => {
     if (!question || question.kind !== 'rhythm' || !question.rhythm) {
@@ -303,14 +323,14 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
       timeSignature: r.timeSignature,
       beatsPerMeasure: r.beatsPerMeasure as 2 | 3 | 4,
       difficulty: 'medium',
-      difficultyLabel: 'Orta',
+      difficultyLabel: en ? 'Medium' : 'Orta',
       bpm: r.bpm,
       groups,
-      formulaText: `Tartım: ${r.syllableGuide}`,
+      formulaText: en ? `Pattern: ${r.syllableGuide}` : `Tartım: ${r.syllableGuide}`,
       mathProof: `${r.timeSignature} · ${r.bpm} BPM`,
       tip: r.characterTip,
     };
-  }, [question]);
+  }, [en, question]);
 
   // 1. EXAM RESULT SUMMARY VIEW
   if (examSummary) {
@@ -323,7 +343,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
           className="shrink-0 min-h-[36px] inline-flex items-center gap-2 text-xs sm:text-sm text-[#94A3B8] hover:text-[#F8F6F1] transition-colors self-start"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>Seviye Haritasına Dön</span>
+          <span>{en ? 'Back to Level Map' : 'Seviye Haritasına Dön'}</span>
         </button>
 
         <div className="flex-1 min-h-0 card-atelier rounded-2xl sm:rounded-3xl p-[clamp(0.75rem,2vh,1.75rem)] flex flex-col justify-between gap-[clamp(0.45rem,1.3vh,1rem)] overflow-hidden">
@@ -332,14 +352,22 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
             speech={miyoSpeech}
             size="md"
             layout="horizontal"
-            accentLabel={examSummary.passed ? 'Sınav Başarılı' : 'Tekrar Deneyelim'}
+            accentLabel={
+              examSummary.passed
+                ? en
+                  ? 'Exam Passed'
+                  : 'Sınav Başarılı'
+                : en
+                  ? 'Keep Going'
+                  : 'Tekrar Deneyelim'
+            }
           />
 
           <div className="divider-hairline shrink-0" />
 
           <div className="text-center space-y-1">
             <div className="text-[clamp(0.7rem,1.6vh,0.8rem)] text-[#94A3B8]">
-              {level.numberLabel} · {level.title} · Bölüm Sonu Testi
+              {level.numberLabel} · {level.title} · {en ? 'Level Exam' : 'Bölüm Sonu Testi'}
             </div>
             <div className="font-mono tabular-nums text-[clamp(2rem,5.5vh,3rem)] font-semibold text-[#F8F6F1] leading-none">
               {examSummary.score}
@@ -353,12 +381,20 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
               {examSummary.passed ? (
                 <>
                   <Award className="w-4 h-4 shrink-0" />
-                  <span>%{examSummary.percentage} Başarı — Baraj (%80) Geçildi</span>
+                  <span>
+                    {en
+                      ? `${formatPercent(examSummary.percentage, lang)} Score — Passing Threshold (${formatPercent(80, lang)}) Met`
+                      : `${formatPercent(examSummary.percentage, lang)} Başarı — Baraj (${formatPercent(80, lang)}) Geçildi`}
+                  </span>
                 </>
               ) : (
                 <>
                   <HelpCircle className="w-4 h-4 shrink-0" />
-                  <span>%{examSummary.percentage} Başarı — Geçmek için %80 (8/10) gerekli</span>
+                  <span>
+                    {en
+                      ? `${formatPercent(examSummary.percentage, lang)} Score — ${formatPercent(80, lang)} (8/10) needed to pass`
+                      : `${formatPercent(examSummary.percentage, lang)} Başarı — Geçmek için ${formatPercent(80, lang)} (8/10) gerekli`}
+                  </span>
                 </>
               )}
             </div>
@@ -368,10 +404,12 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
             <div className="card-atelier-active rounded-2xl p-[clamp(0.5rem,1.4vh,1rem)] text-center space-y-0.5 shrink-0">
               <div className="inline-flex items-center justify-center gap-1.5 text-xs text-[#F59E0B] font-semibold">
                 <TrebleClefIcon className="w-3.5 h-3.5 text-[#FBBF24]" />
-                <span>Yeni Kademe Açıldı</span>
+                <span>{en ? 'New Level Unlocked' : 'Yeni Kademe Açıldı'}</span>
               </div>
               <div className="font-editorial text-[clamp(0.95rem,2.2vh,1.25rem)] text-[#F8F6F1]">
-                Seviye {String(nextLevelId).padStart(2, '0')} artık erişime açık!
+                {en
+                  ? `Level ${String(nextLevelId).padStart(2, '0')} is now unlocked!`
+                  : `Seviye ${String(nextLevelId).padStart(2, '0')} artık erişime açık!`}
               </div>
             </div>
           )}
@@ -383,7 +421,11 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                 onClick={() => onStartMode(nextLevelId, 'practice', false)}
                 className="btn-gold min-h-[42px] px-5 py-2 rounded-xl text-xs sm:text-sm inline-flex items-center gap-2 whitespace-nowrap"
               >
-                <span>Seviye {String(nextLevelId).padStart(2, '0')}’e Geç</span>
+                <span>
+                  {en
+                    ? `Go to Level ${String(nextLevelId).padStart(2, '0')}`
+                    : `Seviye ${String(nextLevelId).padStart(2, '0')}’e Geç`}
+                </span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             ) : (
@@ -393,7 +435,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                 className="btn-gold min-h-[42px] px-5 py-2 rounded-xl text-xs sm:text-sm inline-flex items-center gap-2 whitespace-nowrap"
               >
                 <RotateCcw className="w-4 h-4" />
-                <span>Testi Tekrar Çöz</span>
+                <span>{en ? 'Retake Exam' : 'Testi Tekrar Çöz'}</span>
               </button>
             )}
 
@@ -402,7 +444,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
               onClick={() => onStartMode(level.id, 'practice', true)}
               className="btn-surface min-h-[42px] px-4 py-2 rounded-xl text-xs sm:text-sm whitespace-nowrap"
             >
-              Bu Seviyede Pratik Yap
+              {en ? 'Practice This Level' : 'Bu Seviyede Pratik Yap'}
             </button>
           </div>
         </div>
@@ -421,7 +463,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
             className="min-h-[36px] inline-flex items-center gap-1.5 text-xs sm:text-sm text-[#94A3B8] hover:text-[#F8F6F1] transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>Seviye Haritası</span>
+            <span>{en ? 'Level Map' : 'Seviye Haritası'}</span>
           </button>
 
           <div className="segment-rail flex items-center gap-1 p-1 rounded-xl">
@@ -434,7 +476,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                   : 'text-[#94A3B8] hover:text-[#F8F6F1]'
               }`}
             >
-              Pratik Modu
+              {en ? 'Practice Mode' : 'Pratik Modu'}
             </button>
             <button
               type="button"
@@ -445,7 +487,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                   : 'text-[#94A3B8] hover:text-[#F8F6F1]'
               }`}
             >
-              Bölüm Testi (10 Soru)
+              {en ? 'Level Exam (10 Qs)' : 'Bölüm Testi (10 Soru)'}
             </button>
           </div>
         </div>
@@ -455,7 +497,15 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
             <div className="flex flex-wrap items-center gap-2 text-[clamp(0.68rem,1.5vh,0.78rem)] text-[#94A3B8]">
               <span className="font-mono text-[#F59E0B] font-semibold">{level.numberLabel}</span>
               <span aria-hidden="true" className="text-[#475569]">·</span>
-              <span>{mode === 'exam' ? 'Bölüm Sonu Testi (%80 Baraj)' : 'Rehberli Pratik'}</span>
+              <span>
+                {mode === 'exam'
+                  ? en
+                    ? `Level Exam (${formatPercent(80, lang)} to Pass)`
+                    : `Bölüm Sonu Testi (${formatPercent(80, lang)} Baraj)`
+                  : en
+                    ? 'Guided Practice'
+                    : 'Rehberli Pratik'}
+              </span>
             </div>
             <h1 className="font-editorial text-[clamp(1.15rem,3vh,2rem)] font-semibold text-[#F8F6F1] leading-tight">
               {level.miyoIntroTitle}
@@ -467,7 +517,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
             speech={level.miyoIntroLines.join(' ')}
             size="md"
             layout="horizontal"
-            accentLabel="Bölüm Açıklaması"
+            accentLabel={en ? 'Level Overview' : 'Bölüm Açıklaması'}
           />
 
           <div className="divider-hairline shrink-0" />
@@ -475,7 +525,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
           <div className="grid grid-cols-1 landscape:grid-cols-2 md:grid-cols-2 gap-[clamp(0.5rem,1.4vh,1.25rem)] min-h-0">
             <div className="space-y-1">
               <div className="text-[clamp(0.7rem,1.6vh,0.8rem)] font-semibold text-[#F59E0B]">
-                Bu Bölümde Neye Dikkat Etmeli?
+                {en ? 'What to Focus On' : 'Bu Bölümde Neye Dikkat Etmeli?'}
               </div>
               <p className="text-[clamp(0.72rem,1.7vh,0.875rem)] text-[#CBD5E1] leading-snug line-clamp-3">
                 {level.miyoFocusTip}
@@ -483,7 +533,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
             </div>
             <div className="space-y-1">
               <div className="text-[clamp(0.7rem,1.6vh,0.8rem)] font-semibold text-[#CBD5E1]">
-                Kapsanan Kavramlar
+                {en ? 'Topics Covered' : 'Kapsanan Kavramlar'}
               </div>
               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[clamp(0.72rem,1.65vh,0.85rem)] text-[#94A3B8]">
                 {level.topics.map((t, i) => (
@@ -501,8 +551,12 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
           <div className="shrink-0 flex flex-col sm:flex-row landscape:flex-row sm:items-center landscape:items-center justify-between gap-2.5 pt-1">
             <div className="text-[clamp(0.68rem,1.5vh,0.78rem)] text-[#94A3B8] line-clamp-2">
               {mode === 'exam'
-                ? '10 soruluk sınavda en az 8 doğru yaparak bölümü başarıyla tamamlayabilirsin.'
-                : 'Sınırsız pratik yapabilir, istediğin an Bölüm Sonu Testine geçebilirsin.'}
+                ? en
+                  ? 'Score at least 8 out of 10 on the exam to complete this level and unlock the next one.'
+                  : '10 soruluk sınavda en az 8 doğru yaparak bölümü başarıyla tamamlayabilirsin.'
+                : en
+                  ? 'Practice as much as you like, and jump into the Level Exam whenever you feel ready.'
+                  : 'Sınırsız pratik yapabilir, istediğin an Bölüm Sonu Testine geçebilirsin.'}
             </div>
             <button
               type="button"
@@ -511,10 +565,16 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
             >
               <span>
                 {mode === 'exam'
-                  ? 'Testi Başlat'
+                  ? en
+                    ? 'Start Exam'
+                    : 'Testi Başlat'
                   : level.questionKind === 'note_reading'
-                    ? 'Okumaya Başla'
-                    : 'Dinlemeye Başla'}
+                    ? en
+                      ? 'Start Reading'
+                      : 'Okumaya Başla'
+                    : en
+                      ? 'Start Listening'
+                      : 'Dinlemeye Başla'}
               </span>
               <ArrowRight className="w-4 h-4" />
             </button>
@@ -564,7 +624,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
         <button
           type="button"
           onClick={onBackToMap}
-          aria-label="Seviye haritasına dön"
+          aria-label={en ? 'Back to level map' : 'Seviye haritasına dön'}
           className="btn-surface min-h-[36px] min-w-[36px] rounded-full flex items-center justify-center text-[#CBD5E1] hover:text-[#F8F6F1] shrink-0"
         >
           <ArrowLeft className="w-4 h-4" />
@@ -582,9 +642,12 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                 </>
               ) : (
                 <>
-                  <span className="text-[#34D399] font-semibold">{sessionCorrectCount}</span> doğru
+                  <span className="text-[#34D399] font-semibold">{sessionCorrectCount}</span>{' '}
+                  {en ? 'correct' : 'doğru'}
                   {liveAnswerStreak > 1 && (
-                    <span className="text-[#F59E0B] ml-1">· Seri {liveAnswerStreak}</span>
+                    <span className="text-[#F59E0B] ml-1">
+                      · {en ? `Streak ${liveAnswerStreak}` : `Seri ${liveAnswerStreak}`}
+                    </span>
                   )}
                 </>
               )}
@@ -612,7 +675,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
             className="btn-gold-ghost min-h-[34px] px-2.5 py-1 rounded-xl text-xs inline-flex items-center gap-1 whitespace-nowrap shrink-0"
           >
             <GraduationCap className="w-3.5 h-3.5" />
-            <span>Test</span>
+            <span>{en ? 'Exam' : 'Test'}</span>
           </button>
         )}
       </div>
@@ -645,7 +708,9 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                           : 'card-recessed text-[#94A3B8]'
                       }`}
                     >
-                      <div className="text-[10px] font-mono opacity-70">Akor {idx + 1}</div>
+                      <div className="text-[10px] font-mono opacity-70">
+                        {en ? `Chord ${idx + 1}` : `Akor ${idx + 1}`}
+                      </div>
                       <div className="font-editorial text-[clamp(0.85rem,2vh,1.1rem)] font-semibold text-[#F8F6F1]">
                         {showRoman ? roman : isActive ? '♪' : '•'}
                       </div>
@@ -661,7 +726,13 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                 notes={staffData.notes}
                 clef={staffData.clef}
                 hideClefLabel={Boolean(question.hideClefLabel) && !feedback}
-                emptyHint={isClefRecognition ? 'Dizekteki anahtarı seç' : undefined}
+                emptyHint={
+                  isClefRecognition
+                    ? en
+                      ? 'Identify the clef on the staff'
+                      : 'Dizekteki anahtarı seç'
+                    : undefined
+                }
                 mode={staffData.staffMode}
                 caption={staffData.caption}
                 hideNoteLabels={staffData.hideLabels}
@@ -676,7 +747,15 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                 revealed={Boolean(feedback)}
                 isCorrect={feedback?.isCorrect}
                 activeNoteIndex={activeMeasureNoteIndex}
-                headerTitle={feedback ? 'Doğru Cevap Dizeği' : 'Ölçü Okuma'}
+                headerTitle={
+                  feedback
+                    ? en
+                      ? 'Correct Answer Staff'
+                      : 'Doğru Cevap Dizeği'
+                    : en
+                      ? 'Meter Reading'
+                      : 'Ölçü Okuma'
+                }
               />
             )}
 
@@ -686,10 +765,14 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                 revealed={true}
                 isCorrect={feedback.isCorrect}
                 activeNoteIndex={activeMeasureNoteIndex}
-                headerTitle="Doğru Cevap Dizeği"
+                headerTitle={en ? 'Correct Answer Staff' : 'Doğru Cevap Dizeği'}
                 headerBadge={question.rhythm.name}
                 headerRightText={`${question.rhythm.timeSignature} · ${question.rhythm.bpm} BPM`}
-                footerText={`Tartım: ${question.rhythm.syllableGuide}`}
+                footerText={
+                  en
+                    ? `Pattern: ${question.rhythm.syllableGuide}`
+                    : `Tartım: ${question.rhythm.syllableGuide}`
+                }
               />
             )}
 
@@ -704,18 +787,28 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                   <Volume2 className="w-4 h-4 shrink-0" />
                   <span className="truncate">
                     {isPlayingAudio
-                      ? 'Çalınıyor...'
+                      ? en
+                        ? 'Playing...'
+                        : 'Çalınıyor...'
                       : isClefRecognition
-                        ? 'Referans Sesi'
+                        ? en
+                          ? 'Reference Pitch'
+                          : 'Referans Sesi'
                         : isNoteReading
-                          ? 'Notayı Dinle'
+                          ? en
+                            ? 'Play Note'
+                            : 'Notayı Dinle'
                           : isTimeSignature
-                            ? 'Ölçüyü Dinle'
-                            : 'Tekrar Dinle'}
+                            ? en
+                              ? 'Play Bar'
+                              : 'Ölçüyü Dinle'
+                            : en
+                              ? 'Play Again'
+                              : 'Tekrar Dinle'}
                   </span>
                   {!isRhythm && !canSkipQuestion && (
                     <span className="text-[11px] font-mono opacity-75 hidden sm:inline landscape:hidden">
-                      (Boşluk)
+                      {en ? '(Space)' : '(Boşluk)'}
                     </span>
                   )}
                 </button>
@@ -727,7 +820,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                     className="btn-surface w-full min-h-[clamp(2.25rem,5vh,2.75rem)] px-3 py-1.5 rounded-xl text-[clamp(0.76rem,1.75vh,0.88rem)] text-[#CBD5E1] hover:text-[#F8F6F1] hover:border-[#F59E0B]/40 flex items-center justify-center gap-1.5 whitespace-nowrap"
                   >
                     <SkipForward className="w-4 h-4 text-[#F59E0B] shrink-0" />
-                    <span className="truncate">Bu Soruyu Atla</span>
+                    <span className="truncate">{en ? 'Skip Question' : 'Bu Soruyu Atla'}</span>
                   </button>
                 )}
               </div>
@@ -739,7 +832,11 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                   className="btn-surface w-full min-h-[clamp(2rem,4.4vh,2.45rem)] px-3 py-1 rounded-xl text-[clamp(0.72rem,1.65vh,0.82rem)] flex items-center justify-center gap-1.5"
                 >
                   <ListMusic className="w-3.5 h-3.5 text-[#F59E0B] shrink-0" />
-                  <span>Yavaş Çal (%75 Tempo)</span>
+                  <span>
+                    {en
+                      ? `Play Slow (${formatPercent(75, lang)} Tempo)`
+                      : `Yavaş Çal (${formatPercent(75, lang)} Tempo)`}
+                  </span>
                 </button>
               ) : isDictation ? (
                 <div className="grid grid-cols-2 gap-1.5">
@@ -749,7 +846,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                     className="btn-surface min-h-[clamp(2rem,4.4vh,2.45rem)] px-2 py-1 rounded-xl text-[clamp(0.7rem,1.6vh,0.8rem)] flex items-center justify-center gap-1 whitespace-nowrap min-w-0"
                   >
                     <ListMusic className="w-3.5 h-3.5 text-[#F59E0B] shrink-0" />
-                    <span className="truncate">Yavaş Çal</span>
+                    <span className="truncate">{en ? 'Play Slow' : 'Yavaş Çal'}</span>
                   </button>
                   <button
                     type="button"
@@ -757,7 +854,9 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                     className="btn-gold-ghost min-h-[clamp(2rem,4.4vh,2.45rem)] px-2 py-1 rounded-xl text-[clamp(0.7rem,1.6vh,0.8rem)] flex items-center justify-center gap-1 whitespace-nowrap min-w-0"
                   >
                     <Volume2 className="w-3.5 h-3.5 shrink-0" />
-                    <span className="truncate">İlk Ses: {midiToSolfege(question.notes[0])}</span>
+                    <span className="truncate">
+                      {en ? 'First Note:' : 'İlk Ses:'} {midiToSolfege(question.notes[0], true, lang)}
+                    </span>
                   </button>
                 </div>
               ) : (
@@ -768,7 +867,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                     className="btn-surface min-h-[clamp(2rem,4.4vh,2.45rem)] px-2 py-1 rounded-xl text-[clamp(0.7rem,1.6vh,0.8rem)] flex items-center justify-center gap-1 whitespace-nowrap min-w-0"
                   >
                     <ListMusic className="w-3.5 h-3.5 text-[#F59E0B] shrink-0" />
-                    <span className="truncate">Yavaş / Melodik</span>
+                    <span className="truncate">{en ? 'Slow / Melodic' : 'Yavaş / Melodik'}</span>
                   </button>
 
                   <button
@@ -777,28 +876,30 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                     className="btn-surface min-h-[clamp(2rem,4.4vh,2.45rem)] px-2 py-1 rounded-xl text-[clamp(0.7rem,1.6vh,0.8rem)] flex items-center justify-center gap-1 whitespace-nowrap min-w-0"
                   >
                     <Layers className="w-3.5 h-3.5 text-[#F59E0B] shrink-0" />
-                    <span className="truncate">Armonik Çal</span>
+                    <span className="truncate">{en ? 'Play Harmonic' : 'Armonik Çal'}</span>
                   </button>
                 </div>
               )}
 
               {isMultiNote && (
                 <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1 border-t border-[#F8F6F1]/8">
-                  <span className="text-[11px] text-[#94A3B8]">Referans:</span>
+                  <span className="text-[11px] text-[#94A3B8]">
+                    {en ? 'Reference:' : 'Referans:'}
+                  </span>
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => onPlayReferencePitch(60)}
                       className="btn-surface min-h-[30px] px-2 py-0.5 rounded-lg text-[11px] font-mono text-[#CBD5E1]"
                     >
-                      Do4
+                      {en ? 'C4' : 'Do4'}
                     </button>
                     <button
                       type="button"
                       onClick={() => onPlayReferencePitch(69)}
                       className="btn-gold-ghost min-h-[30px] px-2 py-0.5 rounded-lg text-[11px] font-mono"
                     >
-                      La4 (440)
+                      {en ? 'A4 (440)' : 'La4 (440)'}
                     </button>
                   </div>
                 </div>
@@ -909,13 +1010,17 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
 
                 <div className="shrink-0 flex flex-wrap items-center justify-between gap-2">
                   <div className="text-[clamp(0.7rem,1.55vh,0.82rem)] text-[#CBD5E1] truncate">
-                    <span className="text-[#94A3B8] mr-1.5">Seçim:</span>
+                    <span className="text-[#94A3B8] mr-1.5">
+                      {en ? 'Selected:' : 'Seçim:'}
+                    </span>
                     {selectedNotes.length > 0 ? (
                       <span className="font-mono font-medium text-[#FCD34D]">
-                        {selectedNotes.map((m) => midiToSolfege(m)).join(' · ')}
+                        {selectedNotes.map((m) => midiToSolfege(m, true, lang)).join(' · ')}
                       </span>
                     ) : (
-                      <span className="text-[#64748B]">Tuş seçin</span>
+                      <span className="text-[#64748B]">
+                        {en ? 'Pick keys' : 'Tuş seçin'}
+                      </span>
                     )}
                   </div>
 
@@ -928,7 +1033,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                         className="btn-surface min-h-[36px] px-3 py-1 rounded-xl text-xs inline-flex items-center gap-1"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
-                        <span>Temizle</span>
+                        <span>{en ? 'Clear' : 'Temizle'}</span>
                       </button>
 
                       <button
@@ -937,7 +1042,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                         onClick={onSubmitMultiNote}
                         className="btn-gold min-h-[36px] px-4 py-1 rounded-xl text-xs sm:text-sm whitespace-nowrap"
                       >
-                        Kontrol Et
+                        {en ? 'Check Answer' : 'Kontrol Et'}
                       </button>
                     </div>
                   )}
@@ -967,7 +1072,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                       onClick={onSubmitDictation}
                       className="btn-gold min-h-[38px] px-5 py-1.5 rounded-xl text-xs sm:text-sm whitespace-nowrap"
                     >
-                      Dikteyi Kontrol Et
+                      {en ? 'Check Dictation' : 'Dikteyi Kontrol Et'}
                     </button>
                   </div>
                 )}
@@ -1024,7 +1129,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                       className="btn-surface min-h-[38px] px-2.5 sm:px-3 py-1.5 rounded-xl text-[clamp(0.7rem,1.6vh,0.82rem)] text-[#F8F6F1] hover:border-[#F59E0B]/45 inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0"
                     >
                       <RotateCcw className="w-3.5 h-3.5 text-[#F59E0B]" />
-                      <span>Tekrar Dene</span>
+                      <span>{en ? 'Try Again' : 'Tekrar Dene'}</span>
                     </button>
                   )}
 
@@ -1035,8 +1140,12 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                   >
                     <span>
                       {mode === 'exam' && questionIndex + 1 >= examTotal
-                        ? 'Sonucu Gör'
-                        : 'Sonraki'}
+                        ? en
+                          ? 'See Results'
+                          : 'Sonucu Gör'
+                        : en
+                          ? 'Next'
+                          : 'Sonraki'}
                     </span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>

@@ -5,27 +5,28 @@ import { MusicalStaff, StaffNoteHighlight } from '../components/MusicalStaff';
 import { VirtualPiano } from '../components/VirtualPiano';
 import {
   buildCadenceProgression,
-  CADENCE_LIBRARY,
-  CHORD_LIBRARY,
-  INTERVAL_LIBRARY,
+  getCadenceLibrary,
+  getChordLibrary,
+  getIntervalLibrary,
 } from '../data/CurriculumRepository';
-import { midiToFrequency, midiToSolfege, SOLFEGE_PREFERRED } from '../types/music';
+import { useLanguage } from '../i18n';
+import { getPreferredNoteNames, midiToFrequency, midiToSolfege } from '../types/music';
 
 type ExplorerTab = 'intervals' | 'chords' | 'cadences';
 
 const KEYBOARD_OFFSETS: Record<string, number> = {
-  a: 0, // Do
-  w: 1, // Do#
-  s: 2, // Re
-  e: 3, // Mib
-  d: 4, // Mi
-  f: 5, // Fa
-  t: 6, // Fa#
-  g: 7, // Sol
-  y: 8, // Lab
-  h: 9, // La
-  u: 10, // Sib
-  j: 11, // Si
+  a: 0, // Do / C
+  w: 1, // Do# / C#
+  s: 2, // Re / D
+  e: 3, // Mib / Eb
+  d: 4, // Mi / E
+  f: 5, // Fa / F
+  t: 6, // Fa# / F#
+  g: 7, // Sol / G
+  y: 8, // Lab / Ab
+  h: 9, // La / A
+  u: 10, // Sib / Bb
+  j: 11, // Si / B
   k: 12, // Do (+1 oct)
   o: 13,
   l: 14,
@@ -33,19 +34,32 @@ const KEYBOARD_OFFSETS: Record<string, number> = {
 };
 
 export const FreePianoScreen: React.FC = () => {
+  const lang = useLanguage();
+  const en = lang === 'en';
+  const noteNames = useMemo(() => getPreferredNoteNames(lang), [lang]);
+  const intervalLibrary = useMemo(() => getIntervalLibrary(lang), [lang]);
+  const chordLibrary = useMemo(() => getChordLibrary(lang), [lang]);
+  const cadenceLibrary = useMemo(() => getCadenceLibrary(lang), [lang]);
+
   const [startOctave, setStartOctave] = useState<3 | 4>(4);
   const [activeNotes, setActiveNotes] = useState<number[]>([]);
   const [staffNotes, setStaffNotes] = useState<number[]>([60]);
   const [staffMode, setStaffMode] = useState<'harmonic' | 'melodic'>('harmonic');
-  const [lastInfo, setLastInfo] = useState<string>('Do4 · 261.6 Hz');
+  const [lastInfo, setLastInfo] = useState<string>(() => `${midiToSolfege(60, true, lang)} · 261.6 Hz`);
 
-  // Kulak Kütüphanesi (Reference Listening Studio)
+  useEffect(() => {
+    if (staffNotes.length === 1) {
+      const midi = staffNotes[0];
+      setLastInfo(`${midiToSolfege(midi, true, lang)} · ${midiToFrequency(midi).toFixed(1)} Hz`);
+    }
+  }, [lang, staffNotes]);
+
   const [explorerTab, setExplorerTab] = useState<ExplorerTab>('intervals');
-  const [rootPitchClass, setRootPitchClass] = useState<number>(0); // 0 = Do .. 11 = Si
+  const [rootPitchClass, setRootPitchClass] = useState<number>(0);
   const [playStyle, setPlayStyle] = useState<'melodic' | 'harmonic'>('melodic');
   const [selectedLibraryId, setSelectedLibraryId] = useState<string>('M3');
 
-  const startMidi = (startOctave + 1) * 12; // 48 (C3) or 60 (C4)
+  const startMidi = (startOctave + 1) * 12;
 
   const keyboardHintMap = useMemo(() => {
     const map: Record<number, string> = {};
@@ -55,20 +69,22 @@ export const FreePianoScreen: React.FC = () => {
     return map;
   }, [startMidi]);
 
-  const handlePlayKey = useCallback((midi: number) => {
-    pianoSynth.playNote(midi, 1.35, 0, 0.74);
-    setActiveNotes([midi]);
-    setStaffNotes([midi]);
-    setStaffMode('harmonic');
-    const freq = midiToFrequency(midi).toFixed(1);
-    setLastInfo(`${midiToSolfege(midi)} · ${freq} Hz`);
+  const handlePlayKey = useCallback(
+    (midi: number) => {
+      pianoSynth.playNote(midi, 1.35, 0, 0.74);
+      setActiveNotes([midi]);
+      setStaffNotes([midi]);
+      setStaffMode('harmonic');
+      const freq = midiToFrequency(midi).toFixed(1);
+      setLastInfo(`${midiToSolfege(midi, true, lang)} · ${freq} Hz`);
 
-    window.setTimeout(() => {
-      setActiveNotes((prev) => prev.filter((n) => n !== midi));
-    }, 320);
-  }, []);
+      window.setTimeout(() => {
+        setActiveNotes((prev) => prev.filter((n) => n !== midi));
+      }, 320);
+    },
+    [lang]
+  );
 
-  // Play piano using computer keyboard keys (A-L + W/E/T/Y/U)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -84,16 +100,16 @@ export const FreePianoScreen: React.FC = () => {
   }, [handlePlayKey, startMidi]);
 
   const playLibraryInterval = (intervalId: string) => {
-    const spec = INTERVAL_LIBRARY.find((i) => i.id === intervalId);
+    const spec = intervalLibrary.find((i) => i.id === intervalId);
     if (!spec) return;
     setSelectedLibraryId(intervalId);
 
-    const rootMidi = 60 + rootPitchClass; // C4..B4
+    const rootMidi = 60 + rootPitchClass;
     const notes = [rootMidi, rootMidi + spec.semitones];
     setStaffNotes(notes);
     setStaffMode(playStyle);
     setLastInfo(
-      `${spec.label} · ${midiToSolfege(notes[0])} – ${midiToSolfege(notes[1])} (${spec.semitones} yarım ton)`
+      `${spec.label} · ${midiToSolfege(notes[0], true, lang)} – ${midiToSolfege(notes[1], true, lang)} (${spec.semitones} ${en ? 'semitones' : 'yarım ton'})`
     );
 
     if (playStyle === 'melodic') {
@@ -111,7 +127,7 @@ export const FreePianoScreen: React.FC = () => {
   };
 
   const playLibraryChord = (chordId: string) => {
-    const spec = CHORD_LIBRARY.find((c) => c.id === chordId);
+    const spec = chordLibrary.find((c) => c.id === chordId);
     if (!spec) return;
     setSelectedLibraryId(chordId);
 
@@ -120,7 +136,7 @@ export const FreePianoScreen: React.FC = () => {
     setStaffNotes(notes);
     setStaffMode(playStyle);
     setLastInfo(
-      `${SOLFEGE_PREFERRED[rootPitchClass]} ${spec.label} · ${notes.map((n) => midiToSolfege(n, false)).join(' – ')}`
+      `${noteNames[rootPitchClass]} ${spec.label} · ${notes.map((n) => midiToSolfege(n, false, lang)).join(' – ')}`
     );
 
     if (playStyle === 'melodic') {
@@ -138,14 +154,16 @@ export const FreePianoScreen: React.FC = () => {
   };
 
   const playLibraryCadence = (cadenceId: string) => {
-    const spec = CADENCE_LIBRARY.find((c) => c.id === cadenceId);
+    const spec = cadenceLibrary.find((c) => c.id === cadenceId);
     if (!spec) return;
     setSelectedLibraryId(cadenceId);
 
     const tonicMidi = 60 + rootPitchClass;
     const progression = buildCadenceProgression(tonicMidi, spec);
     setStaffMode('harmonic');
-    setLastInfo(`${SOLFEGE_PREFERRED[rootPitchClass]} Majör · ${spec.label} (${spec.shortLabel})`);
+    setLastInfo(
+      `${noteNames[rootPitchClass]} ${en ? 'Major' : 'Majör'} · ${spec.label} (${spec.shortLabel})`
+    );
 
     pianoSynth.playProgression(progression, {
       slowMelodic: playStyle === 'melodic',
@@ -174,7 +192,7 @@ export const FreePianoScreen: React.FC = () => {
           className="btn-gold-ghost min-h-[40px] mland:min-h-[36px] px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-2xl text-xs font-mono inline-flex items-center gap-1.5 sm:gap-2 whitespace-nowrap"
         >
           <Volume2 className="w-3.5 h-3.5 shrink-0" />
-          <span>Diyapazon La4 · 440 Hz</span>
+          <span>{en ? 'Tuning Fork A4 · 440 Hz' : 'Diyapazon La4 · 440 Hz'}</span>
         </button>
 
         <div className="segment-rail flex items-center gap-1 p-1 rounded-2xl">
@@ -187,7 +205,7 @@ export const FreePianoScreen: React.FC = () => {
                 : 'text-[#94A3B8] hover:text-[#F8F6F1]'
             }`}
           >
-            Do3 – Do5
+            {en ? 'C3 – C5' : 'Do3 – Do5'}
           </button>
           <button
             type="button"
@@ -198,24 +216,28 @@ export const FreePianoScreen: React.FC = () => {
                 : 'text-[#94A3B8] hover:text-[#F8F6F1]'
             }`}
           >
-            Do4 – Do6
+            {en ? 'C4 – C6' : 'Do4 – Do6'}
           </button>
         </div>
       </div>
 
-      {/* Live Staff + Virtual Piano Stage (fits together on screen in mobile landscape!) */}
+      {/* Live Staff + Virtual Piano Stage */}
       <section className="card-atelier rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 mland:p-3 space-y-3.5 sm:space-y-5 mland:space-y-2.5">
         <div className="grid grid-cols-1 mland:grid-cols-12 lg:grid-cols-12 gap-3 sm:gap-5 mland:gap-3 items-center">
           <div className="mland:col-span-7 lg:col-span-7">
             <MusicalStaff notes={staffHighlights} mode={staffMode} caption={lastInfo} />
           </div>
           <div className="mland:col-span-5 lg:col-span-5 space-y-1.5 sm:space-y-2.5 px-1">
-            <div className="text-[11px] sm:text-xs text-[#94A3B8]">Anlık Tını Bilgisi</div>
+            <div className="text-[11px] sm:text-xs text-[#94A3B8]">
+              {en ? 'Live Sound Readout' : 'Anlık Tını Bilgisi'}
+            </div>
             <div className="font-editorial text-lg sm:text-2xl mland:text-base text-[#F8F6F1] leading-snug">
               {lastInfo}
             </div>
             <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed mland:hidden lg:block">
-              Piyano tuşlarına basarak 12 tonun frekans ve dizek karşılıklarını inceleyebilir veya aşağıdaki kütüphaneden dilediğin aralığı, akoru ve kadansı melodik ya da armonik olarak dinleyebilirsin.
+              {en
+                ? 'Play the piano keys to explore frequencies and staff notation across all 12 pitches, or audition any interval, chord, and cadence below in melodic or harmonic form.'
+                : 'Piyano tuşlarına basarak 12 tonun frekans ve dizek karşılıklarını inceleyebilir veya aşağıdaki kütüphaneden dilediğin aralığı, akoru ve kadansı melodik ya da armonik olarak dinleyebilirsin.'}
             </p>
           </div>
         </div>
@@ -235,9 +257,21 @@ export const FreePianoScreen: React.FC = () => {
           <div className="segment-rail grid grid-cols-3 sm:flex items-center gap-1 p-1 rounded-xl w-full sm:w-fit">
             {(
               [
-                { id: 'intervals', label: 'Aralıklar (12)', shortLabel: 'Aralıklar' },
-                { id: 'chords', label: 'Akorlar (7)', shortLabel: 'Akorlar' },
-                { id: 'cadences', label: 'Kadanslar (4)', shortLabel: 'Kadanslar' },
+                {
+                  id: 'intervals',
+                  label: en ? 'Intervals (12)' : 'Aralıklar (12)',
+                  shortLabel: en ? 'Intervals' : 'Aralıklar',
+                },
+                {
+                  id: 'chords',
+                  label: en ? 'Chords (7)' : 'Akorlar (7)',
+                  shortLabel: en ? 'Chords' : 'Akorlar',
+                },
+                {
+                  id: 'cadences',
+                  label: en ? 'Cadences (4)' : 'Kadanslar (4)',
+                  shortLabel: en ? 'Cadences' : 'Kadanslar',
+                },
               ] as const
             ).map((tab) => (
               <button
@@ -265,7 +299,7 @@ export const FreePianoScreen: React.FC = () => {
               }`}
             >
               <ListMusic className="w-3.5 h-3.5 shrink-0" />
-              <span>Melodik / Arpej</span>
+              <span>{en ? 'Melodic / Arpeggio' : 'Melodik / Arpej'}</span>
             </button>
             <button
               type="button"
@@ -275,7 +309,7 @@ export const FreePianoScreen: React.FC = () => {
               }`}
             >
               <Layers className="w-3.5 h-3.5 shrink-0" />
-              <span>Armonik</span>
+              <span>{en ? 'Harmonic' : 'Armonik'}</span>
             </button>
           </div>
         </div>
@@ -283,15 +317,15 @@ export const FreePianoScreen: React.FC = () => {
         {/* 12 Chromatic Root Selector */}
         <div className="space-y-2">
           <div className="text-xs text-[#94A3B8]">
-            Kök Ses (12 Kromatik Ton):{' '}
+            {en ? 'Root Pitch (12 Chromatic Tones):' : 'Kök Ses (12 Kromatik Ton):'}{' '}
             <span className="text-[#F8F6F1] font-semibold">
-              {SOLFEGE_PREFERRED[rootPitchClass]}
+              {noteNames[rootPitchClass]}
             </span>
           </div>
           <div className="grid grid-cols-6 mland:grid-cols-12 sm:grid-cols-12 gap-1.5">
-            {SOLFEGE_PREFERRED.map((name, pc) => (
+            {noteNames.map((name, pc) => (
               <button
-                key={name}
+                key={pc}
                 type="button"
                 onClick={() => setRootPitchClass(pc)}
                 className={`min-h-[40px] mland:min-h-[34px] rounded-xl text-xs ${
@@ -307,7 +341,7 @@ export const FreePianoScreen: React.FC = () => {
         {/* Library Items Grid */}
         {explorerTab === 'intervals' && (
           <div className="grid grid-cols-1 mland:grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
-            {INTERVAL_LIBRARY.map((item) => (
+            {intervalLibrary.map((item) => (
               <button
                 key={item.id}
                 type="button"
@@ -328,7 +362,7 @@ export const FreePianoScreen: React.FC = () => {
 
         {explorerTab === 'chords' && (
           <div className="grid grid-cols-1 mland:grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
-            {CHORD_LIBRARY.map((item) => (
+            {chordLibrary.map((item) => (
               <button
                 key={item.id}
                 type="button"
@@ -339,7 +373,7 @@ export const FreePianoScreen: React.FC = () => {
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-semibold text-[#F8F6F1]">
-                    {SOLFEGE_PREFERRED[rootPitchClass]} {item.label}
+                    {noteNames[rootPitchClass]} {item.label}
                   </span>
                   <span className="text-xs font-mono text-[#F59E0B]">{item.shortLabel}</span>
                 </div>
@@ -351,7 +385,7 @@ export const FreePianoScreen: React.FC = () => {
 
         {explorerTab === 'cadences' && (
           <div className="grid grid-cols-1 mland:grid-cols-2 sm:grid-cols-2 gap-2.5 sm:gap-3">
-            {CADENCE_LIBRARY.map((item) => (
+            {cadenceLibrary.map((item) => (
               <button
                 key={item.id}
                 type="button"

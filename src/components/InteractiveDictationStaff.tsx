@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Play, Trash2 } from 'lucide-react';
 import { pianoSynth } from '../audio/PianoSynthEngine';
+import { useLanguage } from '../i18n';
 import {
   diatonicStepToMidi,
   midiToSolfege,
@@ -35,6 +36,8 @@ export const InteractiveDictationStaff: React.FC<InteractiveDictationStaffProps>
   onClearAll,
   onPlayUserMelody,
 }) => {
+  const lang = useLanguage();
+  const en = lang === 'en';
   const [accidental, setAccidental] = useState<'natural' | 'sharp' | 'flat'>('natural');
   const [hoverCell, setHoverCell] = useState<{ slot: number; step: number } | null>(null);
 
@@ -66,9 +69,9 @@ export const InteractiveDictationStaff: React.FC<InteractiveDictationStaffProps>
         <div className="segment-rail grid grid-cols-3 sm:flex items-center gap-1 p-1 rounded-xl w-full sm:w-auto">
           {(
             [
-              { id: 'natural', label: '♮ Doğal' },
-              { id: 'sharp', label: '♯ Diyez' },
-              { id: 'flat', label: '♭ Bemol' },
+              { id: 'natural', label: en ? '♮ Natural' : '♮ Doğal' },
+              { id: 'sharp', label: en ? '♯ Sharp' : '♯ Diyez' },
+              { id: 'flat', label: en ? '♭ Flat' : '♭ Bemol' },
             ] as const
           ).map((item) => (
             <button
@@ -90,11 +93,14 @@ export const InteractiveDictationStaff: React.FC<InteractiveDictationStaffProps>
         <div className="text-[11px] sm:text-xs font-mono tabular-nums text-[#CBD5E1]">
           {hoverMidi !== null && !evaluated ? (
             <span>
-              İşaretlenecek ses: <strong className="text-[#FBBF24]">{midiToSolfege(hoverMidi)}</strong>
+              {en ? 'Note to place:' : 'İşaretlenecek ses:'}{' '}
+              <strong className="text-[#FBBF24]">{midiToSolfege(hoverMidi, true, lang)}</strong>
             </span>
           ) : (
             <span className="text-[#94A3B8]">
-              Dizekteki çizgi veya aralıklara dokun · {filledCount}/{slotCount} nota
+              {en
+                ? `Tap staff lines or spaces · ${filledCount}/${slotCount} notes`
+                : `Dizekteki çizgi veya aralıklara dokun · ${filledCount}/${slotCount} nota`}
             </span>
           )}
         </div>
@@ -107,7 +113,7 @@ export const InteractiveDictationStaff: React.FC<InteractiveDictationStaffProps>
             viewBox={`0 0 ${svgWidth} ${svgHeight}`}
             className="w-full h-[clamp(108px,18.5vh,184px)] landscape:h-[clamp(116px,30vh,196px)] max-h-[24vh] landscape:max-h-[38vh] select-none touch-manipulation"
             role="img"
-            aria-label="Etkileşimli ezgi diktesi dizeği"
+            aria-label={en ? 'Interactive melodic dictation staff' : 'Etkileşimli ezgi diktesi dizeği'}
             onMouseLeave={() => setHoverCell(null)}
           >
             {/* Column Slot Backgrounds & Number Labels */}
@@ -149,7 +155,7 @@ export const InteractiveDictationStaff: React.FC<InteractiveDictationStaffProps>
                     fill="#94A3B8"
                     fontFamily="JetBrains Mono, monospace"
                   >
-                    {slotIdx + 1}. Nota
+                    {en ? `Note ${slotIdx + 1}` : `${slotIdx + 1}. Nota`}
                   </text>
                 </g>
               );
@@ -248,8 +254,8 @@ export const InteractiveDictationStaff: React.FC<InteractiveDictationStaffProps>
               const targetMidi = targetNotes[slotIdx];
               const cx = getSlotCenterX(slotIdx);
 
-              const userPos = userMidi !== null ? midiToStaffPosition(userMidi) : null;
-              const targetPos = evaluated && targetMidi !== undefined ? midiToStaffPosition(targetMidi) : null;
+              const userPos = userMidi !== null ? midiToStaffPosition(userMidi, lang) : null;
+              const targetPos = evaluated && targetMidi !== undefined ? midiToStaffPosition(targetMidi, lang) : null;
               const isMatch = evaluated && userMidi === targetMidi;
 
               const userColor = evaluated
@@ -381,7 +387,9 @@ export const InteractiveDictationStaff: React.FC<InteractiveDictationStaffProps>
                         : `${userPos?.fullName ?? '—'} → ${targetPos.fullName}`
                       : userPos
                         ? userPos.fullName
-                        : 'Dokun'}
+                        : en
+                          ? 'Tap'
+                          : 'Dokun'}
                   </text>
                 </g>
               );
@@ -421,7 +429,7 @@ export const InteractiveDictationStaff: React.FC<InteractiveDictationStaffProps>
           className="btn-surface min-h-[42px] px-4 py-2 rounded-xl text-xs sm:text-sm inline-flex items-center gap-2 whitespace-nowrap"
         >
           <Play className="w-3.5 h-3.5 text-[#F59E0B] fill-current" />
-          <span>Yazdığımı Dinle</span>
+          <span>{en ? 'Play My Melody' : 'Yazdığımı Dinle'}</span>
         </button>
 
         {!evaluated && (
@@ -432,7 +440,7 @@ export const InteractiveDictationStaff: React.FC<InteractiveDictationStaffProps>
             className="btn-surface min-h-[42px] px-3.5 py-2 rounded-xl text-xs text-[#94A3B8] hover:text-[#F8F6F1] inline-flex items-center gap-1.5 whitespace-nowrap"
           >
             <Trash2 className="w-3.5 h-3.5" />
-            <span>Dizeği Temizle</span>
+            <span>{en ? 'Clear Staff' : 'Dizeği Temizle'}</span>
           </button>
         )}
       </div>

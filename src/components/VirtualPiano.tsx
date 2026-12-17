@@ -1,5 +1,6 @@
 import React, { useMemo, useRef } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useLanguage } from '../i18n';
 import { isBlackKey, midiToOctave, midiToSolfege } from '../types/music';
 
 interface VirtualPianoProps {
@@ -47,6 +48,9 @@ export const VirtualPiano: React.FC<VirtualPianoProps> = ({
   disabled = false,
   compact = false,
 }) => {
+  const lang = useLanguage();
+  const en = lang === 'en';
+
   const { whiteKeys, blackKeys } = useMemo(() => {
     const endMidi = startMidi + octaves * 12; // inclusive top C
     const whites: PianoKeyDef[] = [];
@@ -58,7 +62,7 @@ export const VirtualPiano: React.FC<VirtualPianoProps> = ({
       const def: PianoKeyDef = {
         midi,
         isBlack: black,
-        solfege: midiToSolfege(midi, false),
+        solfege: midiToSolfege(midi, false, lang),
         octave: midiToOctave(midi),
         whiteIndexBefore: whiteCount,
       };
@@ -70,7 +74,7 @@ export const VirtualPiano: React.FC<VirtualPianoProps> = ({
       }
     }
     return { whiteKeys: whites, blackKeys: blacks };
-  }, [startMidi, octaves]);
+  }, [startMidi, octaves, lang]);
 
   const activeSet = useMemo(() => new Set(activeNotes), [activeNotes]);
   const selectedSet = useMemo(() => new Set(selectedNotes), [selectedNotes]);
@@ -111,21 +115,21 @@ export const VirtualPiano: React.FC<VirtualPianoProps> = ({
             className="btn-surface min-h-[34px] px-2.5 rounded-lg inline-flex items-center gap-1 text-[#CBD5E1]"
           >
             <ChevronLeft className="w-3.5 h-3.5 text-[#F59E0B]" />
-            <span>Do{startOctaveNum}</span>
+            <span>{en ? `C${startOctaveNum}` : `Do${startOctaveNum}`}</span>
           </button>
           <button
             type="button"
             onClick={() => scrollPianoTo('mid')}
             className="text-[11px] font-mono text-[#94A3B8] px-2 py-1"
           >
-            Klavyeyi Kaydır
+            {en ? 'Scroll Keys' : 'Klavyeyi Kaydır'}
           </button>
           <button
             type="button"
             onClick={() => scrollPianoTo('end')}
             className="btn-surface min-h-[34px] px-2.5 rounded-lg inline-flex items-center gap-1 text-[#CBD5E1]"
           >
-            <span>Do{startOctaveNum + octaves}</span>
+            <span>{en ? `C${startOctaveNum + octaves}` : `Do${startOctaveNum + octaves}`}</span>
             <ChevronRight className="w-3.5 h-3.5 text-[#F59E0B]" />
           </button>
         </div>

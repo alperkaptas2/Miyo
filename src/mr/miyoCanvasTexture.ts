@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { MiyoMood } from '../types/music';
+import { isEn } from '../i18n';
 
 /**
  * Draws our cute Scottish Fold Miyo mascot onto a high-DPI transparent 2D canvas
@@ -433,8 +434,19 @@ export class MiyoSpeechBubbleTexture {
 
     const borderColor =
       mood === 'happy' ? '#34D399' : mood === 'hint' ? '#FB7185' : '#F59E0B';
+    const en = isEn();
     const badgeText =
-      mood === 'happy' ? 'MİYO · HARİKA' : mood === 'hint' ? 'MİYO · İPUCU' : 'MİYO REHBER';
+      mood === 'happy'
+        ? en
+          ? 'MİYO · GREAT!'
+          : 'MİYO · HARİKA'
+        : mood === 'hint'
+          ? en
+            ? 'MİYO · HINT'
+            : 'MİYO · İPUCU'
+          : en
+            ? 'MİYO GUIDE'
+            : 'MİYO REHBER';
 
     // Rounded speech bubble card with pointer tail at bottom-center
     const padX = 28;

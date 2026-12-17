@@ -1,3 +1,4 @@
+import { getLanguage, Language } from '../i18n';
 import {
   AnswerOption,
   buildSpelledStaffNote,
@@ -12,7 +13,7 @@ import {
   SpelledStaffNote,
   StaffAccidental,
 } from '../types/music';
-import { TIME_SIGNATURE_LIBRARY } from './timeSignatureBank';
+import { getTimeSignatureLibrary } from './timeSignatureBank';
 
 export interface IntervalSpec {
   id: string;
@@ -886,78 +887,528 @@ function buildMixedConsonanceDeck(): Array<'consonant' | 'dissonant'> {
   ];
 }
 
+const EN_LEVEL_OVERRIDES: Record<
+  LevelId,
+  Pick<
+    LevelDefinition,
+    'numberLabel' | 'title' | 'subtitle' | 'topics' | 'miyoIntroTitle' | 'miyoIntroLines' | 'miyoFocusTip'
+  >
+> = {
+  1: {
+    numberLabel: 'Level 01',
+    title: 'Note Reading & Recognition',
+    subtitle: 'Treble and Bass clef notes across octaves with sharps, flats, naturals, and ledger lines',
+    topics: ['Treble & Bass Clefs', 'Multiple Octaves', 'Sharp · Flat · Natural', 'Ledger Lines', 'A–D Choices'],
+    miyoIntroTitle: 'Sight-Reading with Miyo: Treble & Bass Clefs',
+    miyoIntroLines: [
+      'Hi! I’m Miyo. Let’s start with the cornerstone of music literacy: reading notes cleanly on the staff!',
+      'In this level, you’ll read notes across multiple octaves in both Treble Clef and Bass Clef.',
+      'Watch closely for sharp (♯), flat (♭), and natural (♮) accidentals as well as upper and lower ledger lines, then choose A, B, C, or D.',
+    ],
+    miyoFocusTip:
+      'In Treble Clef, line 2 is G; in Bass Clef, line 4 between the two dots is F. Count ledger lines quickly from these anchors.',
+  },
+  2: {
+    numberLabel: 'Level 02',
+    title: 'Rhythm & Time Signatures',
+    subtitle: 'Identify 2/4, 3/4, 4/4 bars (whole to 16th notes, dotted rhythms, triplets) and tap live rhythms back',
+    topics: ['Time Signatures (2/4 · 3/4 · 4/4)', 'Whole – 16th & Dotted Notes', 'Triplets', 'Live Rhythm Pad'],
+    miyoIntroTitle: 'Rhythm Foundations: Meter & Pulse',
+    miyoIntroLines: [
+      'Welcome to your second core conservatory pillar: reading time signatures and clapping back live rhythms!',
+      'Meter bars build from simple to advanced — starting with whole, half, and quarter notes, then eighths, sixteenths, dotted values, and triplets.',
+      'A dot extends a note by half its duration; an eighth-note triplet equals 1 beat, while a quarter-note triplet spans 2 beats.',
+    ],
+    miyoFocusTip:
+      'Add each group in quarter-note beats (whole=4, half=2, quarter=1, eighth=0.5, sixteenth=0.25), and lock into a steady internal pulse when tapping back.',
+  },
+  3: {
+    numberLabel: 'Level 03',
+    title: 'Consonance & Dissonance',
+    subtitle: 'See and hear two notes on the staff to distinguish stable consonance from tense dissonance',
+    topics: ['Consonance (Stable)', 'Dissonance (Tense)', '3rds · 5ths · 6ths · 8ve', '2nds · Tritone · 7ths', 'Live Staff Display'],
+    miyoIntroTitle: 'Harmonic Balance: Consonance vs. Dissonance',
+    miyoIntroLines: [
+      'Let’s step into ear training with a musical superpower: hearing whether two tones blend smoothly (Consonance) or create tension (Dissonance)!',
+      'Every question also displays both notes on the Treble staff so your ear and eyes connect interval distance together.',
+      '3rds, Perfect 5ths, 6ths, and Octaves ring calmly together (Consonance), while 2nds, Tritones, and 7ths pull for resolution (Dissonance).',
+    ],
+    miyoFocusTip:
+      'If the two tones melt into one smooth, restful color, pick Consonance; if you feel crunch, shimmer, or tension wanting to move, pick Dissonance.',
+  },
+  4: {
+    numberLabel: 'Level 04',
+    title: 'Basic Intervals',
+    subtitle: 'Recognize Minor/Major 2nds and 3rds melodically and harmonically across all 12 keys',
+    topics: ['Minor 2nd', 'Major 2nd', 'Minor 3rd', 'Major 3rd', 'All 12 Roots'],
+    miyoIntroTitle: 'Ear Training with Miyo: 2nds & 3rds',
+    miyoIntroLines: [
+      'Now let’s name intervals accurately! You’ll train Minor/Major 2nds and Minor/Major 3rds starting on all 12 chromatic pitches.',
+      'A Minor 2nd feels tight and tense, a Major 3rd sounds bright and open, and a Minor 3rd carries a warm, expressive melancholy.',
+      'Use the Slow/Melodic or Harmonic buttons anytime to re-examine the sound.',
+    ],
+    miyoFocusTip:
+      'When played harmonically, listen for friction: 2nds lean right against each other, while 3rds blend warmly.',
+  },
+  5: {
+    numberLabel: 'Level 05',
+    title: '4ths, Tritone & 5ths',
+    subtitle: 'Perfect 4th, Tritone (Aug 4th / Dim 5th), and Perfect 5th alongside 2nds & 3rds',
+    topics: ['Perfect 4th', 'Tritone (Aug4/Dim5)', 'Perfect 5th', '2nd & 3rd Contrast'],
+    miyoIntroTitle: 'Strong Pillars: 4ths, Tritone & 5ths',
+    miyoIntroLines: [
+      'Great progress! Next we add the Perfect 4th, Tritone, and Perfect 5th on top of your 2nds and 3rds.',
+      'A Perfect 4th feels bold like a fanfare, a Perfect 5th rings wide and hollow, and the Tritone carries unmistakable suspense.',
+      'Earlier 2nds and 3rds still appear for comparison — pay special attention to the leap from Major 3rd to Perfect 4th.',
+    ],
+    miyoFocusTip:
+      'To separate a Perfect 4th from a Perfect 5th, tap “Slow / Melodic” and mentally step up the scale between the two pitches.',
+  },
+  6: {
+    numberLabel: 'Level 06',
+    title: 'Wide Intervals (6ths, 7ths & Octave)',
+    subtitle: 'Minor/Major 6ths, Minor/Major 7ths, and Perfect Octave across all 12 keys',
+    topics: ['Minor 6th', 'Major 6th', 'Minor 7th', 'Major 7th', 'Octave (P8)'],
+    miyoIntroTitle: 'Wide Horizons: 6ths, 7ths & Octave',
+    miyoIntroLines: [
+      'Let’s stretch your ear across wide leaps! Here we focus on 6ths, 7ths, and the Perfect Octave.',
+      '6ths sound lyrical and expressive, while 7ths create a strong magnetic pull toward the octave.',
+      'The Octave (P8) fuses the exact same pitch class an octave higher into a pure, seamless blend.',
+    ],
+    miyoFocusTip:
+      'A Major 7th sits just one half step below the Octave — listen for that shimmering edge right beneath the top note.',
+  },
+  7: {
+    numberLabel: 'Level 07',
+    title: 'Multi-Note Ear Training',
+    subtitle: 'Conservatory prep: identify 2 and 3 simultaneous pitches on the piano and staff',
+    topics: ['2-Note Dyads', '3-Note Structures', 'Treble Staff Sync', 'A4 440 Hz Reference'],
+    miyoIntroTitle: 'Conservatory Stage: Multi-Note Hearing',
+    miyoIntroLines: [
+      'You’re ready for real conservatory entrance-exam training! We’ll untangle 2 and 3 pitches struck at the same time.',
+      'Lock onto the highest (soprano) and lowest (bass) notes first; in 3-note chords, the inner voice shapes the harmonic color.',
+      'Use the C4 or A4 reference pitches whenever you need, and tap the keys you hear on the piano.',
+    ],
+    miyoFocusTip:
+      'If a chord feels dense, hit “Slow / Melodic” to hear each pitch individually from bottom to top.',
+  },
+  8: {
+    numberLabel: 'Level 08',
+    title: 'Melodic Dictation (Staff Writing)',
+    subtitle: 'Notate short melodies directly onto the interactive Treble staff note by note',
+    topics: ['Interactive Staff', '3–4 Note Melodies', 'Sharps & Flats', 'Playback Comparison'],
+    miyoIntroTitle: 'Writing Workshop: Notate What You Hear',
+    miyoIntroLines: [
+      'Welcome to the Writing heart of MİYO! Listen to short musical phrases and place each note right onto the Treble staff.',
+      'Anchor yourself with the starting pitch, then trace whether each next note steps or leaps up or down.',
+      'Press “Play My Melody” before checking your answer to compare your notation against the original.',
+    ],
+    miyoFocusTip:
+      'As you write each note, ask yourself whether it moves by a close step or a wider skip from the previous pitch.',
+  },
+  9: {
+    numberLabel: 'Level 09',
+    title: 'Chords & Inversions',
+    subtitle: 'Major, Minor, Diminished, Augmented, and 7th chords in root position and inversions',
+    topics: ['Major & Minor', 'Diminished & Augmented', 'Maj7 · Min7 · Dom7', 'Root & Inversions'],
+    miyoIntroTitle: 'Harmonic Colors: Chords & Inversions',
+    miyoIntroLines: [
+      'Now let’s identify full harmonic qualities by their unmistakable emotional color.',
+      'You’ll hear chords in root position as well as 1st and 2nd inversions — notice how each chord keeps its personality.',
+      'Diminished feels tight and dramatic, Augmented feels floating and dreamlike, and Dominant 7th pulls strongly to resolve.',
+    ],
+    miyoFocusTip:
+      'Listen to the chord as a whole color first; if unsure, press “Slow / Melodic” to inspect its arpeggio.',
+  },
+  10: {
+    numberLabel: 'Level 10',
+    title: 'Cadences & Advanced Harmony',
+    subtitle: 'Identify Authentic, Half, Plagal, and Deceptive cadences in full 4-chord progressions',
+    topics: ['Authentic (V–I)', 'Half (x–V)', 'Plagal (IV–I)', 'Deceptive (V–vi)'],
+    miyoIntroTitle: 'Grand Finale: Harmonic Cadences',
+    miyoIntroLines: [
+      'Welcome to the advanced ear-training stage! Cadences are the punctuation marks at the end of musical phrases.',
+      'Authentic Cadence feels like a firm period, Half Cadence pauses like a comma, and Plagal Cadence gives a gentle “Amen” close.',
+      'Deceptive Cadence sets up a home resolution — then surprises you by landing on the relative minor (vi)!',
+    ],
+    miyoFocusTip:
+      'Focus on the last two chords and the bass line movement — the sense of closure reveals the cadence.',
+  },
+  11: {
+    numberLabel: 'Level 11',
+    title: 'Four Clefs: Reading & Mastery',
+    subtitle: 'Recognize Treble, Alto (3rd line C), Tenor (4th line C), and Bass clefs and read notes in all four',
+    topics: ['Treble Clef', 'Alto Clef (Line 3 C)', 'Tenor Clef (Line 4 C)', 'Bass Clef', 'Clef & Note Mastery'],
+    miyoIntroTitle: 'Mastery Stage: Four-Clef Sight-Reading',
+    miyoIntroLines: [
+      'Step into full orchestral score reading! Here you’ll master Treble, Alto, Tenor, and Bass clefs side by side.',
+      'Some questions ask you to identify the clef symbol itself, while others ask you to sight-read notes in any of the four clefs.',
+      'The center notch of the C-clef always marks Middle C (C4): on line 3 for Alto Clef, and on line 4 for Tenor Clef!',
+    ],
+    miyoFocusTip:
+      'Alto Clef puts Middle C (C4) on line 3, Tenor Clef puts C4 on line 4, Treble puts G4 on line 2, and Bass puts F3 on line 4.',
+  },
+};
+
+const EN_INTERVAL_MAP: Record<string, { label: string; shortLabel: string; characterTip: string }> = {
+  m2: {
+    label: 'Minor 2nd',
+    shortLabel: 'm2 (1 st)',
+    characterTip: 'Very tight half-step tension with sharp chromatic friction.',
+  },
+  M2: {
+    label: 'Major 2nd',
+    shortLabel: 'M2 (2 st)',
+    characterTip: 'A natural whole-step motion — the opening step of a major scale.',
+  },
+  m3: {
+    label: 'Minor 3rd',
+    shortLabel: 'm3 (3 st)',
+    characterTip: 'Warm, expressive, and gently melancholic minor character.',
+  },
+  M3: {
+    label: 'Major 3rd',
+    shortLabel: 'M3 (4 st)',
+    characterTip: 'Bright, open, and joyful heart of a major triad.',
+  },
+  P4: {
+    label: 'Perfect 4th',
+    shortLabel: 'P4 (5 st)',
+    characterTip: 'Clear, upright, and confident — like a ceremonial fanfare.',
+  },
+  TT: {
+    label: 'Tritone',
+    shortLabel: 'Aug4 / Dim5 (6 st)',
+    characterTip: 'Splits the octave exactly in half with mysterious, restless tension.',
+  },
+  P5: {
+    label: 'Perfect 5th',
+    shortLabel: 'P5 (7 st)',
+    characterTip: 'Open, balanced, and deeply resonant stability.',
+  },
+  m6: {
+    label: 'Minor 6th',
+    shortLabel: 'm6 (8 st)',
+    characterTip: 'Romantic, dramatic, and expressive wide minor leap.',
+  },
+  M6: {
+    label: 'Major 6th',
+    shortLabel: 'M6 (9 st)',
+    characterTip: 'Warm, radiant, and songlike wide interval.',
+  },
+  m7: {
+    label: 'Minor 7th',
+    shortLabel: 'm7 (10 st)',
+    characterTip: 'Smooth, jazzy pull reminiscent of a dominant 7th chord.',
+  },
+  M7: {
+    label: 'Major 7th',
+    shortLabel: 'M7 (11 st)',
+    characterTip: 'Crystalline tension hovering just a half step below the octave.',
+  },
+  P8: {
+    label: 'Octave (P8)',
+    shortLabel: 'P8 (12 st)',
+    characterTip: 'The exact same pitch class ringing cleanly one octave higher.',
+  },
+};
+
+const EN_CHORD_MAP: Record<string, { label: string; characterTip: string }> = {
+  maj: { label: 'Major', characterTip: 'Bright, balanced, and stable (Major 3rd + Minor 3rd).' },
+  min: { label: 'Minor', characterTip: 'Warm, reflective, and expressive (Minor 3rd + Major 3rd).' },
+  dim: { label: 'Diminished (Dim)', characterTip: 'Compact, tense, and dramatic with an inner tritone.' },
+  aug: { label: 'Augmented (Aug)', characterTip: 'Symmetrical, expanded, and floating dreamlike color.' },
+  maj7: { label: 'Major 7th', characterTip: 'Lush, velvety, and nostalgic evening resonance.' },
+  min7: { label: 'Minor 7th', characterTip: 'Smooth, mellow, and flowing minor four-note color.' },
+  dom7: { label: 'Dominant 7th', characterTip: 'Strong harmonic pull between its major 3rd and minor 7th.' },
+};
+
+const EN_CADENCE_MAP: Record<string, { label: string; characterTip: string }> = {
+  authentic: {
+    label: 'Authentic Cadence',
+    characterTip: 'Decisive, complete resolution from Dominant (V) home to Tonic (I).',
+  },
+  half: {
+    label: 'Half Cadence',
+    characterTip: 'Pauses open-ended on the Dominant (V), leaving the phrase suspended.',
+  },
+  plagal: {
+    label: 'Plagal Cadence',
+    characterTip: 'Soft, serene “Amen” closure moving from Subdominant (IV) to Tonic (I).',
+  },
+  deceptive: {
+    label: 'Deceptive Cadence',
+    characterTip: 'Builds expectation on V, then surprises by resolving to the relative minor (vi).',
+  },
+};
+
+const EN_CONSONANCE_MAP: Record<
+  string,
+  { intervalLabel: string; subclassLabel: string; tip: string }
+> = {
+  'cd-m3': {
+    intervalLabel: 'Minor 3rd',
+    subclassLabel: 'Imperfect Consonance',
+    tip: 'A Minor 3rd blends smoothly with a warm, restful consonance.',
+  },
+  'cd-M3': {
+    intervalLabel: 'Major 3rd',
+    subclassLabel: 'Imperfect Consonance',
+    tip: 'A Major 3rd rings with bright, open, stable consonance.',
+  },
+  'cd-P5': {
+    intervalLabel: 'Perfect 5th',
+    subclassLabel: 'Perfect Consonance',
+    tip: 'A Perfect 5th is acoustically pure, strong, and seamlessly consonant.',
+  },
+  'cd-m6': {
+    intervalLabel: 'Minor 6th',
+    subclassLabel: 'Imperfect Consonance',
+    tip: 'A Minor 6th sounds lyrical, spacious, and smoothly consonant.',
+  },
+  'cd-M6': {
+    intervalLabel: 'Major 6th',
+    subclassLabel: 'Imperfect Consonance',
+    tip: 'A Major 6th feels luminous, relaxed, and warmly consonant.',
+  },
+  'cd-P8': {
+    intervalLabel: 'Octave (P8)',
+    subclassLabel: 'Perfect Consonance',
+    tip: 'An Octave merges the same pitch class into the purest consonance.',
+  },
+  'cd-m2': {
+    intervalLabel: 'Minor 2nd',
+    subclassLabel: 'Sharp Dissonance',
+    tip: 'A Minor 2nd sits only a half step apart, creating unmistakable friction.',
+  },
+  'cd-M2': {
+    intervalLabel: 'Major 2nd',
+    subclassLabel: 'Mild Dissonance',
+    tip: 'A Major 2nd rubs two adjacent tones together, wanting to resolve.',
+  },
+  'cd-TT': {
+    intervalLabel: 'Tritone (Aug 4th / Dim 5th)',
+    subclassLabel: 'Tense Dissonance',
+    tip: 'The Tritone divides the octave in half with restless, unresolved pull.',
+  },
+  'cd-m7': {
+    intervalLabel: 'Minor 7th',
+    subclassLabel: 'Mild Dissonance',
+    tip: 'A Minor 7th carries active harmonic tension that wants to move.',
+  },
+  'cd-M7': {
+    intervalLabel: 'Major 7th',
+    subclassLabel: 'Sharp Dissonance',
+    tip: 'Just a half step shy of the octave, a Major 7th rings with sharp tension.',
+  },
+};
+
+const EN_RHYTHM_MAP: Record<
+  string,
+  { name: string; syllableGuide: string; characterTip: string; groupLabels: string[] }
+> = {
+  r_basic_44: {
+    name: 'Quarter & Half Pulse',
+    syllableGuide: 'Ta – Ta – Taa',
+    characterTip: 'Two steady quarter notes followed by a sustained two-beat half note.',
+    groupLabels: ['Ta (1)', 'Ta (1)', 'Taa (2)'],
+  },
+  r_izmir_24: {
+    name: 'Eighths & Quarter (2/4)',
+    syllableGuide: 'Ti-ti – Ta',
+    characterTip: 'Two even eighth notes on beat 1, landing on a solid quarter note on beat 2.',
+    groupLabels: ['Ti-ti (1)', 'Ta (1)'],
+  },
+  r_van_izmir_44: {
+    name: 'Quarter & Eighth Balance',
+    syllableGuide: 'Ta – Ti-ti – Ta – Ta',
+    characterTip: 'Beat 2 splits into two even eighths while beats 1, 3, and 4 hold steady quarters.',
+    groupLabels: ['Ta', 'Ti-ti', 'Ta', 'Ta'],
+  },
+  r_ankara_24: {
+    name: 'Eighth & Two Sixteenths',
+    syllableGuide: 'Ti-ti-ka – Ta',
+    characterTip: 'Starts with an eighth note followed by two quick sixteenths into beat 2.',
+    groupLabels: ['Ti-tika (1)', 'Ta (1)'],
+  },
+  r_karaman_24: {
+    name: 'Two Sixteenths & Eighth',
+    syllableGuide: 'Ti-ka-ti – Ta',
+    characterTip: 'Opens with two quick sixteenths settling onto an eighth on the upbeat.',
+    groupLabels: ['Tika-ti (1)', 'Ta (1)'],
+  },
+  r_gelibolu_44: {
+    name: 'Four-Sixteenth Run',
+    syllableGuide: 'Ta – Ti-ka-ti-ka – Ta – Ta',
+    characterTip: 'Beat 2 divides cleanly into four even sixteenth notes for a crisp run.',
+    groupLabels: ['Ta', 'Ti-ka-ti-ka', 'Ta', 'Ta'],
+  },
+  r_dotted_44: {
+    name: 'Dotted Quarter Figure',
+    syllableGuide: 'Taa-a – ti – Ta – Ta',
+    characterTip: 'Hold beat 1 for 1.5 beats, then catch the upbeat eighth on the “and” of 2.',
+    groupLabels: ['Taa-a (1.5)', 'ti (0.5)', 'Ta', 'Ta'],
+  },
+  r_syncopation_44: {
+    name: 'Syncopated Groove',
+    syllableGuide: 'Ti – Taa – ti – Ta – Ta',
+    characterTip: 'The second attack anticipates beat 2 on the weak half-beat, creating syncopation.',
+    groupLabels: ['Ti', 'Taa', 'ti', 'Ta', 'Ta'],
+  },
+  r_waltz_34: {
+    name: '3/4 Waltz Rhythm',
+    syllableGuide: 'One – Two – Three-and',
+    characterTip: 'In triple meter, beat 3 splits into two eighths leading smoothly forward.',
+    groupLabels: ['One', 'Two', 'Three-and'],
+  },
+  r_rest_44: {
+    name: 'Quarter Rest on Beat 2',
+    syllableGuide: 'Ta – (Rest) – Ti-ti – Ta',
+    characterTip: 'Stay silent across beat 2 (quarter rest), then enter cleanly with eighths on beat 3.',
+    groupLabels: ['Ta', '(Rest)', 'Ti-ti', 'Ta'],
+  },
+};
+
+export function getLevelDefinitions(lang: Language = getLanguage()): LevelDefinition[] {
+  if (lang === 'tr') return LEVEL_DEFINITIONS;
+  return LEVEL_DEFINITIONS.map((lvl) => ({
+    ...lvl,
+    ...EN_LEVEL_OVERRIDES[lvl.id],
+  }));
+}
+
+export function getIntervalLibrary(lang: Language = getLanguage()): IntervalSpec[] {
+  if (lang === 'tr') return INTERVAL_LIBRARY;
+  return INTERVAL_LIBRARY.map((item) => ({
+    ...item,
+    ...(EN_INTERVAL_MAP[item.id] ?? {}),
+  }));
+}
+
+export function getChordLibrary(lang: Language = getLanguage()): ChordSpec[] {
+  if (lang === 'tr') return CHORD_LIBRARY;
+  return CHORD_LIBRARY.map((item) => ({
+    ...item,
+    ...(EN_CHORD_MAP[item.id] ?? {}),
+  }));
+}
+
+export function getCadenceLibrary(lang: Language = getLanguage()): CadenceSpec[] {
+  if (lang === 'tr') return CADENCE_LIBRARY;
+  return CADENCE_LIBRARY.map((item) => ({
+    ...item,
+    ...(EN_CADENCE_MAP[item.id] ?? {}),
+  }));
+}
+
+export function getConsonanceDissonanceLibrary(
+  lang: Language = getLanguage()
+): ConsonanceDissonanceSpec[] {
+  if (lang === 'tr') return CONSONANCE_DISSONANCE_LIBRARY;
+  return CONSONANCE_DISSONANCE_LIBRARY.map((item) => ({
+    ...item,
+    ...(EN_CONSONANCE_MAP[item.id] ?? {}),
+  }));
+}
+
+export function getRhythmLibrary(lang: Language = getLanguage()): RhythmPatternData[] {
+  if (lang === 'tr') return RHYTHM_LIBRARY;
+  return RHYTHM_LIBRARY.map((item) => {
+    const en = EN_RHYTHM_MAP[item.id];
+    if (!en) return item;
+    return {
+      ...item,
+      name: en.name,
+      syllableGuide: en.syllableGuide,
+      characterTip: en.characterTip,
+      notationGroups: item.notationGroups?.map((g, idx) => ({
+        ...g,
+        breakdownLabel: en.groupLabels[idx] ?? g.breakdownLabel,
+      })),
+    };
+  });
+}
+
+function isNoSharpLetter(baseName: string): boolean {
+  return baseName === 'Mi' || baseName === 'Si' || baseName === 'E' || baseName === 'B';
+}
+
+function isNoFlatLetter(baseName: string): boolean {
+  return baseName === 'Do' || baseName === 'Fa' || baseName === 'C' || baseName === 'F';
+}
+
 export class CurriculumRepository {
   private lastTimeSignatureId: string | null = null;
   private lastRhythmPatternId: string | null = null;
   private lastConsonanceSpecId: string | null = null;
   private consonanceDeck: Array<'consonant' | 'dissonant'> = [];
 
-  public getLevels(): LevelDefinition[] {
-    return LEVEL_DEFINITIONS;
+  public getLevels(lang: Language = getLanguage()): LevelDefinition[] {
+    return getLevelDefinitions(lang);
   }
 
-  public getLevel(levelId: LevelId): LevelDefinition {
-    return LEVEL_DEFINITIONS.find((l) => l.id === levelId) ?? LEVEL_DEFINITIONS[0];
+  public getLevel(levelId: LevelId, lang: Language = getLanguage()): LevelDefinition {
+    const list = getLevelDefinitions(lang);
+    return list.find((l) => l.id === levelId) ?? list[0];
   }
 
-  public generateQuestion(levelId: LevelId, questionIndex = 0, previousAnswerId?: string): EarQuestion {
+  public generateQuestion(
+    levelId: LevelId,
+    questionIndex = 0,
+    previousAnswerId?: string,
+    lang: Language = getLanguage()
+  ): EarQuestion {
     switch (levelId) {
       case 1:
-        return this.generateNoteReadingQuestion(previousAnswerId);
+        return this.generateNoteReadingQuestion(previousAnswerId, lang);
       case 2:
         // Interleave easy-to-complex Time Signature reading (2/4, 3/4, 4/4) with live Rhythm Repetition
         return questionIndex % 2 === 0
-          ? this.generateTimeSignatureQuestion(questionIndex)
-          : this.generateRhythmQuestion(previousAnswerId);
+          ? this.generateTimeSignatureQuestion(questionIndex, lang)
+          : this.generateRhythmQuestion(previousAnswerId, lang);
       case 3:
-        return this.generateConsonanceDissonanceQuestion(questionIndex);
+        return this.generateConsonanceDissonanceQuestion(questionIndex, lang);
       case 4:
-        return this.generateIntervalQuestion(4, 1, previousAnswerId);
+        return this.generateIntervalQuestion(4, 1, previousAnswerId, lang);
       case 5:
-        return this.generateIntervalQuestion(5, 2, previousAnswerId);
+        return this.generateIntervalQuestion(5, 2, previousAnswerId, lang);
       case 6:
-        return this.generateIntervalQuestion(6, 3, previousAnswerId);
+        return this.generateIntervalQuestion(6, 3, previousAnswerId, lang);
       case 7:
-        return this.generateMultiNoteQuestion(questionIndex);
+        return this.generateMultiNoteQuestion(questionIndex, lang);
       case 8:
-        return this.generateDictationQuestion(questionIndex);
+        return this.generateDictationQuestion(questionIndex, lang);
       case 9:
-        return this.generateChordQuestion(previousAnswerId);
+        return this.generateChordQuestion(previousAnswerId, lang);
       case 10:
-        return this.generateCadenceQuestion(previousAnswerId);
+        return this.generateCadenceQuestion(previousAnswerId, lang);
       case 11:
-        return this.generateMultiClefQuestion(questionIndex, previousAnswerId);
+        return this.generateMultiClefQuestion(questionIndex, previousAnswerId, lang);
     }
   }
 
-  private generateNoteReadingQuestion(previousAnswerId?: string): EarQuestion {
+  private generateNoteReadingQuestion(previousAnswerId?: string, lang: Language = getLanguage()): EarQuestion {
+    const en = lang === 'en';
     const clef: ClefType = Math.random() < 0.5 ? 'treble' : 'bass';
 
-    // Wide multi-octave range covering staff lines + up to 2 ledger lines below & above:
-    // Treble (Sol): step -4 (La3) through step 12 (Do6)
-    // Bass   (Fa):  step -4 (Do2) through step 12 (Mi4)
     const buildCandidate = (): SpelledStaffNote => {
       const step = randomInt(-4, 12);
-      const plain = buildSpelledStaffNote(clef, step, null);
-      const letter = plain.solfege; // 'Do' | 'Re' | 'Mi' | 'Fa' | 'Sol' | 'La' | 'Si'
+      const plain = buildSpelledStaffNote(clef, step, null, lang);
+      const letter = plain.solfege;
 
-      // Choose realistic conservatory accidentals: mostly plain, ♯, ♭, and rare explicit ♮ (~7%)
       const roll = Math.random();
       let accidental: StaffAccidental = null;
       if (roll < 0.25) {
-        // Avoid rare enharmonics Mi♯ / Si♯ — keep plain note as-is
-        accidental = letter !== 'Mi' && letter !== 'Si' ? 'sharp' : null;
+        accidental = !isNoSharpLetter(letter) ? 'sharp' : null;
       } else if (roll < 0.5) {
-        // Avoid rare enharmonics Do♭ / Fa♭ — keep plain note as-is
-        accidental = letter !== 'Do' && letter !== 'Fa' ? 'flat' : null;
+        accidental = !isNoFlatLetter(letter) ? 'flat' : null;
       } else if (roll < 0.57) {
         accidental = 'natural';
       }
 
-      return buildSpelledStaffNote(clef, step, accidental);
+      return buildSpelledStaffNote(clef, step, accidental, lang);
     };
 
-    // Normalize pitch key so plain "Fa" and explicit "Fa♮" never collide as duplicate choices
     const pitchChoiceKey = (note: SpelledStaffNote): string => {
       const base = note.solfege.replace(/[♯♭♮]/g, '');
       const effAcc = note.accidental === 'natural' ? 'nat' : (note.accidental ?? 'nat');
@@ -971,14 +1422,13 @@ export class CurriculumRepository {
     }
 
     const formatSublabel = (note: SpelledStaffNote): string => {
-      if (note.accidental === 'sharp') return 'Diyez';
-      if (note.accidental === 'flat') return 'Bemol';
-      return 'Doğal';
+      if (note.accidental === 'sharp') return en ? 'Sharp' : 'Diyez';
+      if (note.accidental === 'flat') return en ? 'Flat' : 'Bemol';
+      return en ? 'Natural' : 'Doğal';
     };
 
     const targetKey = pitchChoiceKey(target);
 
-    // Build 3 smart conservatory distractors (wrong accidental, opposite clef trap, neighboring step)
     const distractorMap = new Map<string, SpelledStaffNote>();
     const addDistractor = (cand: SpelledStaffNote) => {
       const key = pitchChoiceKey(cand);
@@ -988,11 +1438,9 @@ export class CurriculumRepository {
       }
     };
 
-    // Keep distractors clean: never spam ♮ on distractors; use null when not ♯ or ♭
     const distractorAcc: StaffAccidental =
       target.accidental === 'sharp' || target.accidental === 'flat' ? target.accidental : null;
 
-    // 1. Wrong accidental on the same note (e.g. Fa♯ vs Fa or Fa♭)
     const altAccidentals: StaffAccidental[] =
       target.accidental === 'sharp'
         ? Math.random() < 0.5
@@ -1007,42 +1455,39 @@ export class CurriculumRepository {
             : ['flat', 'sharp'];
     for (const altAcc of altAccidentals) {
       const baseLetter = target.solfege.replace(/[♯♭♮]/g, '');
-      if (altAcc === 'sharp' && (baseLetter === 'Mi' || baseLetter === 'Si')) continue;
-      if (altAcc === 'flat' && (baseLetter === 'Do' || baseLetter === 'Fa')) continue;
-      addDistractor(buildSpelledStaffNote(clef, target.diatonicStep, altAcc));
+      if (altAcc === 'sharp' && isNoSharpLetter(baseLetter)) continue;
+      if (altAcc === 'flat' && isNoFlatLetter(baseLetter)) continue;
+      addDistractor(buildSpelledStaffNote(clef, target.diatonicStep, altAcc, lang));
       if (distractorMap.size >= 1) break;
     }
 
-    // 2. Opposite-clef reading trap (classic Sol vs Fa clef confusion!)
     const oppositeClef: ClefType = clef === 'treble' ? 'bass' : 'treble';
-    const oppPlain = buildSpelledStaffNote(oppositeClef, target.diatonicStep, null);
+    const oppPlain = buildSpelledStaffNote(oppositeClef, target.diatonicStep, null, lang);
     const oppAcc =
-      distractorAcc === 'sharp' && (oppPlain.solfege === 'Mi' || oppPlain.solfege === 'Si')
+      distractorAcc === 'sharp' && isNoSharpLetter(oppPlain.solfege)
         ? null
-        : distractorAcc === 'flat' && (oppPlain.solfege === 'Do' || oppPlain.solfege === 'Fa')
+        : distractorAcc === 'flat' && isNoFlatLetter(oppPlain.solfege)
           ? null
           : distractorAcc;
-    addDistractor(buildSpelledStaffNote(oppositeClef, target.diatonicStep, oppAcc));
+    addDistractor(buildSpelledStaffNote(oppositeClef, target.diatonicStep, oppAcc, lang));
 
-    // 3. Neighboring diatonic steps (±1, ±2, ±3)
     const stepOffsets = [-2, -1, 1, 2, 3, -3].sort(() => Math.random() - 0.5);
     for (const off of stepOffsets) {
       if (distractorMap.size >= 3) break;
       const nextStep = Math.max(-4, Math.min(12, target.diatonicStep + off));
-      const baseNote = buildSpelledStaffNote(clef, nextStep, null);
+      const baseNote = buildSpelledStaffNote(clef, nextStep, null, lang);
       const validAcc =
-        distractorAcc === 'sharp' && (baseNote.solfege === 'Mi' || baseNote.solfege === 'Si')
+        distractorAcc === 'sharp' && isNoSharpLetter(baseNote.solfege)
           ? null
-          : distractorAcc === 'flat' && (baseNote.solfege === 'Do' || baseNote.solfege === 'Fa')
+          : distractorAcc === 'flat' && isNoFlatLetter(baseNote.solfege)
             ? null
             : distractorAcc;
-      addDistractor(buildSpelledStaffNote(clef, nextStep, validAcc));
+      addDistractor(buildSpelledStaffNote(clef, nextStep, validAcc, lang));
     }
 
-    // Fill any remaining slot if needed
     while (distractorMap.size < 3) {
       const fallbackStep = randomInt(-4, 12);
-      addDistractor(buildSpelledStaffNote(clef, fallbackStep, null));
+      addDistractor(buildSpelledStaffNote(clef, fallbackStep, null, lang));
     }
 
     const letters: Array<'A' | 'B' | 'C' | 'D'> = ['A', 'B', 'C', 'D'];
@@ -1057,23 +1502,40 @@ export class CurriculumRepository {
       letter: letters[idx],
     }));
 
-    const clefTitle = clef === 'treble' ? 'Sol Anahtarı' : 'Fa Anahtarı';
+    const clefTitle = getClefDisplayName(clef, lang);
     const ledgerNote =
       target.diatonicStep <= -2
-        ? 'Alt Ek Çizgi'
+        ? en
+          ? 'Lower Ledger'
+          : 'Alt Ek Çizgi'
         : target.diatonicStep >= 10
-          ? 'Üst Ek Çizgi'
-          : 'Dizek İçi';
+          ? en
+            ? 'Upper Ledger'
+            : 'Üst Ek Çizgi'
+          : en
+            ? 'Inside Staff'
+            : 'Dizek İçi';
     const accLabel =
       target.accidental === 'sharp'
-        ? 'Diyez (♯)'
+        ? en
+          ? 'Sharp (♯)'
+          : 'Diyez (♯)'
         : target.accidental === 'flat'
-          ? 'Bemol (♭)'
+          ? en
+            ? 'Flat (♭)'
+            : 'Bemol (♭)'
           : target.accidental === 'natural'
-            ? 'Natürel (♮)'
-            : 'Doğal';
-    const anchorTip =
-      clef === 'treble'
+            ? en
+              ? 'Natural (♮)'
+              : 'Natürel (♮)'
+            : en
+              ? 'Natural'
+              : 'Doğal';
+    const anchorTip = en
+      ? clef === 'treble'
+        ? 'In Treble Clef, line 2 is G and the first ledger line below is Middle C.'
+        : 'In Bass Clef, line 4 between the dots is F and the first ledger line above is Middle C.'
+      : clef === 'treble'
         ? 'Sol Anahtarı’nda 2. çizgi Sol, ilk alt ek çizgi ise Orta Do’dur.'
         : 'Fa Anahtarı’nda iki noktanın arasındaki 4. çizgi Fa, ilk üst ek çizgi ise Orta Do’dur.';
 
@@ -1082,7 +1544,9 @@ export class CurriculumRepository {
       levelId: 1,
       kind: 'note_reading',
       category: 'note_reading',
-      prompt: 'Dizekteki notanın doğru adını seç (A, B, C, D)',
+      prompt: en
+        ? 'Choose the correct note name on the staff (A, B, C, D)'
+        : 'Dizekteki notanın doğru adını seç (A, B, C, D)',
       notes: [target.midi],
       clef,
       spelledNote: target,
@@ -1091,16 +1555,21 @@ export class CurriculumRepository {
       correctOptionId: targetKey,
       answerTitle: target.solfege,
       theoryDetail: `${clefTitle} · ${accLabel} · ${ledgerNote}`,
-      miyoHintText: `Bu nota ${clefTitle} üzerinde ${target.solfege} idi (${ledgerNote}). ${anchorTip}`,
+      miyoHintText: en
+        ? `This note was ${target.solfege} in ${clefTitle} (${ledgerNote}). ${anchorTip}`
+        : `Bu nota ${clefTitle} üzerinde ${target.solfege} idi (${ledgerNote}). ${anchorTip}`,
       rootLabel: target.solfege,
       presentationBadge: `${clefTitle} · ${ledgerNote}`,
     };
   }
 
-  private generateMultiClefQuestion(questionIndex = 0, previousAnswerId?: string): EarQuestion {
-    // Interleave Clef Recognition (~35%, always on Q1/Q4/Q7/Q10) with 4-Clef Note Reading (~65%)
+  private generateMultiClefQuestion(
+    questionIndex = 0,
+    previousAnswerId?: string,
+    lang: Language = getLanguage()
+  ): EarQuestion {
+    const en = lang === 'en';
     const isClefRecognition = questionIndex % 3 === 0;
-
     const allClefs: ClefType[] = ['treble', 'alto', 'tenor', 'bass'];
 
     if (isClefRecognition) {
@@ -1111,45 +1580,79 @@ export class CurriculumRepository {
         sublabel: string;
         anchorMidi: number;
         anchorRule: string;
-      }> = [
-        {
-          clef: 'treble',
-          id: 'clef-treble',
-          label: 'Sol Anahtarı',
-          sublabel: 'G Anahtarı',
-          anchorMidi: 67, // G4
-          anchorRule: 'Kıvrımı 2. çizgiyi (Sol4) sarar.',
-        },
-        {
-          clef: 'alto',
-          id: 'clef-alto',
-          label: 'Alto Do Anahtarı',
-          sublabel: 'Viyola · C Anahtarı',
-          anchorMidi: 60, // C4
-          anchorRule: 'Orta girintisi 3. çizgiyi (Orta Do) gösterir.',
-        },
-        {
-          clef: 'tenor',
-          id: 'clef-tenor',
-          label: 'Tenor Do Anahtarı',
-          sublabel: 'Viyolonsel / Fagot · C Anahtarı',
-          anchorMidi: 60, // C4
-          anchorRule: 'Orta girintisi 4. çizgiyi (Orta Do) gösterir.',
-        },
-        {
-          clef: 'bass',
-          id: 'clef-bass',
-          label: 'Fa Anahtarı',
-          sublabel: 'F Anahtarı',
-          anchorMidi: 53, // F3
-          anchorRule: 'İki noktası 4. çizgiyi (Fa3) ortalar.',
-        },
-      ];
+      }> = en
+        ? [
+            {
+              clef: 'treble',
+              id: 'clef-treble',
+              label: 'Treble Clef',
+              sublabel: 'G Clef',
+              anchorMidi: 67,
+              anchorRule: 'Its spiral curls around the 2nd line (G4).',
+            },
+            {
+              clef: 'alto',
+              id: 'clef-alto',
+              label: 'Alto Clef',
+              sublabel: 'Viola · C Clef',
+              anchorMidi: 60,
+              anchorRule: 'Its center notch points to the 3rd line (Middle C).',
+            },
+            {
+              clef: 'tenor',
+              id: 'clef-tenor',
+              label: 'Tenor Clef',
+              sublabel: 'Cello / Bassoon · C Clef',
+              anchorMidi: 60,
+              anchorRule: 'Its center notch points to the 4th line (Middle C).',
+            },
+            {
+              clef: 'bass',
+              id: 'clef-bass',
+              label: 'Bass Clef',
+              sublabel: 'F Clef',
+              anchorMidi: 53,
+              anchorRule: 'Its two dots straddle the 4th line (F3).',
+            },
+          ]
+        : [
+            {
+              clef: 'treble',
+              id: 'clef-treble',
+              label: 'Sol Anahtarı',
+              sublabel: 'G Anahtarı',
+              anchorMidi: 67,
+              anchorRule: 'Kıvrımı 2. çizgiyi (Sol4) sarar.',
+            },
+            {
+              clef: 'alto',
+              id: 'clef-alto',
+              label: 'Alto Do Anahtarı',
+              sublabel: 'Viyola · C Anahtarı',
+              anchorMidi: 60,
+              anchorRule: 'Orta girintisi 3. çizgiyi (Orta Do) gösterir.',
+            },
+            {
+              clef: 'tenor',
+              id: 'clef-tenor',
+              label: 'Tenor Do Anahtarı',
+              sublabel: 'Viyolonsel / Fagot · C Anahtarı',
+              anchorMidi: 60,
+              anchorRule: 'Orta girintisi 4. çizgiyi (Orta Do) gösterir.',
+            },
+            {
+              clef: 'bass',
+              id: 'clef-bass',
+              label: 'Fa Anahtarı',
+              sublabel: 'F Anahtarı',
+              anchorMidi: 53,
+              anchorRule: 'İki noktası 4. çizgiyi (Fa3) ortalar.',
+            },
+          ];
 
       const filteredSpecs = previousAnswerId
         ? clefSpecs.filter((s) => s.id !== previousAnswerId)
         : clefSpecs;
-      // Slightly prioritize Alto & Tenor recognition while covering all 4 clefs
       const weightedSpecs = [
         ...filteredSpecs,
         ...filteredSpecs.filter((s) => s.clef === 'alto' || s.clef === 'tenor'),
@@ -1170,7 +1673,9 @@ export class CurriculumRepository {
         levelId: 11,
         kind: 'note_reading',
         category: 'multi_clef_reading',
-        prompt: 'Dizekteki müzik anahtarını tanı ve seç (A, B, C, D)',
+        prompt: en
+          ? 'Identify the musical clef shown on the staff (A, B, C, D)'
+          : 'Dizekteki müzik anahtarını tanı ve seç (A, B, C, D)',
         notes: [],
         clef: spec.clef,
         hideClefLabel: true,
@@ -1180,13 +1685,14 @@ export class CurriculumRepository {
         correctOptionId: spec.id,
         answerTitle: spec.label,
         theoryDetail: `${spec.label} · ${spec.anchorRule}`,
-        miyoHintText: `Bu işaret ${spec.label} idi. ${spec.anchorRule}`,
+        miyoHintText: en
+          ? `This symbol is the ${spec.label}. ${spec.anchorRule}`
+          : `Bu işaret ${spec.label} idi. ${spec.anchorRule}`,
         rootLabel: spec.label,
-        presentationBadge: 'Anahtar Tanıma · 4 Anahtar',
+        presentationBadge: en ? 'Clef Recognition · 4 Clefs' : 'Anahtar Tanıma · 4 Anahtar',
       };
     }
 
-    // 4-Clef Note Reading (weighted toward Alto Do & Tenor Do + Sol & Fa)
     const clefPool: ClefType[] = ['alto', 'alto', 'tenor', 'tenor', 'treble', 'bass'];
     const clef: ClefType = pickRandom(clefPool);
     const minStep = clef === 'alto' || clef === 'tenor' ? -2 : -4;
@@ -1194,18 +1700,18 @@ export class CurriculumRepository {
 
     const buildCandidate = (): SpelledStaffNote => {
       const step = randomInt(minStep, maxStep);
-      const plain = buildSpelledStaffNote(clef, step, null);
+      const plain = buildSpelledStaffNote(clef, step, null, lang);
       const letter = plain.solfege;
       const roll = Math.random();
       let accidental: StaffAccidental = null;
       if (roll < 0.22) {
-        accidental = letter !== 'Mi' && letter !== 'Si' ? 'sharp' : null;
+        accidental = !isNoSharpLetter(letter) ? 'sharp' : null;
       } else if (roll < 0.44) {
-        accidental = letter !== 'Do' && letter !== 'Fa' ? 'flat' : null;
+        accidental = !isNoFlatLetter(letter) ? 'flat' : null;
       } else if (roll < 0.5) {
         accidental = 'natural';
       }
-      return buildSpelledStaffNote(clef, step, accidental);
+      return buildSpelledStaffNote(clef, step, accidental, lang);
     };
 
     const pitchChoiceKey = (note: SpelledStaffNote): string => {
@@ -1221,9 +1727,9 @@ export class CurriculumRepository {
     }
 
     const formatSublabel = (note: SpelledStaffNote): string => {
-      if (note.accidental === 'sharp') return 'Diyez';
-      if (note.accidental === 'flat') return 'Bemol';
-      return 'Doğal';
+      if (note.accidental === 'sharp') return en ? 'Sharp' : 'Diyez';
+      if (note.accidental === 'flat') return en ? 'Flat' : 'Bemol';
+      return en ? 'Natural' : 'Doğal';
     };
 
     const targetKey = pitchChoiceKey(target);
@@ -1239,39 +1745,37 @@ export class CurriculumRepository {
     const distractorAcc: StaffAccidental =
       target.accidental === 'sharp' || target.accidental === 'flat' ? target.accidental : null;
 
-    // 1. Cross-clef trap (e.g., reading Alto Do as Tenor Do or Sol!)
     const otherClefs = allClefs
       .filter((c) => c !== clef)
       .sort(() => Math.random() - 0.5);
     for (const trapClef of otherClefs) {
-      const trapPlain = buildSpelledStaffNote(trapClef, target.diatonicStep, null);
+      const trapPlain = buildSpelledStaffNote(trapClef, target.diatonicStep, null, lang);
       const trapAcc =
-        distractorAcc === 'sharp' && (trapPlain.solfege === 'Mi' || trapPlain.solfege === 'Si')
+        distractorAcc === 'sharp' && isNoSharpLetter(trapPlain.solfege)
           ? null
-          : distractorAcc === 'flat' && (trapPlain.solfege === 'Do' || trapPlain.solfege === 'Fa')
+          : distractorAcc === 'flat' && isNoFlatLetter(trapPlain.solfege)
             ? null
             : distractorAcc;
-      addDistractor(buildSpelledStaffNote(trapClef, target.diatonicStep, trapAcc));
+      addDistractor(buildSpelledStaffNote(trapClef, target.diatonicStep, trapAcc, lang));
       if (distractorMap.size >= 2) break;
     }
 
-    // 2. Wrong accidental or neighboring step
     const stepOffsets = [-1, 1, -2, 2, 3, -3].sort(() => Math.random() - 0.5);
     for (const off of stepOffsets) {
       if (distractorMap.size >= 3) break;
       const nextStep = Math.max(minStep, Math.min(maxStep, target.diatonicStep + off));
-      const baseNote = buildSpelledStaffNote(clef, nextStep, null);
+      const baseNote = buildSpelledStaffNote(clef, nextStep, null, lang);
       const validAcc =
-        distractorAcc === 'sharp' && (baseNote.solfege === 'Mi' || baseNote.solfege === 'Si')
+        distractorAcc === 'sharp' && isNoSharpLetter(baseNote.solfege)
           ? null
-          : distractorAcc === 'flat' && (baseNote.solfege === 'Do' || baseNote.solfege === 'Fa')
+          : distractorAcc === 'flat' && isNoFlatLetter(baseNote.solfege)
             ? null
             : distractorAcc;
-      addDistractor(buildSpelledStaffNote(clef, nextStep, validAcc));
+      addDistractor(buildSpelledStaffNote(clef, nextStep, validAcc, lang));
     }
 
     while (distractorMap.size < 3) {
-      addDistractor(buildSpelledStaffNote(clef, randomInt(minStep, maxStep), null));
+      addDistractor(buildSpelledStaffNote(clef, randomInt(minStep, maxStep), null, lang));
     }
 
     const letters: Array<'A' | 'B' | 'C' | 'D'> = ['A', 'B', 'C', 'D'];
@@ -1285,23 +1789,44 @@ export class CurriculumRepository {
       letter: letters[idx],
     }));
 
-    const clefTitle = getClefDisplayName(clef);
+    const clefTitle = getClefDisplayName(clef, lang);
     const ledgerNote =
       target.diatonicStep <= -2
-        ? 'Alt Ek Çizgi'
+        ? en
+          ? 'Lower Ledger'
+          : 'Alt Ek Çizgi'
         : target.diatonicStep >= 10
-          ? 'Üst Ek Çizgi'
-          : 'Dizek İçi';
+          ? en
+            ? 'Upper Ledger'
+            : 'Üst Ek Çizgi'
+          : en
+            ? 'Inside Staff'
+            : 'Dizek İçi';
     const accLabel =
       target.accidental === 'sharp'
-        ? 'Diyez (♯)'
+        ? en
+          ? 'Sharp (♯)'
+          : 'Diyez (♯)'
         : target.accidental === 'flat'
-          ? 'Bemol (♭)'
+          ? en
+            ? 'Flat (♭)'
+            : 'Bemol (♭)'
           : target.accidental === 'natural'
-            ? 'Natürel (♮)'
-            : 'Doğal';
-    const anchorTip =
-      clef === 'treble'
+            ? en
+              ? 'Natural (♮)'
+              : 'Natürel (♮)'
+            : en
+              ? 'Natural'
+              : 'Doğal';
+    const anchorTip = en
+      ? clef === 'treble'
+        ? 'In Treble Clef, line 2 is G4.'
+        : clef === 'alto'
+          ? 'In Alto Clef, line 3 is Middle C (C4).'
+          : clef === 'tenor'
+            ? 'In Tenor Clef, line 4 is Middle C (C4).'
+            : 'In Bass Clef, line 4 is F3.'
+      : clef === 'treble'
         ? 'Sol Anahtarı’nda 2. çizgi Sol4’tür.'
         : clef === 'alto'
           ? 'Alto Do Anahtarı’nda 3. çizgi Orta Do (Do4)’dur.'
@@ -1314,7 +1839,9 @@ export class CurriculumRepository {
       levelId: 11,
       kind: 'note_reading',
       category: 'multi_clef_reading',
-      prompt: `${clefTitle} üzerindeki notayı oku (A, B, C, D)`,
+      prompt: en
+        ? `Read the note in ${clefTitle} (A, B, C, D)`
+        : `${clefTitle} üzerindeki notayı oku (A, B, C, D)`,
       notes: [target.midi],
       clef,
       spelledNote: target,
@@ -1323,86 +1850,118 @@ export class CurriculumRepository {
       correctOptionId: targetKey,
       answerTitle: target.solfege,
       theoryDetail: `${clefTitle} · ${accLabel} · ${ledgerNote}`,
-      miyoHintText: `Bu nota ${clefTitle} üzerinde ${target.solfege} idi (${ledgerNote}). ${anchorTip}`,
+      miyoHintText: en
+        ? `This note was ${target.solfege} in ${clefTitle} (${ledgerNote}). ${anchorTip}`
+        : `Bu nota ${clefTitle} üzerinde ${target.solfege} idi (${ledgerNote}). ${anchorTip}`,
       rootLabel: target.solfege,
       presentationBadge: `${clefTitle} · ${ledgerNote}`,
     };
   }
 
-  private generateConsonanceDissonanceQuestion(questionIndex = 0): EarQuestion {
-    // Refill naturally mixed deck on new session (index 0) or whenever empty
+  private generateConsonanceDissonanceQuestion(
+    questionIndex = 0,
+    lang: Language = getLanguage()
+  ): EarQuestion {
+    const en = lang === 'en';
     if (questionIndex === 0 || this.consonanceDeck.length === 0) {
       this.consonanceDeck = buildMixedConsonanceDeck();
     }
-    const targetQuality = this.consonanceDeck.shift() ?? (Math.random() < 0.5 ? 'consonant' : 'dissonant');
+    const targetQuality =
+      this.consonanceDeck.shift() ?? (Math.random() < 0.5 ? 'consonant' : 'dissonant');
 
-    const qualityPool = CONSONANCE_DISSONANCE_LIBRARY.filter((item) => item.quality === targetQuality);
+    const lib = getConsonanceDissonanceLibrary(lang);
+    const qualityPool = lib.filter((item) => item.quality === targetQuality);
     const filtered = this.lastConsonanceSpecId
       ? qualityPool.filter((item) => item.id !== this.lastConsonanceSpecId)
       : qualityPool;
     const spec = pickRandom(filtered.length > 0 ? filtered : qualityPool);
     this.lastConsonanceSpecId = spec.id;
 
-    // Choose comfortable treble staff range (C4=60 through A4=69) so both notes read cleanly on the staff
-    const maxRoot = Math.min(69, 79 - spec.semitones); // keep top note <= G5 (79)
+    const maxRoot = Math.min(69, 79 - spec.semitones);
     const rootMidi = randomInt(60, Math.max(60, maxRoot));
     const upperMidi = rootMidi + spec.semitones;
     const notes = [rootMidi, upperMidi];
 
-    const options: AnswerOption[] = [
-      {
-        id: 'consonant',
-        label: 'Konsonans (Uyumlu)',
-        sublabel: 'Dingin, kaynaşan ve dengeli tını',
-        letter: 'A',
-      },
-      {
-        id: 'dissonant',
-        label: 'Disonans (Uyumsuz)',
-        sublabel: 'Gerilimli, sürtünmeli ve çözülme isteyen',
-        letter: 'B',
-      },
-    ];
+    const options: AnswerOption[] = en
+      ? [
+          {
+            id: 'consonant',
+            label: 'Consonance',
+            sublabel: 'Smooth, blended, and restful ring',
+            letter: 'A',
+          },
+          {
+            id: 'dissonant',
+            label: 'Dissonance',
+            sublabel: 'Tense, vibrant, wanting to resolve',
+            letter: 'B',
+          },
+        ]
+      : [
+          {
+            id: 'consonant',
+            label: 'Konsonans (Uyumlu)',
+            sublabel: 'Dingin, kaynaşan ve dengeli tını',
+            letter: 'A',
+          },
+          {
+            id: 'dissonant',
+            label: 'Disonans (Uyumsuz)',
+            sublabel: 'Gerilimli, sürtünmeli ve çözülme isteyen',
+            letter: 'B',
+          },
+        ];
 
-    const notePair = `${midiToSolfege(rootMidi)} – ${midiToSolfege(upperMidi)}`;
-    const qualityTitle = spec.quality === 'consonant' ? 'Konsonans (Uyumlu)' : 'Disonans (Uyumsuz)';
+    const notePair = `${midiToSolfege(rootMidi, true, lang)} – ${midiToSolfege(upperMidi, true, lang)}`;
+    const qualityTitle =
+      spec.quality === 'consonant'
+        ? en
+          ? 'Consonance'
+          : 'Konsonans (Uyumlu)'
+        : en
+          ? 'Dissonance'
+          : 'Disonans (Uyumsuz)';
 
     return {
       id: `q-l3-cd-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       levelId: 3,
       kind: 'consonance_dissonance',
       category: 'consonance_dissonance',
-      prompt: 'Dizekteki bu iki ses Konsonans mı, Disonans mı?',
+      prompt: en
+        ? 'Are these two notes Consonant or Dissonant?'
+        : 'Dizekteki bu iki ses Konsonans mı, Disonans mı?',
       notes,
       clef: 'treble',
       defaultPlayback: 'harmonic',
       options,
       correctOptionId: spec.quality,
       answerTitle: `${qualityTitle} · ${spec.intervalLabel}`,
-      theoryDetail: `${notePair} · ${spec.intervalLabel} (${spec.semitones} yt) · ${spec.subclassLabel}`,
-      miyoHintText: `${notePair} bir ${spec.intervalLabel} aralığıdır ve ${qualityTitle} sayılır. ${spec.tip}`,
-      rootLabel: midiToSolfege(rootMidi),
-      presentationBadge: 'Sol Anahtarı · Armonik İki Ses',
+      theoryDetail: `${notePair} · ${spec.intervalLabel} (${spec.semitones} ${en ? 'st' : 'yt'}) · ${spec.subclassLabel}`,
+      miyoHintText: en
+        ? `${notePair} forms a ${spec.intervalLabel}, which is ${qualityTitle}. ${spec.tip}`
+        : `${notePair} bir ${spec.intervalLabel} aralığıdır ve ${qualityTitle} sayılır. ${spec.tip}`,
+      rootLabel: midiToSolfege(rootMidi, true, lang),
+      presentationBadge: en ? 'Treble Clef · Harmonic Dyad' : 'Sol Anahtarı · Armonik İki Ses',
     };
   }
 
   private generateIntervalQuestion(
     levelId: 4 | 5 | 6,
     intervalTier: 1 | 2 | 3,
-    previousAnswerId?: string
+    previousAnswerId?: string,
+    lang: Language = getLanguage()
   ): EarQuestion {
-    // Tier 1 (Level 4): 2nds & 3rds
-    // Tier 2 (Level 5): Cumulative 2nds & 3rds + 4ths, Triton & 5ths (weighted ~68% toward 4ths & 5ths)
-    // Tier 3 (Level 6): Wide intervals (6ths, 7ths & Octave)
+    const en = lang === 'en';
+    const intervalLib = getIntervalLibrary(lang);
     const optionPool =
       intervalTier === 2
-        ? INTERVAL_LIBRARY.filter((i) => i.level === 1 || i.level === 2)
-        : INTERVAL_LIBRARY.filter((i) => i.level === intervalTier);
+        ? intervalLib.filter((i) => i.level === 1 || i.level === 2)
+        : intervalLib.filter((i) => i.level === intervalTier);
 
     let samplingPool = optionPool;
     if (intervalTier === 2) {
-      const focusPool = INTERVAL_LIBRARY.filter((i) => i.level === 2);
-      const reviewPool = INTERVAL_LIBRARY.filter((i) => i.level === 1);
+      const focusPool = intervalLib.filter((i) => i.level === 2);
+      const reviewPool = intervalLib.filter((i) => i.level === 1);
       samplingPool = Math.random() < 0.68 ? focusPool : reviewPool;
     }
 
@@ -1411,28 +1970,26 @@ export class CurriculumRepository {
       : samplingPool;
     const spec = pickRandom(filtered.length > 0 ? filtered : samplingPool);
 
-    // Cover all 12 chromatic root pitch classes (C4=60 through B4=71)
     const rootMidi = randomInt(60, 71);
     const upperMidi = rootMidi + spec.semitones;
 
-    // Mix melodic ascending, melodic descending, and harmonic playback
     const modeRoll = Math.random();
     let defaultPlayback: PlaybackStyle = 'melodic';
     let notes = [rootMidi, upperMidi];
-    let presentationBadge = 'Melodik Çıkıcı';
+    let presentationBadge = en ? 'Melodic Ascending' : 'Melodik Çıkıcı';
 
     if (modeRoll < 0.42) {
       defaultPlayback = 'melodic';
       notes = [rootMidi, upperMidi];
-      presentationBadge = 'Melodik Çıkıcı';
+      presentationBadge = en ? 'Melodic Ascending' : 'Melodik Çıkıcı';
     } else if (modeRoll < 0.65) {
       defaultPlayback = 'melodic';
       notes = [upperMidi, rootMidi];
-      presentationBadge = 'Melodik İnici';
+      presentationBadge = en ? 'Melodic Descending' : 'Melodik İnici';
     } else {
       defaultPlayback = 'harmonic';
       notes = [rootMidi, upperMidi];
-      presentationBadge = 'Armonik (Aynı Anda)';
+      presentationBadge = en ? 'Harmonic (Simultaneous)' : 'Armonik (Aynı Anda)';
     }
 
     const options: AnswerOption[] = optionPool.map((item) => ({
@@ -1441,7 +1998,7 @@ export class CurriculumRepository {
       sublabel: item.shortLabel,
     }));
 
-    const noteNames = `${midiToSolfege(notes[0])} – ${midiToSolfege(notes[1])}`;
+    const noteNames = `${midiToSolfege(notes[0], true, lang)} – ${midiToSolfege(notes[1], true, lang)}`;
     const category =
       intervalTier === 1
         ? 'basic_intervals'
@@ -1454,35 +2011,36 @@ export class CurriculumRepository {
       levelId,
       kind: 'interval',
       category,
-      prompt: 'Duyduğun aralığı seç',
+      prompt: en ? 'Identify the interval you hear' : 'Duyduğun aralığı seç',
       notes,
       defaultPlayback,
       options,
       correctOptionId: spec.id,
       answerTitle: spec.label,
-      theoryDetail: `${noteNames} · ${spec.semitones} yarım ton · ${presentationBadge}`,
-      miyoHintText: `Bu aralık ${spec.label} idi (${noteNames}). ${spec.characterTip}`,
-      rootLabel: midiToSolfege(rootMidi),
+      theoryDetail: en
+        ? `${noteNames} · ${spec.semitones} ${spec.semitones === 1 ? 'semitone' : 'semitones'} · ${presentationBadge}`
+        : `${noteNames} · ${spec.semitones} yarım ton · ${presentationBadge}`,
+      miyoHintText: en
+        ? `That interval was a ${spec.label} (${noteNames}). ${spec.characterTip}`
+        : `Bu aralık ${spec.label} idi (${noteNames}). ${spec.characterTip}`,
+      rootLabel: midiToSolfege(rootMidi, true, lang),
       presentationBadge,
     };
   }
 
-  private generateMultiNoteQuestion(questionIndex: number): EarQuestion {
-    // Progressive 2-note dyads first, then 3-note structures (Konservatuvar Hazırlık)
-    // In exams: Q1-Q5 are 2-note, Q6-Q10 are 3-note. In practice: alternating progressively.
+  private generateMultiNoteQuestion(questionIndex: number, lang: Language = getLanguage()): EarQuestion {
+    const en = lang === 'en';
     const isThreeNote = questionIndex >= 5 || (questionIndex >= 2 && questionIndex % 2 === 1);
     const targetNoteCount = isThreeNote ? 3 : 2;
 
-    // Keep all notes cleanly inside treble staff & 2-octave playable piano (C4=60 to A5=81)
     let notes: number[] = [];
 
     if (targetNoteCount === 2) {
-      const rootMidi = randomInt(60, 71); // All 12 chromatic roots
+      const rootMidi = randomInt(60, 71);
       const allowedSpans = [2, 3, 4, 5, 6, 7, 8, 9, 10, 12];
       const span = pickRandom(allowedSpans);
       notes = [rootMidi, rootMidi + span];
     } else {
-      // Conservatory 3-note structures: major, minor, diminished, augmented, sus4, quartal
       const rootMidi = randomInt(60, 71);
       const shapes = [
         [0, 4, 7],
@@ -1496,43 +2054,59 @@ export class CurriculumRepository {
       ];
       const shape = pickRandom(shapes);
       notes = shape.map((s) => rootMidi + s);
-      // Keep highest note <= C6 (84)
       if (notes[notes.length - 1] > 84) {
         notes = notes.map((n) => n - 12);
       }
     }
 
     notes.sort((a, b) => a - b);
-    const solfegeList = notes.map((n) => midiToSolfege(n)).join(' – ');
+    const solfegeList = notes.map((n) => midiToSolfege(n, true, lang)).join(' – ');
+    const lowNote = midiToSolfege(notes[0], true, lang);
+    const highNote = midiToSolfege(notes[notes.length - 1], true, lang);
 
     return {
       id: `q-l7-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       levelId: 7,
       kind: 'multi_note',
       category: 'multi_note',
-      prompt: `Aynı anda basılan ${targetNoteCount} sesi piyano tuşlarından bul`,
+      prompt: en
+        ? `Find all ${targetNoteCount} simultaneous notes on the piano`
+        : `Aynı anda basılan ${targetNoteCount} sesi piyano tuşlarından bul`,
       notes,
       defaultPlayback: 'harmonic',
       targetNoteCount,
-      referenceMidi: 60, // Do4 reference pitch
+      referenceMidi: 60,
       answerTitle: solfegeList,
-      theoryDetail: `${targetNoteCount} sesli yapı · Bas: ${midiToSolfege(notes[0])} · Tiz: ${midiToSolfege(notes[notes.length - 1])}`,
-      miyoHintText: `Doğru sesler ${solfegeList}. Önce en pes ses ${midiToSolfege(notes[0])}'i, sonra üst sesleri tek tek dinle.`,
-      rootLabel: midiToSolfege(notes[0]),
-      presentationBadge: targetNoteCount === 2 ? 'İki Ses (Çift Ses)' : 'Üç Ses (Konservatuvar)',
+      theoryDetail: en
+        ? `${targetNoteCount}-note chord · Bass: ${lowNote} · Top: ${highNote}`
+        : `${targetNoteCount} sesli yapı · Bas: ${lowNote} · Tiz: ${highNote}`,
+      miyoHintText: en
+        ? `The correct notes were ${solfegeList}. Listen for the lowest pitch (${lowNote}) first, then pick out the upper tones.`
+        : `Doğru sesler ${solfegeList}. Önce en pes ses ${lowNote}'i, sonra üst sesleri tek tek dinle.`,
+      rootLabel: lowNote,
+      presentationBadge: en
+        ? targetNoteCount === 2
+          ? '2-Note Dyad'
+          : '3-Note Conservatory Chord'
+        : targetNoteCount === 2
+          ? 'İki Ses (Çift Ses)'
+          : 'Üç Ses (Konservatuvar)',
     };
   }
 
-  private generateChordQuestion(previousAnswerId?: string): EarQuestion {
+  private generateChordQuestion(previousAnswerId?: string, lang: Language = getLanguage()): EarQuestion {
+    const en = lang === 'en';
+    const chordLib = getChordLibrary(lang);
     const filtered = previousAnswerId
-      ? CHORD_LIBRARY.filter((c) => c.id !== previousAnswerId)
-      : CHORD_LIBRARY;
-    const spec = pickRandom(filtered.length > 0 ? filtered : CHORD_LIBRARY);
+      ? chordLib.filter((c) => c.id !== previousAnswerId)
+      : chordLib;
+    const spec = pickRandom(filtered.length > 0 ? filtered : chordLib);
 
-    // All 12 chromatic roots centered comfortably (F3=53 to E4=64)
     const rootMidi = randomInt(56, 67);
-    const inversionIndex = pickRandom([0, 0, 1, 2]); // Root position + 1st & 2nd inversions
-    const inversionLabels = ['Kök Durum', '1. Çevrim', '2. Çevrim'];
+    const inversionIndex = pickRandom([0, 0, 1, 2]);
+    const inversionLabels = en
+      ? ['Root Position', '1st Inversion', '2nd Inversion']
+      : ['Kök Durum', '1. Çevrim', '2. Çevrim'];
 
     const notes = spec.intervals.map((iv) => rootMidi + iv);
     for (let i = 0; i < inversionIndex; i++) {
@@ -1543,7 +2117,6 @@ export class CurriculumRepository {
     }
     notes.sort((a, b) => a - b);
 
-    // Keep chord inside pleasant piano & treble clef register (C4=60..C6=84 or G3=55..G5=79)
     while (notes[notes.length - 1] > 81) {
       for (let i = 0; i < notes.length; i++) notes[i] -= 12;
     }
@@ -1551,58 +2124,66 @@ export class CurriculumRepository {
       for (let i = 0; i < notes.length; i++) notes[i] += 12;
     }
 
-    const options: AnswerOption[] = CHORD_LIBRARY.map((c) => ({
+    const options: AnswerOption[] = chordLib.map((c) => ({
       id: c.id,
       label: c.label,
       sublabel: c.shortLabel,
     }));
 
-    const solfegeNotes = notes.map((n) => midiToSolfege(n, false)).join(' – ');
+    const solfegeNotes = notes.map((n) => midiToSolfege(n, false, lang)).join(' – ');
     const invLabel = inversionLabels[inversionIndex];
+    const rootName = midiToSolfege(rootMidi, false, lang);
 
     return {
       id: `q-l9-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       levelId: 9,
       kind: 'chord',
       category: 'chords',
-      prompt: 'Duyduğun akorun türünü seç',
+      prompt: en ? 'Identify the chord quality you hear' : 'Duyduğun akorun türünü seç',
       notes,
       defaultPlayback: 'harmonic',
       options,
       correctOptionId: spec.id,
-      answerTitle: `${midiToSolfege(rootMidi, false)} ${spec.label}`,
-      theoryDetail: `${invLabel} · Sesler: ${solfegeNotes}`,
-      miyoHintText: `Bu akor ${midiToSolfege(rootMidi, false)} ${spec.label} (${invLabel}) idi. ${spec.characterTip}`,
-      rootLabel: midiToSolfege(rootMidi, false),
+      answerTitle: `${rootName} ${spec.label}`,
+      theoryDetail: en
+        ? `${invLabel} · Notes: ${solfegeNotes}`
+        : `${invLabel} · Sesler: ${solfegeNotes}`,
+      miyoHintText: en
+        ? `This chord was ${rootName} ${spec.label} (${invLabel}). ${spec.characterTip}`
+        : `Bu akor ${rootName} ${spec.label} (${invLabel}) idi. ${spec.characterTip}`,
+      rootLabel: rootName,
       presentationBadge: invLabel,
     };
   }
 
-  private generateCadenceQuestion(previousAnswerId?: string): EarQuestion {
+  private generateCadenceQuestion(previousAnswerId?: string, lang: Language = getLanguage()): EarQuestion {
+    const en = lang === 'en';
+    const cadenceLib = getCadenceLibrary(lang);
     const filtered = previousAnswerId
-      ? CADENCE_LIBRARY.filter((c) => c.id !== previousAnswerId)
-      : CADENCE_LIBRARY;
-    const spec = pickRandom(filtered.length > 0 ? filtered : CADENCE_LIBRARY);
+      ? cadenceLib.filter((c) => c.id !== previousAnswerId)
+      : cadenceLib;
+    const spec = pickRandom(filtered.length > 0 ? filtered : cadenceLib);
 
-    // All 12 chromatic major tonalities (C4=60 to B4=71)
     const tonicMidi = randomInt(60, 71);
     const progression = buildCadenceProgression(tonicMidi, spec);
     const finalChord = progression[progression.length - 1];
 
-    const options: AnswerOption[] = CADENCE_LIBRARY.map((c) => ({
+    const options: AnswerOption[] = cadenceLib.map((c) => ({
       id: c.id,
       label: c.label,
       sublabel: c.shortLabel,
     }));
 
-    const tonalityName = `${midiToSolfege(tonicMidi, false)} Majör`;
+    const tonalityName = `${midiToSolfege(tonicMidi, false, lang)} ${en ? 'Major' : 'Majör'}`;
 
     return {
       id: `q-l10-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       levelId: 10,
       kind: 'cadence',
       category: 'cadences',
-      prompt: 'Akor yürüyüşünün sonundaki kadans türünü belirle',
+      prompt: en
+        ? 'Identify the cadence at the end of the progression'
+        : 'Akor yürüyüşünün sonundaki kadans türünü belirle',
       notes: finalChord,
       progression,
       progressionLabels: spec.romanLabels,
@@ -1610,28 +2191,38 @@ export class CurriculumRepository {
       options,
       correctOptionId: spec.id,
       answerTitle: spec.label,
-      theoryDetail: `${tonalityName} · Yürüyüş: ${spec.shortLabel}`,
-      miyoHintText: `Bu yürüyüş ${spec.label} (${spec.shortLabel}) ile bitti. ${spec.characterTip}`,
+      theoryDetail: en
+        ? `${tonalityName} · Progression: ${spec.shortLabel}`
+        : `${tonalityName} · Yürüyüş: ${spec.shortLabel}`,
+      miyoHintText: en
+        ? `This progression ended with a ${spec.label} (${spec.shortLabel}). ${spec.characterTip}`
+        : `Bu yürüyüş ${spec.label} (${spec.shortLabel}) ile bitti. ${spec.characterTip}`,
       rootLabel: tonalityName,
       presentationBadge: tonalityName,
     };
   }
 
-  private generateDictationQuestion(questionIndex: number): EarQuestion {
-    // Musical conservatory dictation scales within treble staff sweet spot (C4=60 to G5=79)
-    const tonalities: Array<{ name: string; tonic: number; scale: number[] }> = [
-      { name: 'Do Majör', tonic: 60, scale: [60, 62, 64, 65, 67, 69, 71, 72] },
-      { name: 'Sol Majör', tonic: 67, scale: [64, 66, 67, 69, 71, 72, 74, 76] },
-      { name: 'Fa Majör', tonic: 65, scale: [60, 62, 64, 65, 67, 69, 70, 72, 74] },
-      { name: 'La Minör', tonic: 69, scale: [64, 65, 67, 69, 71, 72, 74, 76] },
-      { name: 'Re Minör', tonic: 62, scale: [62, 64, 65, 67, 69, 70, 72, 74] },
-    ];
+  private generateDictationQuestion(questionIndex: number, lang: Language = getLanguage()): EarQuestion {
+    const en = lang === 'en';
+    const tonalities: Array<{ name: string; tonic: number; scale: number[] }> = en
+      ? [
+          { name: 'C Major', tonic: 60, scale: [60, 62, 64, 65, 67, 69, 71, 72] },
+          { name: 'G Major', tonic: 67, scale: [64, 66, 67, 69, 71, 72, 74, 76] },
+          { name: 'F Major', tonic: 65, scale: [60, 62, 64, 65, 67, 69, 70, 72, 74] },
+          { name: 'A Minor', tonic: 69, scale: [64, 65, 67, 69, 71, 72, 74, 76] },
+          { name: 'D Minor', tonic: 62, scale: [62, 64, 65, 67, 69, 70, 72, 74] },
+        ]
+      : [
+          { name: 'Do Majör', tonic: 60, scale: [60, 62, 64, 65, 67, 69, 71, 72] },
+          { name: 'Sol Majör', tonic: 67, scale: [64, 66, 67, 69, 71, 72, 74, 76] },
+          { name: 'Fa Majör', tonic: 65, scale: [60, 62, 64, 65, 67, 69, 70, 72, 74] },
+          { name: 'La Minör', tonic: 69, scale: [64, 65, 67, 69, 71, 72, 74, 76] },
+          { name: 'Re Minör', tonic: 62, scale: [62, 64, 65, 67, 69, 70, 72, 74] },
+        ];
 
     const key = pickRandom(tonalities);
-    // Start with 3 notes for early questions, expand to 4 notes progressively
     const noteCount = questionIndex >= 4 || questionIndex % 2 === 1 ? 4 : 3;
 
-    // Build a singable melodic contour starting on tonic or dominant, avoiding awkward leaps
     const startCandidates = key.scale.filter((m) => m === key.tonic || m === key.tonic + 7);
     const firstNote = pickRandom(startCandidates.length > 0 ? startCandidates : [key.tonic]);
     const notes: number[] = [firstNote];
@@ -1642,33 +2233,40 @@ export class CurriculumRepository {
       const validNext = key.scale.filter((candidate, idx) => {
         if (candidate === prev) return false;
         const stepDist = Math.abs(idx - prevIdx);
-        return stepDist >= 1 && stepDist <= 3; // stepwise or musical 3rd/4th leap
+        return stepDist >= 1 && stepDist <= 3;
       });
       notes.push(pickRandom(validNext.length > 0 ? validNext : key.scale));
     }
 
-    const solfegeSeq = notes.map((m) => midiToSolfege(m)).join(' – ');
+    const solfegeSeq = notes.map((m) => midiToSolfege(m, true, lang)).join(' – ');
+    const firstLabel = midiToSolfege(notes[0], true, lang);
 
     return {
       id: `q-l8-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       levelId: 8,
       kind: 'dictation',
       category: 'dictation',
-      prompt: `Duyduğun ${noteCount} notalık ezgiyi dizek üzerine sırayla işaretle`,
+      prompt: en
+        ? `Notate the ${noteCount}-note melody onto the staff in order`
+        : `Duyduğun ${noteCount} notalık ezgiyi dizek üzerine sırayla işaretle`,
       notes,
       defaultPlayback: 'melodic',
       targetNoteCount: noteCount,
       referenceMidi: notes[0],
       answerTitle: solfegeSeq,
-      theoryDetail: `${key.name} · İlk ses: ${midiToSolfege(notes[0])} · ${noteCount} nota`,
-      miyoHintText: `Doğru ezgi ${solfegeSeq} idi. İlk ses ${midiToSolfege(notes[0])}’dan başlayarak adım adım tekrar dinleyelim.`,
+      theoryDetail: en
+        ? `${key.name} · First note: ${firstLabel} · ${noteCount} notes`
+        : `${key.name} · İlk ses: ${firstLabel} · ${noteCount} nota`,
+      miyoHintText: en
+        ? `The melody was ${solfegeSeq}. Let’s listen step by step starting from ${firstLabel}.`
+        : `Doğru ezgi ${solfegeSeq} idi. İlk ses ${firstLabel}’dan başlayarak adım adım tekrar dinleyelim.`,
       rootLabel: key.name,
-      presentationBadge: `${key.name} · ${noteCount} Nota`,
+      presentationBadge: `${key.name} · ${noteCount} ${en ? 'Notes' : 'Nota'}`,
     };
   }
 
-  private generateTimeSignatureQuestion(questionIndex: number): EarQuestion {
-    // Progressive difficulty wave: Kolay (Q1, Q3) -> Orta (Q5, Q7) -> İleri (Q9), then mixed cycle
+  private generateTimeSignatureQuestion(questionIndex: number, lang: Language = getLanguage()): EarQuestion {
+    const en = lang === 'en';
     const tsStep = Math.floor(questionIndex / 2);
     const tier: 'easy' | 'medium' | 'hard' =
       tsStep <= 1
@@ -1683,44 +2281,57 @@ export class CurriculumRepository {
                 ? 'medium'
                 : 'hard';
 
-    const tierPool = TIME_SIGNATURE_LIBRARY.filter((m) => m.difficulty === tier);
+    const lib = getTimeSignatureLibrary(lang);
+    const tierPool = lib.filter((m) => m.difficulty === tier);
     const filtered = this.lastTimeSignatureId
       ? tierPool.filter((m) => m.id !== this.lastTimeSignatureId)
       : tierPool;
     const spec = pickRandom(filtered.length > 0 ? filtered : tierPool);
     this.lastTimeSignatureId = spec.id;
 
-    const options: AnswerOption[] = [
-      { id: '2/4', label: '2/4', sublabel: '2 dörtlük vuruş', letter: 'A' },
-      { id: '3/4', label: '3/4', sublabel: '3 dörtlük vuruş', letter: 'B' },
-      { id: '4/4', label: '4/4', sublabel: '4 dörtlük vuruş', letter: 'C' },
-    ];
+    const options: AnswerOption[] = en
+      ? [
+          { id: '2/4', label: '2/4', sublabel: '2 quarter beats', letter: 'A' },
+          { id: '3/4', label: '3/4', sublabel: '3 quarter beats', letter: 'B' },
+          { id: '4/4', label: '4/4', sublabel: '4 quarter beats', letter: 'C' },
+        ]
+      : [
+          { id: '2/4', label: '2/4', sublabel: '2 dörtlük vuruş', letter: 'A' },
+          { id: '3/4', label: '3/4', sublabel: '3 dörtlük vuruş', letter: 'B' },
+          { id: '4/4', label: '4/4', sublabel: '4 dörtlük vuruş', letter: 'C' },
+        ];
 
     return {
       id: `q-l2-ts-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       levelId: 2,
       kind: 'time_signature',
       category: 'rhythm',
-      prompt: 'Bu ölçünün doğru ölçü sayısını seç (2/4, 3/4, 4/4)',
+      prompt: en
+        ? 'Choose the correct time signature for this bar (2/4, 3/4, 4/4)'
+        : 'Bu ölçünün doğru ölçü sayısını seç (2/4, 3/4, 4/4)',
       notes: [],
       timeSignatureData: spec,
       defaultPlayback: 'rhythm',
       options,
       correctOptionId: spec.timeSignature,
-      answerTitle: `${spec.timeSignature} Ölçü`,
+      answerTitle: en ? `${spec.timeSignature} Meter` : `${spec.timeSignature} Ölçü`,
       theoryDetail: `${spec.formulaText} · ${spec.mathProof}`,
-      miyoHintText: `Bu ölçü ${spec.timeSignature} idi (${spec.mathProof}). ${spec.tip}`,
+      miyoHintText: en
+        ? `This bar is in ${spec.timeSignature} (${spec.mathProof}). ${spec.tip}`
+        : `Bu ölçü ${spec.timeSignature} idi (${spec.mathProof}). ${spec.tip}`,
       rootLabel: spec.timeSignature,
-      presentationBadge: `Ölçü Sayısı · ${spec.difficultyLabel}`,
+      presentationBadge: en
+        ? `Time Signature · ${spec.difficultyLabel}`
+        : `Ölçü Sayısı · ${spec.difficultyLabel}`,
     };
   }
 
-  private generateRhythmQuestion(previousAnswerId?: string): EarQuestion {
+  private generateRhythmQuestion(previousAnswerId?: string, lang: Language = getLanguage()): EarQuestion {
+    const en = lang === 'en';
+    const lib = getRhythmLibrary(lang);
     const excludeId = this.lastRhythmPatternId ?? previousAnswerId;
-    const filtered = excludeId
-      ? RHYTHM_LIBRARY.filter((r) => r.id !== excludeId)
-      : RHYTHM_LIBRARY;
-    const spec = pickRandom(filtered.length > 0 ? filtered : RHYTHM_LIBRARY);
+    const filtered = excludeId ? lib.filter((r) => r.id !== excludeId) : lib;
+    const spec = pickRandom(filtered.length > 0 ? filtered : lib);
     this.lastRhythmPatternId = spec.id;
 
     return {
@@ -1728,14 +2339,20 @@ export class CurriculumRepository {
       levelId: 2,
       kind: 'rhythm',
       category: 'rhythm',
-      prompt: `${spec.timeSignature} ölçüsündeki tartımı dinle ve vuruş pediyle tekrarla`,
+      prompt: en
+        ? `Listen to the ${spec.timeSignature} rhythm and tap it back on the pad`
+        : `${spec.timeSignature} ölçüsündeki tartımı dinle ve vuruş pediyle tekrarla`,
       notes: [],
       rhythm: spec,
       defaultPlayback: 'rhythm',
       correctOptionId: spec.id,
       answerTitle: `${spec.name} (${spec.timeSignature})`,
-      theoryDetail: `${spec.notationSymbols.join('  ')} · Tartım: ${spec.syllableGuide}`,
-      miyoHintText: `Bu kalıp ${spec.name} idi (${spec.syllableGuide}). ${spec.characterTip}`,
+      theoryDetail: en
+        ? `${spec.notationSymbols.join('  ')} · Count: ${spec.syllableGuide}`
+        : `${spec.notationSymbols.join('  ')} · Tartım: ${spec.syllableGuide}`,
+      miyoHintText: en
+        ? `This pattern was ${spec.name} (${spec.syllableGuide}). ${spec.characterTip}`
+        : `Bu kalıp ${spec.name} idi (${spec.syllableGuide}). ${spec.characterTip}`,
       rootLabel: spec.timeSignature,
       presentationBadge: `${spec.timeSignature} · ${spec.bpm} BPM`,
     };

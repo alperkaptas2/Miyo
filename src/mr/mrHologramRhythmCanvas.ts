@@ -4,6 +4,7 @@ import {
   RhythmPatternData,
   TimeSignatureQuestionData,
 } from '../types/music';
+import { isEn } from '../i18n';
 
 function isHollow(val: RhythmNoteValue): boolean {
   return val === 'whole' || val === 'half' || val === 'dotted_half';
@@ -99,6 +100,10 @@ export class MRHologramRhythmPanel {
     if (this.mesh.visible) this.redraw();
   }
 
+  public refreshLanguage(): void {
+    if (this.mesh.visible) this.redraw();
+  }
+
   public hide(): void {
     this.mesh.visible = false;
     this.activeMeasure = null;
@@ -155,7 +160,13 @@ export class MRHologramRhythmPanel {
     ctx.font = '700 28px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
-    ctx.fillText(`HOLOGRAFİK ÖLÇÜ ANALİZİ · ${data.difficultyLabel.toUpperCase()}`, 48, 34);
+    ctx.fillText(
+      isEn()
+        ? `HOLOGRAPHIC METER ANALYSIS · ${data.difficultyLabel.toUpperCase()}`
+        : `HOLOGRAFİK ÖLÇÜ ANALİZİ · ${data.difficultyLabel.toUpperCase()}`,
+      48,
+      34
+    );
 
     if (this.revealed) {
       ctx.fillStyle = '#34D399';
@@ -406,7 +417,9 @@ export class MRHologramRhythmPanel {
     ctx.fillText(
       this.revealed
         ? data.formulaText
-        : 'Ölçüdeki vuruşları topla ve öndeki 3B 2/4 · 3/4 · 4/4 tuşlarından birine dokun',
+        : isEn()
+          ? 'Add up the beats in the bar and tap 2/4 · 3/4 · 4/4 on the 3D pads in front'
+          : 'Ölçüdeki vuruşları topla ve öndeki 3B 2/4 · 3/4 · 4/4 tuşlarından birine dokun',
       W * 0.5,
       H - 28
     );
@@ -428,7 +441,7 @@ export class MRHologramRhythmPanel {
         beatsPerMeasure: clampedBeats,
         bpm: pattern.bpm,
         difficulty: 'medium',
-        difficultyLabel: 'Orta',
+        difficultyLabel: isEn() ? 'Medium' : 'Orta',
         groups: pattern.notationGroups,
         formulaText: `${pattern.name} · ${pattern.syllableGuide} (${pattern.bpm} BPM)`,
         mathProof: `${pattern.timeSignature} · ${pattern.bpm} BPM`,
@@ -446,7 +459,13 @@ export class MRHologramRhythmPanel {
     ctx.font = '700 28px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
-    ctx.fillText(`CANLI TARTIM TEKRARI · ${pattern.timeSignature} · ${pattern.bpm} BPM`, 48, 34);
+    ctx.fillText(
+      isEn()
+        ? `LIVE RHYTHM ECHO · ${pattern.timeSignature} · ${pattern.bpm} BPM`
+        : `CANLI TARTIM TEKRARI · ${pattern.timeSignature} · ${pattern.bpm} BPM`,
+      48,
+      34
+    );
 
     // Beat Timeline Grid
     ctx.strokeStyle = 'rgba(45, 212, 191, 0.55)';
@@ -508,7 +527,9 @@ export class MRHologramRhythmPanel {
     ctx.fillText(
       this.revealed
         ? `${pattern.name} · ${pattern.syllableGuide}`
-        : 'Tartımı dinle, ardından 🥁 Tekrarla’ya basıp 3B vuruş pedine vur!',
+        : isEn()
+          ? 'Listen to the rhythm, then tap 🥁 Repeat and strike the 3D drum pad!'
+          : 'Tartımı dinle, ardından 🥁 Tekrarla’ya basıp 3B vuruş pedine vur!',
       W * 0.5,
       H - 36
     );

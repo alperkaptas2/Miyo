@@ -1,3 +1,4 @@
+import { getLanguage, Language } from '../i18n';
 import { RhythmMeasureGroup, TimeSignatureQuestionData } from '../types/music';
 
 // Compact, mathematically exact group builders (all values in quarter-note beats)
@@ -86,7 +87,7 @@ const gDottedEighthSixteenth = (): RhythmMeasureGroup => ({
   breakdownLabel: '1',
 });
 
-const gEighthTriplet = (): RhythmMeasureGroup => ({
+const gEighthTriplet = (lang: Language = 'tr'): RhythmMeasureGroup => ({
   items: [
     { value: 'eighth', beats: 1 / 3 },
     { value: 'eighth', beats: 1 / 3 },
@@ -94,10 +95,10 @@ const gEighthTriplet = (): RhythmMeasureGroup => ({
   ],
   totalBeats: 1,
   triplet: true,
-  breakdownLabel: '1 (3’leme)',
+  breakdownLabel: lang === 'en' ? '1 (Triplet)' : '1 (3’leme)',
 });
 
-const gQuarterTriplet = (): RhythmMeasureGroup => ({
+const gQuarterTriplet = (lang: Language = 'tr'): RhythmMeasureGroup => ({
   items: [
     { value: 'quarter', beats: 2 / 3 },
     { value: 'quarter', beats: 2 / 3 },
@@ -105,8 +106,157 @@ const gQuarterTriplet = (): RhythmMeasureGroup => ({
   ],
   totalBeats: 2,
   triplet: true,
-  breakdownLabel: '2 (3’leme)',
+  breakdownLabel: lang === 'en' ? '2 (Triplet)' : '2 (3’leme)',
 });
+
+interface TimeSignatureCopy {
+  formulaText: string;
+  mathProof: string;
+  tip: string;
+}
+
+const EN_TIME_SIGNATURE_COPY: Record<string, TimeSignatureCopy> = {
+  ts_e_44_whole: {
+    formulaText: 'Whole note = 4 quarter beats',
+    mathProof: '4 = 4 beats → 4/4',
+    tip: 'An open stemless whole note fills 4 quarter-note beats on its own.',
+  },
+  ts_e_44_half_half: {
+    formulaText: 'Half (2) + Half (2)',
+    mathProof: '2 + 2 = 4 beats → 4/4',
+    tip: 'Each half note lasts 2 beats; two half notes add up to 4 beats (4/4).',
+  },
+  ts_e_44_half_q_q: {
+    formulaText: 'Half (2) + Quarter (1) + Quarter (1)',
+    mathProof: '2 + 1 + 1 = 4 beats → 4/4',
+    tip: 'A half note gives 2 beats and two quarter notes add 1 beat each: 4/4.',
+  },
+  ts_e_44_four_q: {
+    formulaText: '4 Quarter notes (1 + 1 + 1 + 1)',
+    mathProof: '1 + 1 + 1 + 1 = 4 beats → 4/4',
+    tip: 'Each solid quarter note equals 1 beat; 4 quarter notes make 4/4.',
+  },
+  ts_e_34_half_q: {
+    formulaText: 'Half (2) + Quarter (1)',
+    mathProof: '2 + 1 = 3 beats → 3/4',
+    tip: 'A half note (2 beats) plus a quarter note (1 beat) creates a 3/4 waltz bar.',
+  },
+  ts_e_34_three_q: {
+    formulaText: '3 Quarter notes (1 + 1 + 1)',
+    mathProof: '1 + 1 + 1 = 3 beats → 3/4',
+    tip: 'Three quarter notes add up to 3 quarter-note beats: 3/4 time.',
+  },
+  ts_e_34_q_half: {
+    formulaText: 'Quarter (1) + Half (2)',
+    mathProof: '1 + 2 = 3 beats → 3/4',
+    tip: 'A quarter note (1 beat) followed by a half note (2 beats) equals 3/4.',
+  },
+  ts_e_24_half: {
+    formulaText: 'Half note = 2 quarter beats',
+    mathProof: '2 = 2 beats → 2/4',
+    tip: 'A single hollow stemmed half note lasts 2 beats, filling a 2/4 bar.',
+  },
+  ts_e_24_two_q: {
+    formulaText: 'Quarter (1) + Quarter (1)',
+    mathProof: '1 + 1 = 2 beats → 2/4',
+    tip: 'Two quarter notes form a steady 2-beat march bar in 2/4.',
+  },
+  ts_m_34_dotted_half: {
+    formulaText: 'Dotted Half (2 + 1 = 3 beats)',
+    mathProof: '3 = 3 beats → 3/4',
+    tip: 'A dot adds half the note’s value: half (2) + half of it (1) = 3 beats (3/4).',
+  },
+  ts_m_44_dotted_half_q: {
+    formulaText: 'Dotted Half (3) + Quarter (1)',
+    mathProof: '3 + 1 = 4 beats → 4/4',
+    tip: 'A dotted half note (3 beats) plus a quarter note (1 beat) equals 4/4.',
+  },
+  ts_m_24_dotted_q_eighth: {
+    formulaText: 'Dotted Quarter (1.5) + Eighth (0.5)',
+    mathProof: '1.5 + 0.5 = 2 beats → 2/4',
+    tip: 'A dotted quarter (1.5 beats) paired with a single eighth (0.5) makes 2/4.',
+  },
+  ts_m_34_dotted_q_eighth_q: {
+    formulaText: 'Dotted Quarter (1.5) + Eighth (0.5) + Quarter (1)',
+    mathProof: '1.5 + 0.5 + 1 = 3 beats → 3/4',
+    tip: 'Dotted quarter + eighth (2 beats) plus a quarter note (1 beat) equals 3/4.',
+  },
+  ts_m_44_dotted_q_eighth_half: {
+    formulaText: 'Dotted Quarter (1.5) + Eighth (0.5) + Half (2)',
+    mathProof: '1.5 + 0.5 + 2 = 4 beats → 4/4',
+    tip: 'The first two notes (1.5 + 0.5 = 2) plus the half note (2) give 4/4.',
+  },
+  ts_m_24_eighths_sixteenths: {
+    formulaText: '2 Eighths (1) + 4 Sixteenths (1)',
+    mathProof: '1 + 1 = 2 beats → 2/4',
+    tip: 'Two beamed eighths equal 1 beat and four sixteenths equal 1 beat: 2/4.',
+  },
+  ts_m_34_q_eighths_sixteenths: {
+    formulaText: 'Quarter (1) + 2 Eighths (1) + 4 Sixteenths (1)',
+    mathProof: '1 + 1 + 1 = 3 beats → 3/4',
+    tip: 'Each group fills 1 full quarter beat; 3 groups complete a 3/4 bar.',
+  },
+  ts_m_44_half_eighths_ankara: {
+    formulaText: 'Half (2) + 2 Eighths (1) + Eighth + 2 Sixteenths (1)',
+    mathProof: '2 + 1 + 1 = 4 beats → 4/4',
+    tip: 'Half (2), two eighths (1), and one eighth + two sixteenths (1) total 4/4.',
+  },
+  ts_m_34_karaman_q_eighths: {
+    formulaText: '2 Sixteenths + Eighth (1) + Quarter (1) + 2 Eighths (1)',
+    mathProof: '1 + 1 + 1 = 3 beats → 3/4',
+    tip: 'Two sixteenths + one eighth equal 1 beat; with a quarter and two eighths that’s 3/4.',
+  },
+  ts_h_24_triplet_q: {
+    formulaText: 'Eighth Triplet (1) + Quarter (1)',
+    mathProof: '1 (Triplet) + 1 = 2 beats → 2/4',
+    tip: 'An eighth-note triplet (3 eighths marked with “3”) takes 1 quarter beat: 1 + 1 = 2/4.',
+  },
+  ts_h_24_dotted8_16_triplet: {
+    formulaText: 'Dotted 8th + 16th (1) + Eighth Triplet (1)',
+    mathProof: '1 + 1 (Triplet) = 2 beats → 2/4',
+    tip: 'Dotted eighth (0.75) + sixteenth (0.25) = 1 beat; an eighth triplet is 1 beat: 2/4.',
+  },
+  ts_h_24_quarter_triplet: {
+    formulaText: 'Quarter Triplet (3 quarters in 2 beats)',
+    mathProof: '2 (Quarter Triplet) = 2 beats → 2/4',
+    tip: 'A quarter-note triplet fits 3 quarter notes into 2 beats, filling a 2/4 measure.',
+  },
+  ts_h_34_half_triplet: {
+    formulaText: 'Half (2) + Eighth Triplet (1)',
+    mathProof: '2 + 1 (Triplet) = 3 beats → 3/4',
+    tip: 'A half note lasts 2 beats and an eighth triplet lasts 1 beat: 2 + 1 = 3/4.',
+  },
+  ts_h_34_dotted_q_8_triplet: {
+    formulaText: 'Dotted Quarter (1.5) + Eighth (0.5) + Eighth Triplet (1)',
+    mathProof: '1.5 + 0.5 + 1 (Triplet) = 3 beats → 3/4',
+    tip: 'Dotted quarter + eighth (2 beats) plus an eighth triplet (1 beat) total 3/4.',
+  },
+  ts_h_34_quarter_triplet_q: {
+    formulaText: 'Quarter Triplet (2) + Quarter (1)',
+    mathProof: '2 (Quarter Triplet) + 1 = 3 beats → 3/4',
+    tip: 'A quarter triplet spans 2 beats and the final quarter note adds 1 beat: 3/4.',
+  },
+  ts_h_44_dotted_q_8_triplet_16s: {
+    formulaText: 'Dotted Quarter (1.5) + 8th (0.5) + 8th Triplet (1) + 4×16th (1)',
+    mathProof: '1.5 + 0.5 + 1 + 1 = 4 beats → 4/4',
+    tip: '1.5 + 0.5 = 2 beats; adding an eighth triplet (1) and four sixteenths (1) makes 4/4.',
+  },
+  ts_h_44_half_dotted8_16_triplet: {
+    formulaText: 'Half (2) + Dotted 8th + 16th (1) + Eighth Triplet (1)',
+    mathProof: '2 + 1 + 1 (Triplet) = 4 beats → 4/4',
+    tip: 'Half (2), dotted eighth + sixteenth (1), and an eighth triplet (1) total 4/4.',
+  },
+  ts_h_44_quarter_triplet_ankara_q: {
+    formulaText: 'Quarter Triplet (2) + 8th + 2×16th (1) + Quarter (1)',
+    mathProof: '2 (Triplet) + 1 + 1 = 4 beats → 4/4',
+    tip: 'Quarter triplet (2), eighth + two sixteenths (1), and quarter (1) add up to 4/4.',
+  },
+  ts_h_44_dotted_half_triplet: {
+    formulaText: 'Dotted Half (3) + Eighth Triplet (1)',
+    mathProof: '3 + 1 (Triplet) = 4 beats → 4/4',
+    tip: 'A dotted half note (3 beats) plus an eighth triplet (1 beat) equals 4/4.',
+  },
+};
 
 /**
  * Progressive conservatory bank of 28 measures spanning Easy → Medium → Hard:
@@ -457,6 +607,29 @@ export const TIME_SIGNATURE_LIBRARY: TimeSignatureQuestionData[] = [
     tip: "Noktalı ikilik 3 vuruş, sekizlik üçleme 1 vuruş sürer: 3 + 1 = 4/4.",
   },
 ];
+
+export function getTimeSignatureLibrary(lang: Language = getLanguage()): TimeSignatureQuestionData[] {
+  if (lang === 'tr') return TIME_SIGNATURE_LIBRARY;
+  return TIME_SIGNATURE_LIBRARY.map((item) => {
+    const enCopy = EN_TIME_SIGNATURE_COPY[item.id];
+    const diffLabel =
+      item.difficulty === 'easy' ? 'Easy' : item.difficulty === 'medium' ? 'Medium' : 'Advanced';
+    return {
+      ...item,
+      difficultyLabel: diffLabel,
+      groups: item.groups.map((grp) =>
+        grp.triplet
+          ? grp.totalBeats === 2
+            ? gQuarterTriplet('en')
+            : gEighthTriplet('en')
+          : grp
+      ),
+      formulaText: enCopy?.formulaText ?? item.formulaText,
+      mathProof: enCopy?.mathProof ?? item.mathProof,
+      tip: enCopy?.tip ?? item.tip,
+    };
+  });
+}
 
 /**
  * Flattens a TimeSignatureQuestionData's groups into exact playback events (startBeat, durationBeats).

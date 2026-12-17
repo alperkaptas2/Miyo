@@ -1,4 +1,5 @@
 import React from 'react';
+import { useLanguage } from '../i18n';
 import { ClefType, midiToStaffPosition, StaffAccidental } from '../types/music';
 import { TrebleClefStaffGlyph } from './TrebleClefIcon';
 
@@ -45,6 +46,8 @@ export const MusicalStaff: React.FC<MusicalStaffProps> = ({
   prominent = false,
   className = '',
 }) => {
+  const lang = useLanguage();
+  const en = lang === 'en';
   // Staff vertical geometry (ample headroom for 2-3 ledger lines above & below):
   // 5 staff lines: step 8 at y=56, step 6 at y=68, step 4 at y=80, step 2 at y=92, step 0 at y=104
   const STEP_Y = 6; // 6px per diatonic step (12px between adjacent lines)
@@ -53,7 +56,7 @@ export const MusicalStaff: React.FC<MusicalStaffProps> = ({
 
   const sortedNotes = [...notes]
     .map((n) => {
-      const fallbackPos = midiToStaffPosition(n.midi);
+      const fallbackPos = midiToStaffPosition(n.midi, lang);
       const diatonicStep = n.diatonicStep ?? fallbackPos.diatonicStep;
       const accidental = n.accidental !== undefined ? n.accidental : fallbackPos.accidental;
       const fullName = n.displayLabel ?? fallbackPos.fullName;
@@ -119,14 +122,24 @@ export const MusicalStaff: React.FC<MusicalStaffProps> = ({
   };
 
   const clefLabel = hideClefLabel
-    ? 'Anahtar Tanıma'
+    ? en
+      ? 'Clef Recognition'
+      : 'Anahtar Tanıma'
     : clef === 'bass'
-      ? 'Fa Anahtarlı Dizek'
+      ? en
+        ? 'Bass Clef Staff'
+        : 'Fa Anahtarlı Dizek'
       : clef === 'alto'
-        ? 'Alto Do Anahtarlı Dizek'
+        ? en
+          ? 'Alto Clef Staff'
+          : 'Alto Do Anahtarlı Dizek'
         : clef === 'tenor'
-          ? 'Tenor Do Anahtarlı Dizek'
-          : 'Sol Anahtarlı Dizek';
+          ? en
+            ? 'Tenor Clef Staff'
+            : 'Tenor Do Anahtarlı Dizek'
+          : en
+            ? 'Treble Clef Staff'
+            : 'Sol Anahtarlı Dizek';
 
   const getAccidentalGlyph = (acc: StaffAccidental): string | null => {
     if (acc === 'sharp') return '♯';
@@ -238,7 +251,7 @@ export const MusicalStaff: React.FC<MusicalStaffProps> = ({
               fillOpacity="0.65"
               fontFamily="Plus Jakarta Sans, sans-serif"
             >
-              {emptyHint ?? 'Sesler burada dizeğe yerleşir'}
+              {emptyHint ?? (en ? 'Notes will appear here on the staff' : 'Sesler burada dizeğe yerleşir')}
             </text>
           )}
 

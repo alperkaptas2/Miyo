@@ -1,3 +1,5 @@
+import { getLanguage, Language } from '../i18n';
+
 export type MiyoMood = 'idle' | 'talking' | 'happy' | 'hint';
 
 export type AppTab = 'home' | 'exercise' | 'metronome' | 'piano' | 'mr' | 'stats';
@@ -8,7 +10,19 @@ export type LevelId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
 
 export type ClefType = 'treble' | 'alto' | 'tenor' | 'bass';
 
-export function getClefDisplayName(clef: ClefType): string {
+export function getClefDisplayName(clef: ClefType, lang: Language = getLanguage()): string {
+  if (lang === 'en') {
+    switch (clef) {
+      case 'treble':
+        return 'Treble Clef';
+      case 'alto':
+        return 'Alto Clef';
+      case 'tenor':
+        return 'Tenor Clef';
+      case 'bass':
+        return 'Bass Clef';
+    }
+  }
   switch (clef) {
     case 'treble':
       return 'Sol Anahtarı';
@@ -119,7 +133,7 @@ export interface TimeSignatureQuestionData {
   timeSignature: '2/4' | '3/4' | '4/4';
   beatsPerMeasure: 2 | 3 | 4;
   difficulty: 'easy' | 'medium' | 'hard';
-  difficultyLabel: 'Kolay' | 'Orta' | 'İleri';
+  difficultyLabel: string;
   bpm: number;
   groups: RhythmMeasureGroup[];
   formulaText: string;
@@ -259,7 +273,31 @@ export const SOLFEGE_PREFERRED = [
   'Si',
 ] as const;
 
+export const NOTE_NAMES_PREFERRED_EN = [
+  'C',
+  'C♯',
+  'D',
+  'E♭',
+  'E',
+  'F',
+  'F♯',
+  'G',
+  'A♭',
+  'A',
+  'B♭',
+  'B',
+] as const;
+
 export const DIATONIC_SOLFEGE = ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si'] as const;
+export const DIATONIC_NOTES_EN = ['C', 'D', 'E', 'F', 'G', 'A', 'B'] as const;
+
+export function getPreferredNoteNames(lang: Language = getLanguage()): readonly string[] {
+  return lang === 'en' ? NOTE_NAMES_PREFERRED_EN : SOLFEGE_PREFERRED;
+}
+
+export function getDiatonicNoteNames(lang: Language = getLanguage()): readonly string[] {
+  return lang === 'en' ? DIATONIC_NOTES_EN : DIATONIC_SOLFEGE;
+}
 
 export const BLACK_KEY_PCS = new Set([1, 3, 6, 8, 10]);
 
@@ -271,9 +309,9 @@ export function midiToOctave(midi: number): number {
   return Math.floor(midi / 12) - 1;
 }
 
-export function midiToSolfege(midi: number, includeOctave = true): string {
+export function midiToSolfege(midi: number, includeOctave = true, lang: Language = getLanguage()): string {
   const pc = ((midi % 12) + 12) % 12;
-  const name = SOLFEGE_PREFERRED[pc];
+  const name = getPreferredNoteNames(lang)[pc];
   return includeOctave ? `${name}${midiToOctave(midi)}` : name;
 }
 
@@ -303,35 +341,36 @@ export function diatonicStepToMidi(
  * Line 1 = E4 (0), Line 2 = G4 (2), Line 3 = B4 (4), Line 4 = D5 (6), Line 5 = F5 (8).
  * Middle C (C4 = 60) = -2 (first ledger line below).
  */
-export function midiToStaffPosition(midi: number): StaffNotePosition {
+export function midiToStaffPosition(midi: number, lang: Language = getLanguage()): StaffNotePosition {
   const pc = ((midi % 12) + 12) % 12;
   const octave = midiToOctave(midi);
 
   const pcMap: Array<{ diatonic: number; accidental: 'sharp' | 'flat' | null }> = [
-    { diatonic: 0, accidental: null },    // Do
-    { diatonic: 0, accidental: 'sharp' }, // Do#
-    { diatonic: 1, accidental: null },    // Re
-    { diatonic: 2, accidental: 'flat' },  // Mib
-    { diatonic: 2, accidental: null },    // Mi
-    { diatonic: 3, accidental: null },    // Fa
-    { diatonic: 3, accidental: 'sharp' }, // Fa#
-    { diatonic: 4, accidental: null },    // Sol
-    { diatonic: 5, accidental: 'flat' },  // Lab
-    { diatonic: 5, accidental: null },    // La
-    { diatonic: 6, accidental: 'flat' },  // Sib
-    { diatonic: 6, accidental: null },    // Si
+    { diatonic: 0, accidental: null },    // C / Do
+    { diatonic: 0, accidental: 'sharp' }, // C# / Do#
+    { diatonic: 1, accidental: null },    // D / Re
+    { diatonic: 2, accidental: 'flat' },  // Eb / Mib
+    { diatonic: 2, accidental: null },    // E / Mi
+    { diatonic: 3, accidental: null },    // F / Fa
+    { diatonic: 3, accidental: 'sharp' }, // F# / Fa#
+    { diatonic: 4, accidental: null },    // G / Sol
+    { diatonic: 5, accidental: 'flat' },  // Ab / Lab
+    { diatonic: 5, accidental: null },    // A / La
+    { diatonic: 6, accidental: 'flat' },  // Bb / Sib
+    { diatonic: 6, accidental: null },    // B / Si
   ];
 
   const mapped = pcMap[pc];
   const absoluteDiatonic = octave * 7 + mapped.diatonic;
   const diatonicStep = absoluteDiatonic - 30;
+  const noteName = getPreferredNoteNames(lang)[pc];
 
   return {
     midi,
     diatonicStep,
     accidental: mapped.accidental,
-    solfege: SOLFEGE_PREFERRED[pc],
-    fullName: `${SOLFEGE_PREFERRED[pc]}${octave}`,
+    solfege: noteName,
+    fullName: `${noteName}${octave}`,
   };
 }
 
@@ -344,23 +383,24 @@ export function midiToStaffPosition(midi: number): StaffNotePosition {
 export function buildSpelledStaffNote(
   clef: ClefType,
   diatonicStep: number,
-  accidental: StaffAccidental = null
+  accidental: StaffAccidental = null,
+  lang: Language = getLanguage()
 ): SpelledStaffNote {
   const baseAbsolute =
     clef === 'treble'
-      ? 30 // E4 = 4*7 + 2 (Line 2 = Sol4)
+      ? 30 // E4 = 4*7 + 2 (Line 2 = G4 / Sol4)
       : clef === 'alto'
-        ? 24 // F3 = 3*7 + 3 (Line 3 = Do4)
+        ? 24 // F3 = 3*7 + 3 (Line 3 = C4 / Do4)
         : clef === 'tenor'
-          ? 22 // D3 = 3*7 + 1 (Line 4 = Do4)
-          : 18; // G2 = 2*7 + 4 (Line 4 = Fa3)
+          ? 22 // D3 = 3*7 + 1 (Line 4 = C4 / Do4)
+          : 18; // G2 = 2*7 + 4 (Line 4 = F3 / Fa3)
   const absoluteDiatonic = baseAbsolute + diatonicStep;
   const octave = Math.floor(absoluteDiatonic / 7);
-  const letterIdx = ((absoluteDiatonic % 7) + 7) % 7; // 0=Do..6=Si
+  const letterIdx = ((absoluteDiatonic % 7) + 7) % 7; // 0=C/Do..6=B/Si
   const naturalSemitones = [0, 2, 4, 5, 7, 9, 11][letterIdx];
   const shift = accidental === 'sharp' ? 1 : accidental === 'flat' ? -1 : 0;
   const midi = (octave + 1) * 12 + naturalSemitones + shift;
-  const baseName = DIATONIC_SOLFEGE[letterIdx];
+  const baseName = getDiatonicNoteNames(lang)[letterIdx];
   const accSymbol = accidental === 'sharp' ? '♯' : accidental === 'flat' ? '♭' : '';
   const solfege = `${baseName}${accSymbol}`;
 

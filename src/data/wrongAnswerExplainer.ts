@@ -1,16 +1,58 @@
+import { getLanguage, Language } from '../i18n';
 import {
-  CADENCE_LIBRARY,
-  CHORD_LIBRARY,
-  CONSONANCE_DISSONANCE_LIBRARY,
-  INTERVAL_LIBRARY,
+  getCadenceLibrary,
+  getChordLibrary,
+  getConsonanceDissonanceLibrary,
+  getIntervalLibrary,
 } from './CurriculumRepository';
-import { EarQuestion, midiToSolfege } from '../types/music';
+import { EarQuestion, getClefDisplayName, midiToSolfege } from '../types/music';
 
 /**
- * Describes a diatonic step on a 5-line staff in plain Turkish
- * (0 = 1. çizgi, 1 = 1. aralık, ..., 8 = 5. çizgi, -2 = 1. alt ek çizgi, 10 = 1. üst ek çizgi).
+ * Describes a diatonic step on a 5-line staff in TR or EN
+ * (0 = 1st line, 1 = 1st space, ..., 8 = 5th line, -2 = 1st ledger line below, 10 = 1st ledger line above).
  */
-function describeStaffPosition(step: number): string {
+function describeStaffPosition(step: number, lang: Language): string {
+  if (lang === 'en') {
+    switch (step) {
+      case -4:
+        return 'on the 2nd ledger line below';
+      case -3:
+        return 'below the 1st ledger line';
+      case -2:
+        return 'on the 1st ledger line below';
+      case -1:
+        return 'just below the 1st line';
+      case 0:
+        return 'on the 1st line';
+      case 1:
+        return 'in the 1st space';
+      case 2:
+        return 'on the 2nd line';
+      case 3:
+        return 'in the 2nd space';
+      case 4:
+        return 'on the 3rd line';
+      case 5:
+        return 'in the 3rd space';
+      case 6:
+        return 'on the 4th line';
+      case 7:
+        return 'in the 4th space';
+      case 8:
+        return 'on the 5th line';
+      case 9:
+        return 'just above the 5th line';
+      case 10:
+        return 'on the 1st ledger line above';
+      case 11:
+        return 'above the 1st ledger line';
+      case 12:
+        return 'on the 2nd ledger line above';
+      default:
+        return step < 0 ? 'on the lower ledger lines' : 'on the upper ledger lines';
+    }
+  }
+
   switch (step) {
     case -4:
       return '2. alt ek çizgide';
@@ -51,7 +93,7 @@ function describeStaffPosition(step: number): string {
   }
 }
 
-const CHORD_SHORT_TRAIT: Record<string, string> = {
+const CHORD_SHORT_TRAIT_TR: Record<string, string> = {
   maj: 'parlak ve kararlı',
   min: 'yumuşak ve hüzünlü',
   dim: 'dar ve gergin',
@@ -61,63 +103,95 @@ const CHORD_SHORT_TRAIT: Record<string, string> = {
   dom7: 'çözülme isteyen 7’li',
 };
 
-const CADENCE_SHORT_TRAIT: Record<string, string> = {
+const CHORD_SHORT_TRAIT_EN: Record<string, string> = {
+  maj: 'bright and stable',
+  min: 'warm and melancholic',
+  dim: 'tight and tense',
+  aug: 'wide and suspended',
+  maj7: 'lush, glowing 7th',
+  min7: 'smooth minor 7th',
+  dom7: 'pulling to resolve',
+};
+
+const CADENCE_SHORT_TRAIT_TR: Record<string, string> = {
   authentic: 'V’ten I’e kesin kapanış',
   half: 'V akorunda askıda kalış',
   plagal: 'IV’ten I’e yumuşak kapanış',
   deceptive: 'V’ten vi’ye sürpriz yöneliş',
 };
 
+const CADENCE_SHORT_TRAIT_EN: Record<string, string> = {
+  authentic: 'conclusive V–I resolution',
+  half: 'open pause on V',
+  plagal: 'gentle IV–I Amen close',
+  deceptive: 'surprise V–vi turn',
+};
+
 /**
- * Generates a concise Turkish Miyo explanation contrasting the user's wrong choice
+ * Generates a concise Miyo explanation contrasting the user's wrong choice
  * with the correct answer for multiple-choice questions.
  */
 export function buildWrongChoiceExplanation(
   question: EarQuestion,
-  selectedOptionId: string
+  selectedOptionId: string,
+  lang: Language = getLanguage()
 ): string {
+  const en = lang === 'en';
   const chosenOption = question.options?.find((o) => o.id === selectedOptionId);
   const chosenLabel = chosenOption?.label ?? selectedOptionId;
 
   if (question.kind === 'note_reading') {
     if (question.hideClefLabel || question.correctOptionId?.startsWith('clef-')) {
-      const clefAnchorMap: Record<string, string> = {
-        'clef-treble': 'Sol Anahtarı’nın kıvrımı 2. çizgiyi (Sol4) sarar',
-        'clef-alto': 'Alto Do Anahtarı’nın orta girintisi 3. çizgiyi (Orta Do) gösterir',
-        'clef-tenor': 'Tenor Do Anahtarı’nın orta girintisi 4. çizgiyi (Orta Do) gösterir',
-        'clef-bass': 'Fa Anahtarı’nın iki noktası 4. çizgiyi (Fa3) ortalar',
-      };
+      const clefAnchorMap: Record<string, string> = en
+        ? {
+            'clef-treble': 'The Treble Clef curls around the 2nd line (G4)',
+            'clef-alto': 'The Alto Clef centers on the 3rd line (Middle C)',
+            'clef-tenor': 'The Tenor Clef centers on the 4th line (Middle C)',
+            'clef-bass': 'The Bass Clef’s two dots frame the 4th line (F3)',
+          }
+        : {
+            'clef-treble': 'Sol Anahtarı’nın kıvrımı 2. çizgiyi (Sol4) sarar',
+            'clef-alto': 'Alto Do Anahtarı’nın orta girintisi 3. çizgiyi (Orta Do) gösterir',
+            'clef-tenor': 'Tenor Do Anahtarı’nın orta girintisi 4. çizgiyi (Orta Do) gösterir',
+            'clef-bass': 'Fa Anahtarı’nın iki noktası 4. çizgiyi (Fa3) ortalar',
+          };
       const correctAnchor =
         (question.correctOptionId && clefAnchorMap[question.correctOptionId]) ||
-        `${question.answerTitle} kendi referans çizgisine oturur`;
-      return `Sen ${chosenLabel} seçtin; oysa dizekteki işaret ${question.answerTitle}. ${correctAnchor}.`;
+        (en
+          ? `${question.answerTitle} anchors to its own reference line`
+          : `${question.answerTitle} kendi referans çizgisine oturur`);
+      return en
+        ? `You picked ${chosenLabel}, but this symbol is the ${question.answerTitle}. ${correctAnchor}.`
+        : `Sen ${chosenLabel} seçtin; oysa dizekteki işaret ${question.answerTitle}. ${correctAnchor}.`;
     }
 
     if (question.spelledNote) {
       const target = question.spelledNote;
-      const clefTitle =
-        question.clef === 'bass'
-          ? 'Fa Anahtarı'
-          : question.clef === 'alto'
-            ? 'Alto Do Anahtarı'
-            : question.clef === 'tenor'
-              ? 'Tenor Do Anahtarı'
-              : 'Sol Anahtarı';
-      const posText = describeStaffPosition(target.diatonicStep);
+      const clefTitle = getClefDisplayName(question.clef ?? 'treble', lang);
+      const posText = describeStaffPosition(target.diatonicStep, lang);
       const chosenBase = chosenLabel.replace(/[♯♭♮]/g, '');
       const targetBase = target.solfege.replace(/[♯♭♮]/g, '');
 
       if (chosenBase === targetBase) {
-        const accDetail =
-          target.accidental === 'sharp'
+        const accDetail = en
+          ? target.accidental === 'sharp'
+            ? 'the sharp (♯) raises it by a half step'
+            : target.accidental === 'flat'
+              ? 'the flat (♭) lowers it by a half step'
+              : 'there is no sharp or flat, so it stays natural'
+          : target.accidental === 'sharp'
             ? 'önündeki diyez (♯) notayı yarım ses tizleştirir'
             : target.accidental === 'flat'
               ? 'önündeki bemol (♭) notayı yarım ses pesleştirir'
               : 'diyez veya bemol olmadığı için doğal halindedir';
-        return `Sen ${chosenLabel} seçtin; oysa notanın ${accDetail}, doğrusu ${target.solfege}.`;
+        return en
+          ? `You chose ${chosenLabel}, but ${accDetail} — the answer is ${target.solfege}.`
+          : `Sen ${chosenLabel} seçtin; oysa notanın ${accDetail}, doğrusu ${target.solfege}.`;
       }
 
-      return `Sen ${chosenLabel} seçtin; oysa ${clefTitle}’nda ${posText} duran bu nota ${target.solfege}.`;
+      return en
+        ? `You picked ${chosenLabel}, but in ${clefTitle}, the note ${posText} is ${target.solfege}.`
+        : `Sen ${chosenLabel} seçtin; oysa ${clefTitle}’nda ${posText} duran bu nota ${target.solfege}.`;
     }
   }
 
@@ -125,68 +199,107 @@ export function buildWrongChoiceExplanation(
     const ts = question.timeSignatureData;
     const chosenBeats = Number(selectedOptionId.split('/')[0]);
     const chosenDesc = Number.isFinite(chosenBeats)
-      ? `${chosenLabel} (${chosenBeats} vuruş)`
+      ? `${chosenLabel} (${chosenBeats} ${en ? 'beats' : 'vuruş'})`
       : chosenLabel;
-    return `Sen ${chosenDesc} seçtin; oysa bu ölçü toplam ${ts.beatsPerMeasure} vuruş (${ts.mathProof}), bu yüzden doğrusu ${ts.timeSignature}.`;
+    return en
+      ? `You picked ${chosenDesc}, but this bar adds up to ${ts.beatsPerMeasure} beats (${ts.mathProof}), so it’s ${ts.timeSignature}.`
+      : `Sen ${chosenDesc} seçtin; oysa bu ölçü toplam ${ts.beatsPerMeasure} vuruş (${ts.mathProof}), bu yüzden doğrusu ${ts.timeSignature}.`;
   }
 
   if (question.kind === 'consonance_dissonance') {
     const semitones =
       question.notes.length >= 2 ? Math.abs(question.notes[1] - question.notes[0]) : 0;
-    const spec = CONSONANCE_DISSONANCE_LIBRARY.find((item) => item.semitones === semitones);
+    const spec = getConsonanceDissonanceLibrary(lang).find((item) => item.semitones === semitones);
     const notePair =
       question.notes.length >= 2
-        ? `${midiToSolfege(question.notes[0], false)}–${midiToSolfege(question.notes[1], false)}`
+        ? `${midiToSolfege(question.notes[0], false, lang)}–${midiToSolfege(question.notes[1], false, lang)}`
         : '';
-    const chosenShort = selectedOptionId === 'consonant' ? 'Konsonans (Uyumlu)' : 'Disonans (Uyumsuz)';
+    const chosenShort =
+      selectedOptionId === 'consonant'
+        ? en
+          ? 'Consonance'
+          : 'Konsonans (Uyumlu)'
+        : en
+          ? 'Dissonance'
+          : 'Disonans (Uyumsuz)';
     const correctShort =
-      question.correctOptionId === 'consonant' ? 'Konsonans (Uyumlu)' : 'Disonans (Uyumsuz)';
-    const trait =
       question.correctOptionId === 'consonant'
+        ? en
+          ? 'Consonance'
+          : 'Konsonans (Uyumlu)'
+        : en
+          ? 'Dissonance'
+          : 'Disonans (Uyumsuz)';
+    const trait = en
+      ? question.correctOptionId === 'consonant'
+        ? 'blends smoothly with a calm, stable ring'
+        : 'creates tension and friction that wants to resolve'
+      : question.correctOptionId === 'consonant'
         ? 'dingin ve kaynaşan uyumlu bir tınıdır'
         : 'sürtünmeli, gerilimli ve çözülme isteyen uyumsuz bir tınıdır';
     const intervalDesc = spec ? `${spec.intervalLabel}${notePair ? ` (${notePair})` : ''}` : notePair;
-    return `Sen ${chosenShort} seçtin; oysa ${intervalDesc} ${trait}, yani doğrusu ${correctShort}.`;
+    return en
+      ? `You picked ${chosenShort}, but ${intervalDesc} ${trait} — so it’s ${correctShort}.`
+      : `Sen ${chosenShort} seçtin; oysa ${intervalDesc} ${trait}, yani doğrusu ${correctShort}.`;
   }
 
   if (question.kind === 'interval') {
-    const chosenSpec = INTERVAL_LIBRARY.find((i) => i.id === selectedOptionId);
-    const correctSpec = INTERVAL_LIBRARY.find((i) => i.id === question.correctOptionId);
+    const intervals = getIntervalLibrary(lang);
+    const chosenSpec = intervals.find((i) => i.id === selectedOptionId);
+    const correctSpec = intervals.find((i) => i.id === question.correctOptionId);
     if (chosenSpec && correctSpec) {
       const diff = correctSpec.semitones - chosenSpec.semitones;
+      const notePair =
+        question.notes.length >= 2
+          ? ` (${midiToSolfege(question.notes[0], false, lang)}–${midiToSolfege(question.notes[1], false, lang)})`
+          : '';
+      if (en) {
+        const stepWord = Math.abs(diff) === 1 ? 'semitone' : 'semitones';
+        const compareText =
+          diff > 0
+            ? `${diff} ${stepWord} wider`
+            : `${Math.abs(diff)} ${stepWord} narrower`;
+        return `You picked ${chosenSpec.label} (${chosenSpec.semitones} st), but this interval is ${compareText}: ${correctSpec.label} (${correctSpec.semitones} st)${notePair}.`;
+      }
       const compareText =
         diff > 0
           ? `${diff} yarım ton daha geniş olan`
           : `${Math.abs(diff)} yarım ton daha dar olan`;
-      const notePair =
-        question.notes.length >= 2
-          ? ` (${midiToSolfege(question.notes[0], false)}–${midiToSolfege(question.notes[1], false)})`
-          : '';
       return `Sen ${chosenSpec.label} (${chosenSpec.semitones} yt) seçtin; oysa bu aralık ${compareText} ${correctSpec.label} (${correctSpec.semitones} yt)${notePair}.`;
     }
   }
 
   if (question.kind === 'chord') {
-    const chosenSpec = CHORD_LIBRARY.find((c) => c.id === selectedOptionId);
-    const correctSpec = CHORD_LIBRARY.find((c) => c.id === question.correctOptionId);
+    const chords = getChordLibrary(lang);
+    const chosenSpec = chords.find((c) => c.id === selectedOptionId);
+    const correctSpec = chords.find((c) => c.id === question.correctOptionId);
     if (chosenSpec && correctSpec) {
-      const chosenTrait = CHORD_SHORT_TRAIT[chosenSpec.id] ?? chosenSpec.label;
-      const correctTrait = CHORD_SHORT_TRAIT[correctSpec.id] ?? correctSpec.characterTip;
-      return `Sen ${chosenSpec.label} (${chosenTrait}) seçtin; oysa bu ${question.answerTitle} (${correctTrait}).`;
+      const traitMap = en ? CHORD_SHORT_TRAIT_EN : CHORD_SHORT_TRAIT_TR;
+      const chosenTrait = traitMap[chosenSpec.id] ?? chosenSpec.label;
+      const correctTrait = traitMap[correctSpec.id] ?? correctSpec.characterTip;
+      return en
+        ? `You picked ${chosenSpec.label} (${chosenTrait}), but this is ${question.answerTitle} (${correctTrait}).`
+        : `Sen ${chosenSpec.label} (${chosenTrait}) seçtin; oysa bu ${question.answerTitle} (${correctTrait}).`;
     }
   }
 
   if (question.kind === 'cadence') {
-    const chosenSpec = CADENCE_LIBRARY.find((c) => c.id === selectedOptionId);
-    const correctSpec = CADENCE_LIBRARY.find((c) => c.id === question.correctOptionId);
+    const cadences = getCadenceLibrary(lang);
+    const chosenSpec = cadences.find((c) => c.id === selectedOptionId);
+    const correctSpec = cadences.find((c) => c.id === question.correctOptionId);
     if (chosenSpec && correctSpec) {
-      const chosenTrait = CADENCE_SHORT_TRAIT[chosenSpec.id] ?? chosenSpec.shortLabel;
-      const correctTrait = CADENCE_SHORT_TRAIT[correctSpec.id] ?? correctSpec.shortLabel;
-      return `Sen ${chosenSpec.label} (${chosenTrait}) seçtin; oysa doğrusu ${correctSpec.label} (${correctTrait}).`;
+      const traitMap = en ? CADENCE_SHORT_TRAIT_EN : CADENCE_SHORT_TRAIT_TR;
+      const chosenTrait = traitMap[chosenSpec.id] ?? chosenSpec.shortLabel;
+      const correctTrait = traitMap[correctSpec.id] ?? correctSpec.shortLabel;
+      return en
+        ? `You chose ${chosenSpec.label} (${chosenTrait}), but this ending is a ${correctSpec.label} (${correctTrait}).`
+        : `Sen ${chosenSpec.label} (${chosenTrait}) seçtin; oysa doğrusu ${correctSpec.label} (${correctTrait}).`;
     }
   }
 
-  return `Sen ${chosenLabel} seçtin; doğrusu ${question.answerTitle}. ${question.miyoHintText}`;
+  return en
+    ? `You chose ${chosenLabel}; the answer is ${question.answerTitle}. ${question.miyoHintText}`
+    : `Sen ${chosenLabel} seçtin; doğrusu ${question.answerTitle}. ${question.miyoHintText}`;
 }
 
 /**
@@ -195,13 +308,15 @@ export function buildWrongChoiceExplanation(
 export function buildWrongMultiNoteExplanation(
   userMidis: number[],
   targetMidis: number[],
-  includeOctave = true
+  includeOctave = true,
+  lang: Language = getLanguage()
 ): string {
+  const en = lang === 'en';
   const userSorted = [...userMidis].sort((a, b) => a - b);
   const targetSorted = [...targetMidis].sort((a, b) => a - b);
 
-  const userStr = userSorted.map((m) => midiToSolfege(m, includeOctave)).join(' – ');
-  const targetStr = targetSorted.map((m) => midiToSolfege(m, includeOctave)).join(' – ');
+  const userStr = userSorted.map((m) => midiToSolfege(m, includeOctave, lang)).join(' – ');
+  const targetStr = targetSorted.map((m) => midiToSolfege(m, includeOctave, lang)).join(' – ');
 
   const targetSet = new Set(targetSorted);
   const userSet = new Set(userSorted);
@@ -209,12 +324,16 @@ export function buildWrongMultiNoteExplanation(
   const missedNotes = targetSorted.filter((m) => !userSet.has(m));
 
   if (wrongPicks.length > 0 && missedNotes.length > 0) {
-    const wrongStr = wrongPicks.map((m) => midiToSolfege(m, includeOctave)).join(', ');
-    const missedStr = missedNotes.map((m) => midiToSolfege(m, includeOctave)).join(', ');
-    return `Sen ${userStr} seçtin; doğrusu ${targetStr} (${wrongStr} yerine ${missedStr} olmalıydı).`;
+    const wrongStr = wrongPicks.map((m) => midiToSolfege(m, includeOctave, lang)).join(', ');
+    const missedStr = missedNotes.map((m) => midiToSolfege(m, includeOctave, lang)).join(', ');
+    return en
+      ? `You played ${userStr}; the chord was ${targetStr} (${missedStr} instead of ${wrongStr}).`
+      : `Sen ${userStr} seçtin; doğrusu ${targetStr} (${wrongStr} yerine ${missedStr} olmalıydı).`;
   }
 
-  return `Sen ${userStr} seçtin; doğru sesler ${targetStr}. Sesleri tek tek dinleyip farkı yakalayalım.`;
+  return en
+    ? `You played ${userStr}; the target notes were ${targetStr}. Let’s listen to each tone slowly.`
+    : `Sen ${userStr} seçtin; doğru sesler ${targetStr}. Sesleri tek tek dinleyip farkı yakalayalım.`;
 }
 
 /**
@@ -223,26 +342,34 @@ export function buildWrongMultiNoteExplanation(
 export function buildWrongDictationExplanation(
   userSeq: number[],
   targetSeq: number[],
-  includeOctave = false
+  includeOctave = false,
+  lang: Language = getLanguage()
 ): string {
-  const userStr = userSeq.map((m) => midiToSolfege(m, includeOctave)).join(' – ');
-  const targetStr = targetSeq.map((m) => midiToSolfege(m, includeOctave)).join(' – ');
+  const en = lang === 'en';
+  const userStr = userSeq.map((m) => midiToSolfege(m, includeOctave, lang)).join(' – ');
+  const targetStr = targetSeq.map((m) => midiToSolfege(m, includeOctave, lang)).join(' – ');
 
   const diffs: string[] = [];
   const len = Math.min(userSeq.length, targetSeq.length);
   for (let i = 0; i < len; i++) {
     if (userSeq[i] !== targetSeq[i]) {
       diffs.push(
-        `${i + 1}. notada ${midiToSolfege(userSeq[i], includeOctave)} yerine ${midiToSolfege(targetSeq[i], includeOctave)}`
+        en
+          ? `note #${i + 1} was ${midiToSolfege(targetSeq[i], includeOctave, lang)} instead of ${midiToSolfege(userSeq[i], includeOctave, lang)}`
+          : `${i + 1}. notada ${midiToSolfege(userSeq[i], includeOctave, lang)} yerine ${midiToSolfege(targetSeq[i], includeOctave, lang)}`
       );
     }
   }
 
   if (diffs.length > 0 && diffs.length <= 2) {
-    return `Sen ${userStr} yazdın; doğrusu ${targetStr} (${diffs.join('; ')}).`;
+    return en
+      ? `You wrote ${userStr}; the melody was ${targetStr} (${diffs.join('; ')}).`
+      : `Sen ${userStr} yazdın; doğrusu ${targetStr} (${diffs.join('; ')}).`;
   }
 
-  return `Sen ${userStr} yazdın; doğru ezgi ${targetStr}. İlk sesten adım adım tekrar dinleyelim.`;
+  return en
+    ? `You wrote ${userStr}; the melody was ${targetStr}. Let’s hear it slowly from the first note.`
+    : `Sen ${userStr} yazdın; doğru ezgi ${targetStr}. İlk sesten adım adım tekrar dinleyelim.`;
 }
 
 /**
@@ -253,21 +380,33 @@ export function buildWrongRhythmExplanation(
   userTapCount: number,
   matchedCount: number,
   expectedCount: number,
-  accuracyPercent: number
+  accuracyPercent: number,
+  lang: Language = getLanguage()
 ): string {
+  const en = lang === 'en';
   const rhythm = question.rhythm;
   const targetDesc = rhythm
     ? `${rhythm.name} (${rhythm.syllableGuide})`
     : question.answerTitle;
 
   if (userTapCount === 0) {
-    return `Hiç vuruş algılanmadı; doğrusu ${expectedCount} vuruşluk ${targetDesc}.`;
+    return en
+      ? `No taps detected — the pattern has ${expectedCount} beats: ${targetDesc}.`
+      : `Hiç vuruş algılanmadı; doğrusu ${expectedCount} vuruşluk ${targetDesc}.`;
   }
   if (userTapCount < expectedCount) {
-    return `Sen ${userTapCount} vuruş yaptın (${expectedCount - userTapCount} eksik vuruş); doğrusu ${expectedCount} vuruşluk ${targetDesc}.`;
+    const missing = expectedCount - userTapCount;
+    return en
+      ? `You tapped ${userTapCount} times (${missing} ${missing === 1 ? 'hit' : 'hits'} short); the pattern needs ${expectedCount}: ${targetDesc}.`
+      : `Sen ${userTapCount} vuruş yaptın (${missing} eksik vuruş); doğrusu ${expectedCount} vuruşluk ${targetDesc}.`;
   }
   if (userTapCount > expectedCount) {
-    return `Sen ${userTapCount} vuruş yaptın (${userTapCount - expectedCount} fazla vuruş); doğrusu ${expectedCount} vuruşluk ${targetDesc}.`;
+    const extra = userTapCount - expectedCount;
+    return en
+      ? `You tapped ${userTapCount} times (${extra} extra ${extra === 1 ? 'hit' : 'hits'}); the pattern has ${expectedCount}: ${targetDesc}.`
+      : `Sen ${userTapCount} vuruş yaptın (${extra} fazla vuruş); doğrusu ${expectedCount} vuruşluk ${targetDesc}.`;
   }
-  return `Vuruş sayın (${userTapCount}) doğru ama zamanlama kaydı (%${accuracyPercent} uyum, ${matchedCount}/${expectedCount} tuttu); doğrusu ${targetDesc}.`;
+  return en
+    ? `Right number of taps (${userTapCount}), but the timing drifted (${accuracyPercent}% match, ${matchedCount}/${expectedCount} locked in): ${targetDesc}.`
+    : `Vuruş sayın (${userTapCount}) doğru ama zamanlama kaydı (%${accuracyPercent} uyum, ${matchedCount}/${expectedCount} tuttu); doğrusu ${targetDesc}.`;
 }
