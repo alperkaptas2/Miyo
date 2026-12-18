@@ -256,9 +256,7 @@ export const ProfileManagerModal: React.FC<ProfileManagerModalProps> = ({
             className="rounded-2xl bg-[#0B1221] border border-[#F8F6F1]/10 p-3.5 space-y-2.5"
           >
             <div className="text-xs font-medium text-[#CBD5E1]">
-              {en
-                ? 'New Student Profile (Starts from Scratch)'
-                : 'Yeni Öğrenci Profili (Sıfırdan Başlar)'}
+              {en ? 'New Student Profile' : 'Yeni Öğrenci Profili'}
             </div>
             <input
               type="text"
@@ -299,7 +297,7 @@ export const ProfileManagerModal: React.FC<ProfileManagerModalProps> = ({
           >
             <UserPlus className="w-3.5 h-3.5 text-[#F59E0B]" />
             <span>
-              {en ? 'Add New Profile (Start from Scratch)' : 'Yeni Profil Oluştur (Sıfırdan Başla)'}
+              {en ? 'Add New Profile' : 'Yeni Profil Oluştur'}
             </span>
           </button>
         )}

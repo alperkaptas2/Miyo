@@ -168,8 +168,8 @@ export const ProfileOnboardingScreen: React.FC<ProfileOnboardingScreenProps> = (
                       ? 'Your Conservatory Profile Name'
                       : 'Konservatuvar Profil İsmin'
                     : en
-                      ? 'Profile Name (Starts Fresh)'
-                      : 'Profil İsmi (Sıfırdan Başlar)'}
+                      ? 'Profile Name'
+                      : 'Profil İsmi'}
                 </label>
                 <div className="relative">
                   <input
