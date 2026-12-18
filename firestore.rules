@@ -1,0 +1,210 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Hardened Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    // --- Validation Blueprints (Anti-Update-Gap) ---
+    function isValidLevelEntry(entry) {
+      return entry is map
+        && entry.keys().hasAll(['practicedCount', 'practiceCorrect', 'examAttempts', 'bestExamScore', 'examPassed'])
+        && entry.keys().hasOnly(['practicedCount', 'practiceCorrect', 'examAttempts', 'bestExamScore', 'examPassed'])
+        && entry.practicedCount is int && entry.practicedCount >= 0 && entry.practicedCount <= 1000000
+        && entry.practiceCorrect is int && entry.practiceCorrect >= 0 && entry.practiceCorrect <= entry.practicedCount
+        && entry.examAttempts is int && entry.examAttempts >= 0 && entry.examAttempts <= 100000
+        && entry.bestExamScore is int && entry.bestExamScore >= 0 && entry.bestExamScore <= 100
+        && entry.examPassed is bool;
+    }
+
+    function isValidLevelsMap(levels) {
+      return levels is map
+        && levels.keys().hasAll(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'])
+        && levels.keys().hasOnly(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'])
+        && isValidLevelEntry(levels['1'])
+        && isValidLevelEntry(levels['2'])
+        && isValidLevelEntry(levels['3'])
+        && isValidLevelEntry(levels['4'])
+        && isValidLevelEntry(levels['5'])
+        && isValidLevelEntry(levels['6'])
+        && isValidLevelEntry(levels['7'])
+        && isValidLevelEntry(levels['8'])
+        && isValidLevelEntry(levels['9'])
+        && isValidLevelEntry(levels['10'])
+        && isValidLevelEntry(levels['11']);
+    }
+
+    function isValidCategoryEntry(entry) {
+      return entry is map
+        && entry.keys().hasAll(['attempts', 'correct'])
+        && entry.keys().hasOnly(['attempts', 'correct'])
+        && entry.attempts is int && entry.attempts >= 0 && entry.attempts <= 1000000
+        && entry.correct is int && entry.correct >= 0 && entry.correct <= entry.attempts;
+    }
+
+    function isValidCategoriesMap(categories) {
+      return categories is map
+        && categories.keys().hasAll([
+          'note_reading',
+          'multi_clef_reading',
+          'consonance_dissonance',
+          'basic_intervals',
+          'perfect_intervals',
+          'wide_intervals',
+          'multi_note',
+          'chords',
+          'cadences',
+          'dictation',
+          'rhythm'
+        ])
+        && categories.keys().hasOnly([
+          'note_reading',
+          'multi_clef_reading',
+          'consonance_dissonance',
+          'basic_intervals',
+          'perfect_intervals',
+          'wide_intervals',
+          'multi_note',
+          'chords',
+          'cadences',
+          'dictation',
+          'rhythm'
+        ])
+        && isValidCategoryEntry(categories['note_reading'])
+        && isValidCategoryEntry(categories['multi_clef_reading'])
+        && isValidCategoryEntry(categories['consonance_dissonance'])
+        && isValidCategoryEntry(categories['basic_intervals'])
+        && isValidCategoryEntry(categories['perfect_intervals'])
+        && isValidCategoryEntry(categories['wide_intervals'])
+        && isValidCategoryEntry(categories['multi_note'])
+        && isValidCategoryEntry(categories['chords'])
+        && isValidCategoryEntry(categories['cadences'])
+        && isValidCategoryEntry(categories['dictation'])
+        && isValidCategoryEntry(categories['rhythm']);
+    }
+
+    function isValidStudentProfile(data) {
+      return data is map
+        && data.keys().hasAll([
+          'uid',
+          'profileName',
+          'unlockedLevel',
+          'totalAnswered',
+          'totalCorrect',
+          'currentStreakDays',
+          'lastActiveDate',
+          'bestAnswerStreak',
+          'levels',
+          'categories',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'profileName',
+          'unlockedLevel',
+          'totalAnswered',
+          'totalCorrect',
+          'currentStreakDays',
+          'lastActiveDate',
+          'bestAnswerStreak',
+          'levels',
+          'categories',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.profileName is string
+        && data.profileName.size() >= 2
+        && data.profileName.size() <= 40
+        && data.unlockedLevel is int
+        && data.unlockedLevel >= 1
+        && data.unlockedLevel <= 11
+        && data.totalAnswered is int
+        && data.totalAnswered >= 0
+        && data.totalAnswered <= 1000000
+        && data.totalCorrect is int
+        && data.totalCorrect >= 0
+        && data.totalCorrect <= data.totalAnswered
+        && data.currentStreakDays is int
+        && data.currentStreakDays >= 0
+        && data.currentStreakDays <= 10000
+        && data.lastActiveDate is string
+        && data.lastActiveDate.size() <= 16
+        && data.lastActiveDate.matches('^$|^\\d{4}-\\d{2}-\\d{2}$')
+        && data.bestAnswerStreak is int
+        && data.bestAnswerStreak >= 0
+        && data.bestAnswerStreak <= 1000000
+        && isValidLevelsMap(data.levels)
+        && isValidCategoriesMap(data.categories)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection: /users/{userId} ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidStudentProfile(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidStudentProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Rename student profile
+          incoming().diff(existing()).affectedKeys().hasOnly(['profileName', 'updatedAt']) ||
+          // Action 2: Sync or reset learning progress
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'unlockedLevel',
+            'totalAnswered',
+            'totalCorrect',
+            'currentStreakDays',
+            'lastActiveDate',
+            'bestAnswerStreak',
+            'levels',
+            'categories',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+    }
+  }
+}

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { onAuthStateChanged, User } from 'firebase/auth';
 import { metronomeEngine } from '../audio/MetronomeEngine';
 import { pianoSynth } from '../audio/PianoSynthEngine';
 import { RhythmEvaluationResult } from '../components/RhythmTapStage';
@@ -10,7 +11,30 @@ import {
   buildWrongMultiNoteExplanation,
   buildWrongRhythmExplanation,
 } from '../data/wrongAnswerExplainer';
+import {
+  auth,
+  createCloudStudentProfile,
+  createFreshProgress,
+  fetchCloudStudentProfile,
+  isValidProfileName,
+  renameCloudStudentProfile,
+  sanitizeProfileName,
+  signInWithGooglePopup,
+  signOutGoogle,
+  updateCloudStudentProgress,
+} from '../firebase';
 import { getLanguage, Language, useLanguage } from '../i18n';
+import {
+  createLocalProfile,
+  deleteLocalProfile,
+  getSortedLocalProfiles,
+  loadLocalProfileRegistry,
+  LocalProfileRegistry,
+  LocalStudentProfile,
+  renameLocalProfile,
+  saveLocalProfileRegistry,
+  updateLocalProfileProgress,
+} from './profileStore';
 import {
   AppTab,
   EarQuestion,
@@ -18,200 +42,14 @@ import {
   ExerciseMode,
   getClefDisplayName,
   LevelId,
-  LevelProgress,
   midiToSolfege,
   MiyoMood,
   SkillCategory,
   UserProgress,
 } from '../types/music';
 
-const STORAGE_KEY = 'miyo_ear_training_progress_v3';
-const LEGACY_STORAGE_KEY_V2 = 'miyo_ear_training_progress_v2';
-const LEGACY_STORAGE_KEY_V1 = 'miyo_ear_training_progress_v1';
-
-function createInitialLevelProgress(): LevelProgress {
-  return {
-    practicedCount: 0,
-    practiceCorrect: 0,
-    examAttempts: 0,
-    bestExamScore: 0,
-    examPassed: false,
-  };
-}
-
 function createInitialProgress(): UserProgress {
-  return {
-    unlockedLevel: 4,
-    totalAnswered: 0,
-    totalCorrect: 0,
-    currentStreakDays: 1,
-    lastActiveDate: null,
-    bestAnswerStreak: 0,
-    levels: {
-      1: createInitialLevelProgress(),
-      2: createInitialLevelProgress(),
-      3: createInitialLevelProgress(),
-      4: createInitialLevelProgress(),
-      5: createInitialLevelProgress(),
-      6: createInitialLevelProgress(),
-      7: createInitialLevelProgress(),
-      8: createInitialLevelProgress(),
-      9: createInitialLevelProgress(),
-      10: createInitialLevelProgress(),
-      11: createInitialLevelProgress(),
-    },
-    categories: {
-      note_reading: { attempts: 0, correct: 0 },
-      multi_clef_reading: { attempts: 0, correct: 0 },
-      consonance_dissonance: { attempts: 0, correct: 0 },
-      basic_intervals: { attempts: 0, correct: 0 },
-      perfect_intervals: { attempts: 0, correct: 0 },
-      wide_intervals: { attempts: 0, correct: 0 },
-      multi_note: { attempts: 0, correct: 0 },
-      chords: { attempts: 0, correct: 0 },
-      cadences: { attempts: 0, correct: 0 },
-      dictation: { attempts: 0, correct: 0 },
-      rhythm: { attempts: 0, correct: 0 },
-    },
-  };
-}
-
-function loadProgress(): UserProgress {
-  try {
-    const base = createInitialProgress();
-    const rawV3 = window.localStorage.getItem(STORAGE_KEY);
-    if (rawV3) {
-      const parsed = JSON.parse(rawV3) as Partial<UserProgress>;
-      const unlocked = Math.max(4, Math.min(11, Number(parsed.unlockedLevel ?? 4))) as LevelId;
-      return {
-        ...base,
-        ...parsed,
-        unlockedLevel: unlocked,
-        levels: {
-          1: { ...base.levels[1], ...(parsed.levels?.[1] ?? {}) },
-          2: { ...base.levels[2], ...(parsed.levels?.[2] ?? {}) },
-          3: { ...base.levels[3], ...(parsed.levels?.[3] ?? {}) },
-          4: { ...base.levels[4], ...(parsed.levels?.[4] ?? {}) },
-          5: { ...base.levels[5], ...(parsed.levels?.[5] ?? {}) },
-          6: { ...base.levels[6], ...(parsed.levels?.[6] ?? {}) },
-          7: { ...base.levels[7], ...(parsed.levels?.[7] ?? {}) },
-          8: { ...base.levels[8], ...(parsed.levels?.[8] ?? {}) },
-          9: { ...base.levels[9], ...(parsed.levels?.[9] ?? {}) },
-          10: { ...base.levels[10], ...(parsed.levels?.[10] ?? {}) },
-          11: { ...base.levels[11], ...(parsed.levels?.[11] ?? {}) },
-        },
-        categories: {
-          note_reading: { ...base.categories.note_reading, ...(parsed.categories?.note_reading ?? {}) },
-          multi_clef_reading: {
-            ...base.categories.multi_clef_reading,
-            ...(parsed.categories?.multi_clef_reading ?? {}),
-          },
-          consonance_dissonance: {
-            ...base.categories.consonance_dissonance,
-            ...(parsed.categories?.consonance_dissonance ?? {}),
-          },
-          basic_intervals: { ...base.categories.basic_intervals, ...(parsed.categories?.basic_intervals ?? {}) },
-          perfect_intervals: { ...base.categories.perfect_intervals, ...(parsed.categories?.perfect_intervals ?? {}) },
-          wide_intervals: { ...base.categories.wide_intervals, ...(parsed.categories?.wide_intervals ?? {}) },
-          multi_note: { ...base.categories.multi_note, ...(parsed.categories?.multi_note ?? {}) },
-          chords: { ...base.categories.chords, ...(parsed.categories?.chords ?? {}) },
-          cadences: { ...base.categories.cadences, ...(parsed.categories?.cadences ?? {}) },
-          dictation: { ...base.categories.dictation, ...(parsed.categories?.dictation ?? {}) },
-          rhythm: { ...base.categories.rhythm, ...(parsed.categories?.rhythm ?? {}) },
-        },
-      };
-    }
-
-    // Seamlessly migrate v2 progress (v2: 1=Note, 2=Rhythm, 3=Basic, 4=4th/5th, 5=Wide, 6=Multi, 7=Chords, 8=Cadences, 9=Dictation)
-    // to v3 (1=Note, 2=Rhythm, 3=Consonance/Dissonance, 4=Basic, 5=4th/5th, 6=Wide, 7=Multi, 8=Dictation, 9=Chords, 10=Cadences, 11=Four Clefs)
-    const rawV2 = window.localStorage.getItem(LEGACY_STORAGE_KEY_V2);
-    if (rawV2) {
-      const old = JSON.parse(rawV2) as Partial<UserProgress>;
-      const oldLevels = (old.levels ?? {}) as Record<number, Partial<LevelProgress>>;
-      const oldUnlocked = Number(old.unlockedLevel ?? 3);
-      const migratedUnlocked = Math.max(
-        4,
-        Math.min(11, oldUnlocked >= 7 ? oldUnlocked + 2 : oldUnlocked + 1)
-      ) as LevelId;
-
-      return {
-        ...base,
-        ...old,
-        unlockedLevel: migratedUnlocked,
-        levels: {
-          1: { ...base.levels[1], ...(oldLevels[1] ?? {}) },
-          2: { ...base.levels[2], ...(oldLevels[2] ?? {}) },
-          3: createInitialLevelProgress(),
-          4: { ...base.levels[4], ...(oldLevels[3] ?? {}) },
-          5: { ...base.levels[5], ...(oldLevels[4] ?? {}) },
-          6: { ...base.levels[6], ...(oldLevels[5] ?? {}) },
-          7: { ...base.levels[7], ...(oldLevels[6] ?? {}) },
-          8: { ...base.levels[8], ...(oldLevels[9] ?? {}) },
-          9: { ...base.levels[9], ...(oldLevels[7] ?? {}) },
-          10: { ...base.levels[10], ...(oldLevels[8] ?? {}) },
-          11: createInitialLevelProgress(),
-        },
-        categories: {
-          note_reading: { ...base.categories.note_reading, ...(old.categories?.note_reading ?? {}) },
-          multi_clef_reading: { ...base.categories.multi_clef_reading },
-          consonance_dissonance: { ...base.categories.consonance_dissonance },
-          basic_intervals: { ...base.categories.basic_intervals, ...(old.categories?.basic_intervals ?? {}) },
-          perfect_intervals: { ...base.categories.perfect_intervals, ...(old.categories?.perfect_intervals ?? {}) },
-          wide_intervals: { ...base.categories.wide_intervals, ...(old.categories?.wide_intervals ?? {}) },
-          multi_note: { ...base.categories.multi_note, ...(old.categories?.multi_note ?? {}) },
-          chords: { ...base.categories.chords, ...(old.categories?.chords ?? {}) },
-          cadences: { ...base.categories.cadences, ...(old.categories?.cadences ?? {}) },
-          dictation: { ...base.categories.dictation, ...(old.categories?.dictation ?? {}) },
-          rhythm: { ...base.categories.rhythm, ...(old.categories?.rhythm ?? {}) },
-        },
-      };
-    }
-
-    // Seamlessly migrate legacy v1 level IDs to v3
-    const rawV1 = window.localStorage.getItem(LEGACY_STORAGE_KEY_V1);
-    if (!rawV1) return base;
-    const old = JSON.parse(rawV1) as Partial<UserProgress>;
-    const oldLevels = (old.levels ?? {}) as Record<number, Partial<LevelProgress>>;
-    const oldUnlocked = Number(old.unlockedLevel ?? 1);
-    const migratedUnlocked = Math.max(
-      4,
-      Math.min(11, oldUnlocked >= 3 ? oldUnlocked + 2 : 4)
-    ) as LevelId;
-
-    return {
-      ...base,
-      ...old,
-      unlockedLevel: migratedUnlocked,
-      levels: {
-        1: { ...base.levels[1], ...(oldLevels[1] ?? {}) },
-        2: { ...base.levels[2], ...(oldLevels[9] ?? {}) },
-        3: createInitialLevelProgress(),
-        4: { ...base.levels[4], ...(oldLevels[2] ?? {}) },
-        5: { ...base.levels[5], ...(oldLevels[3] ?? {}) },
-        6: { ...base.levels[6], ...(oldLevels[4] ?? {}) },
-        7: { ...base.levels[7], ...(oldLevels[5] ?? {}) },
-        8: { ...base.levels[8], ...(oldLevels[8] ?? {}) },
-        9: { ...base.levels[9], ...(oldLevels[6] ?? {}) },
-        10: { ...base.levels[10], ...(oldLevels[7] ?? {}) },
-        11: createInitialLevelProgress(),
-      },
-      categories: {
-        note_reading: { ...base.categories.note_reading, ...(old.categories?.note_reading ?? {}) },
-        multi_clef_reading: { ...base.categories.multi_clef_reading },
-        consonance_dissonance: { ...base.categories.consonance_dissonance },
-        basic_intervals: { ...base.categories.basic_intervals, ...(old.categories?.basic_intervals ?? {}) },
-        perfect_intervals: { ...base.categories.perfect_intervals, ...(old.categories?.perfect_intervals ?? {}) },
-        wide_intervals: { ...base.categories.wide_intervals, ...(old.categories?.wide_intervals ?? {}) },
-        multi_note: { ...base.categories.multi_note, ...(old.categories?.multi_note ?? {}) },
-        chords: { ...base.categories.chords, ...(old.categories?.chords ?? {}) },
-        cadences: { ...base.categories.cadences, ...(old.categories?.cadences ?? {}) },
-        dictation: { ...base.categories.dictation, ...(old.categories?.dictation ?? {}) },
-        rhythm: { ...base.categories.rhythm, ...(old.categories?.rhythm ?? {}) },
-      },
-    };
-  } catch {
-    return createInitialProgress();
-  }
+  return createFreshProgress();
 }
 
 function getTodayIso(): string {
@@ -241,9 +79,15 @@ export interface AnswerFeedback {
   detail: string;
 }
 
-function getHomeGreetingSpeech(lang: Language): string {
-  return lang === 'en'
-    ? 'Welcome! I’m Miyo, your conservatory guide. I’m right beside you step by step for sight-reading, rhythm, and ear training. Ready to begin?'
+function getHomeGreetingSpeech(lang: Language, profileName?: string | null): string {
+  const cleanName = profileName ? sanitizeProfileName(profileName) : '';
+  if (lang === 'en') {
+    return cleanName
+      ? `Welcome, ${cleanName}! I’m Miyo, your conservatory guide. I’m right beside you step by step for sight-reading, rhythm, and ear training. Ready to begin?`
+      : 'Welcome! I’m Miyo, your conservatory guide. I’m right beside you step by step for sight-reading, rhythm, and ear training. Ready to begin?';
+  }
+  return cleanName
+    ? `Hoş geldin, ${cleanName}! Ben Miyo, konservatuvar rehberin. Nota okuma, ritim ve işitme eğitiminde adım adım yanındayım. Hazırsan başlayalım.`
     : 'Hoş geldin! Ben Miyo, konservatuvar rehberin. Nota okuma, ritim ve işitme eğitiminde adım adım yanındayım. Hazırsan başlayalım.';
 }
 
@@ -299,7 +143,33 @@ function getQuestionPromptBubble(q: EarQuestion, lang: Language = getLanguage())
 export function useMiyoViewModel() {
   const lang = useLanguage();
   const [activeTab, setActiveTab] = useState<AppTab>('home');
-  const [progress, setProgress] = useState<UserProgress>(() => loadProgress());
+
+  // Multi-profile local registry + Firebase Auth / Firestore cloud profile state
+  const [localRegistry, setLocalRegistry] = useState<LocalProfileRegistry>(() =>
+    loadLocalProfileRegistry()
+  );
+  const [authReady, setAuthReady] = useState<boolean>(false);
+  const [cloudUser, setCloudUser] = useState<User | null>(null);
+  const [cloudProfileName, setCloudProfileName] = useState<string | null>(null);
+  const [pendingGoogleUser, setPendingGoogleUser] = useState<{
+    uid: string;
+    suggestedName: string;
+  } | null>(null);
+  const [authBusy, setAuthBusy] = useState<boolean>(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+
+  const initialLocalProfile = localRegistry.activeProfileId
+    ? localRegistry.profiles[localRegistry.activeProfileId] ?? null
+    : null;
+
+  const [progress, setProgress] = useState<UserProgress>(() =>
+    initialLocalProfile ? initialLocalProfile.progress : createInitialProgress()
+  );
+  const [progressSaveSignal, setProgressSaveSignal] = useState<{
+    seq: number;
+    immediate: boolean;
+  }>({ seq: 0, immediate: false });
+
   const [isMuted, setIsMuted] = useState(false);
 
   // Active exercise state
@@ -322,9 +192,30 @@ export function useMiyoViewModel() {
     [activeLevelId, lang]
   );
 
+  const activeLocalProfile: LocalStudentProfile | null = localRegistry.activeProfileId
+    ? localRegistry.profiles[localRegistry.activeProfileId] ?? null
+    : null;
+  const isCloudSynced = Boolean(cloudUser && cloudProfileName);
+  const profileName: string | null = isCloudSynced
+    ? cloudProfileName
+    : pendingGoogleUser
+      ? null
+      : activeLocalProfile?.name ?? null;
+  const activeProfileKey = isCloudSynced
+    ? `cloud:${cloudUser!.uid}`
+    : activeLocalProfile
+      ? `local:${activeLocalProfile.id}`
+      : 'none';
+  const localProfiles = useMemo(
+    () => getSortedLocalProfiles(localRegistry),
+    [localRegistry]
+  );
+
   // Miyo mascot state
   const [miyoMood, setMiyoMood] = useState<MiyoMood>('idle');
-  const [miyoSpeech, setMiyoSpeech] = useState<string>(() => getHomeGreetingSpeech(getLanguage()));
+  const [miyoSpeech, setMiyoSpeech] = useState<string>(() =>
+    getHomeGreetingSpeech(getLanguage(), initialLocalProfile?.name ?? null)
+  );
 
   // Audio highlight state (for live staff, piano & rhythm pulse sync)
   const [playingNotes, setPlayingNotes] = useState<number[]>([]);
@@ -336,15 +227,161 @@ export function useMiyoViewModel() {
 
   const playEndTimerRef = useRef<number | null>(null);
   const autoPlayTimerRef = useRef<number | null>(null);
+  const pendingNextCancelRef = useRef<(() => void) | null>(null);
+  const wrongReplayCancelRef = useRef<(() => void) | null>(null);
+  const cloudSaveDebounceRef = useRef<number | null>(null);
+  const linkingLocalProfileRef = useRef<LocalStudentProfile | null>(null);
+  const advanceToNextQuestionRef = useRef<() => void>(() => {});
   const prevLangRef = useRef<Language>(lang);
 
+  const markProgressDirty = useCallback((immediate = false) => {
+    setProgressSaveSignal((prev) => ({ seq: prev.seq + 1, immediate }));
+  }, []);
+
+  const resetSessionForProfileSwitch = useCallback((nextName: string | null) => {
+    pianoSynth.stopAll();
+    pianoSynth.stopCrowdReaction();
+    metronomeEngine.stop();
+    setActiveTab('home');
+    setActiveLevelId(1);
+    setExerciseMode('practice');
+    setShowLevelIntro(true);
+    setCurrentQuestion(null);
+    setQuestionIndex(0);
+    setSessionCorrectCount(0);
+    setLiveAnswerStreak(0);
+    setSelectedNotes([]);
+    setDictationNotes([]);
+    setFeedback(null);
+    setQuestionRetryNonce(0);
+    setExamSummary(null);
+    setIsPlayingAudio(false);
+    setPlayingNotes([]);
+    setActiveChordIndex(-1);
+    setRhythmCountInBeat(-1);
+    setRhythmPatternBeat(-1);
+    setActiveMeasureNoteIndex(-1);
+    setMiyoMood('idle');
+    setMiyoSpeech(getHomeGreetingSpeech(getLanguage(), nextName));
+  }, []);
+
+  // Firebase Auth subscription: hydrate cloud profile once on sign-in
   useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
-    } catch {
-      // Ignore storage quota errors
+    let active = true;
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      if (!active) return;
+      if (!user) {
+        setCloudUser(null);
+        setCloudProfileName(null);
+        setPendingGoogleUser(null);
+        setAuthBusy(false);
+        setAuthReady(true);
+        return;
+      }
+
+      setCloudUser(user);
+      setAuthBusy(true);
+      setAuthError(null);
+      try {
+        const existing = await fetchCloudStudentProfile(user.uid);
+        if (!active) return;
+        if (existing) {
+          linkingLocalProfileRef.current = null;
+          setPendingGoogleUser(null);
+          setCloudProfileName(existing.profileName);
+          setProgress(existing.progress);
+          resetSessionForProfileSwitch(existing.profileName);
+        } else if (linkingLocalProfileRef.current) {
+          const localToMigrate = linkingLocalProfileRef.current;
+          linkingLocalProfileRef.current = null;
+          const created = await createCloudStudentProfile(
+            user.uid,
+            localToMigrate.name,
+            localToMigrate.progress
+          );
+          if (!active) return;
+          setPendingGoogleUser(null);
+          setCloudProfileName(created.profileName);
+          setProgress(created.progress);
+          resetSessionForProfileSwitch(created.profileName);
+        } else {
+          setCloudProfileName(null);
+          setPendingGoogleUser({
+            uid: user.uid,
+            suggestedName: sanitizeProfileName(user.displayName ?? ''),
+          });
+        }
+      } catch (err) {
+        if (!active) return;
+        console.error('Failed to hydrate cloud profile:', err);
+        setAuthError(
+          getLanguage() === 'en'
+            ? 'Could not load your cloud profile. Please try again.'
+            : 'Bulut profilin yüklenemedi. Lütfen tekrar dene.'
+        );
+      } finally {
+        if (active) {
+          setAuthBusy(false);
+          setAuthReady(true);
+        }
+      }
+    });
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [resetSessionForProfileSwitch]);
+
+  // Persist progress mutations to active cloud profile (debounced >= 1s) or active local profile
+  useEffect(() => {
+    if (progressSaveSignal.seq === 0) return;
+
+    if (cloudUser && cloudProfileName) {
+      if (cloudSaveDebounceRef.current !== null) {
+        window.clearTimeout(cloudSaveDebounceRef.current);
+        cloudSaveDebounceRef.current = null;
+      }
+      const uid = cloudUser.uid;
+      const snapshot = progress;
+      const runSave = () => {
+        void updateCloudStudentProgress(uid, snapshot).catch((err) => {
+          console.error('Cloud progress sync failed:', err);
+        });
+      };
+      if (progressSaveSignal.immediate) {
+        runSave();
+      } else {
+        cloudSaveDebounceRef.current = window.setTimeout(() => {
+          cloudSaveDebounceRef.current = null;
+          runSave();
+        }, 1200);
+      }
+      return;
     }
-  }, [progress]);
+
+    if (localRegistry.activeProfileId) {
+      const targetId = localRegistry.activeProfileId;
+      setLocalRegistry((prev) => updateLocalProfileProgress(prev, targetId, progress));
+    }
+  }, [
+    cloudProfileName,
+    cloudUser,
+    localRegistry.activeProfileId,
+    progress,
+    progressSaveSignal,
+  ]);
+
+  const cancelPendingCrowdCallbacks = useCallback(() => {
+    if (pendingNextCancelRef.current) {
+      pendingNextCancelRef.current();
+      pendingNextCancelRef.current = null;
+    }
+    if (wrongReplayCancelRef.current) {
+      wrongReplayCancelRef.current();
+      wrongReplayCancelRef.current = null;
+    }
+  }, []);
 
   const clearPlayTimer = useCallback(() => {
     if (playEndTimerRef.current !== null) {
@@ -355,7 +392,175 @@ export function useMiyoViewModel() {
       window.clearTimeout(autoPlayTimerRef.current);
       autoPlayTimerRef.current = null;
     }
+    cancelPendingCrowdCallbacks();
+  }, [cancelPendingCrowdCallbacks]);
+
+  useEffect(() => {
+    return () => {
+      pendingNextCancelRef.current?.();
+      pendingNextCancelRef.current = null;
+      wrongReplayCancelRef.current?.();
+      wrongReplayCancelRef.current = null;
+      if (cloudSaveDebounceRef.current !== null) {
+        window.clearTimeout(cloudSaveDebounceRef.current);
+        cloudSaveDebounceRef.current = null;
+      }
+    };
   }, []);
+
+  const createAndActivateLocalProfile = useCallback(
+    (rawName: string) => {
+      const clean = sanitizeProfileName(rawName);
+      if (!isValidProfileName(clean)) return;
+      const { registry: nextReg, profile } = createLocalProfile(localRegistry, clean);
+      setLocalRegistry(nextReg);
+      setProgress(profile.progress);
+      setAuthError(null);
+      resetSessionForProfileSwitch(profile.name);
+    },
+    [localRegistry, resetSessionForProfileSwitch]
+  );
+
+  const selectLocalProfile = useCallback(
+    (profileId: string) => {
+      const target = localRegistry.profiles[profileId];
+      if (!target) return;
+      const nextReg: LocalProfileRegistry = {
+        ...localRegistry,
+        activeProfileId: profileId,
+      };
+      saveLocalProfileRegistry(nextReg);
+      setLocalRegistry(nextReg);
+      setProgress(target.progress);
+      setAuthError(null);
+      resetSessionForProfileSwitch(target.name);
+    },
+    [localRegistry, resetSessionForProfileSwitch]
+  );
+
+  const removeLocalProfile = useCallback(
+    (profileId: string) => {
+      setLocalRegistry((prev) => deleteLocalProfile(prev, profileId));
+    },
+    []
+  );
+
+  const signInWithGoogle = useCallback(async () => {
+    setAuthBusy(true);
+    setAuthError(null);
+    linkingLocalProfileRef.current = activeLocalProfile;
+    try {
+      await signInWithGooglePopup();
+    } catch (err: unknown) {
+      linkingLocalProfileRef.current = null;
+      const code = (err as { code?: string })?.code ?? '';
+      if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
+        setAuthError(
+          getLanguage() === 'en'
+            ? 'Google sign-in could not be completed. You can also continue with a profile name.'
+            : 'Google girişi tamamlanamadı. İstersen doğrudan profil isminle devam edebilirsin.'
+        );
+      }
+      setAuthBusy(false);
+    }
+  }, [activeLocalProfile]);
+
+  const completeGoogleProfileSetup = useCallback(
+    async (rawName: string) => {
+      if (!cloudUser) return;
+      const clean = sanitizeProfileName(rawName);
+      if (!isValidProfileName(clean)) return;
+      setAuthBusy(true);
+      setAuthError(null);
+      try {
+        const fresh = createFreshProgress();
+        const created = await createCloudStudentProfile(cloudUser.uid, clean, fresh);
+        setPendingGoogleUser(null);
+        setCloudProfileName(created.profileName);
+        setProgress(created.progress);
+        resetSessionForProfileSwitch(created.profileName);
+      } catch (err) {
+        console.error('Failed to create cloud profile:', err);
+        setAuthError(
+          getLanguage() === 'en'
+            ? 'Could not save your profile to the cloud. Please try again.'
+            : 'Profil buluta kaydedilemedi. Lütfen tekrar dene.'
+        );
+      } finally {
+        setAuthBusy(false);
+      }
+    },
+    [cloudUser, resetSessionForProfileSwitch]
+  );
+
+  const cancelGooglePending = useCallback(async () => {
+    setAuthBusy(true);
+    try {
+      await signOutGoogle();
+    } finally {
+      setPendingGoogleUser(null);
+      setAuthBusy(false);
+    }
+  }, []);
+
+  const renameActiveProfile = useCallback(
+    async (rawNextName: string) => {
+      const clean = sanitizeProfileName(rawNextName);
+      if (!isValidProfileName(clean)) return;
+
+      if (cloudUser && cloudProfileName) {
+        setAuthBusy(true);
+        setAuthError(null);
+        try {
+          const saved = await renameCloudStudentProfile(cloudUser.uid, clean);
+          setCloudProfileName(saved);
+          if (activeTab === 'home') {
+            setMiyoSpeech(getHomeGreetingSpeech(getLanguage(), saved));
+          }
+        } catch (err) {
+          console.error('Failed to rename cloud profile:', err);
+          setAuthError(
+            getLanguage() === 'en'
+              ? 'Could not update profile name.'
+              : 'Profil ismi güncellenemedi.'
+          );
+        } finally {
+          setAuthBusy(false);
+        }
+        return;
+      }
+
+      if (localRegistry.activeProfileId) {
+        const targetId = localRegistry.activeProfileId;
+        setLocalRegistry((prev) => renameLocalProfile(prev, targetId, clean));
+        if (activeTab === 'home') {
+          setMiyoSpeech(getHomeGreetingSpeech(getLanguage(), clean));
+        }
+      }
+    },
+    [activeTab, cloudProfileName, cloudUser, localRegistry.activeProfileId]
+  );
+
+  const switchToProfileSelection = useCallback(async () => {
+    clearPlayTimer();
+    if (cloudUser) {
+      setAuthBusy(true);
+      try {
+        await signOutGoogle();
+      } finally {
+        setAuthBusy(false);
+      }
+    }
+    setLocalRegistry((prev) => {
+      const next: LocalProfileRegistry = { ...prev, activeProfileId: null };
+      saveLocalProfileRegistry(next);
+      return next;
+    });
+    setCloudProfileName(null);
+    setPendingGoogleUser(null);
+    setProgress(createInitialProgress());
+    resetSessionForProfileSwitch(null);
+  }, [clearPlayTimer, cloudUser, resetSessionForProfileSwitch]);
 
   const stopAudioPlayback = useCallback(() => {
     pianoSynth.stopAll();
@@ -498,7 +703,7 @@ export function useMiyoViewModel() {
     prevLangRef.current = lang;
 
     if (activeTab === 'home') {
-      setMiyoSpeech(getHomeGreetingSpeech(lang));
+      setMiyoSpeech(getHomeGreetingSpeech(lang, profileName));
       return;
     }
 
@@ -538,6 +743,7 @@ export function useMiyoViewModel() {
       if (!levelDef.alwaysUnlocked && levelId > progress.unlockedLevel) return;
 
       pianoSynth.stopAll();
+      pianoSynth.stopCrowdReaction();
       clearPlayTimer();
       setIsPlayingAudio(false);
       setPlayingNotes([]);
@@ -576,6 +782,7 @@ export function useMiyoViewModel() {
   const navigateTab = useCallback(
     (tab: AppTab) => {
       pianoSynth.stopAll();
+      pianoSynth.stopCrowdReaction();
       if (tab !== 'metronome') {
         metronomeEngine.stop();
       }
@@ -601,10 +808,19 @@ export function useMiyoViewModel() {
         }
       } else if (tab === 'home') {
         setMiyoMood('idle');
-        setMiyoSpeech(getHomeGreetingSpeech(getLanguage()));
+        setMiyoSpeech(getHomeGreetingSpeech(getLanguage(), profileName));
       }
     },
-    [activeLevelId, clearPlayTimer, currentQuestion, exerciseMode, feedback, showLevelIntro, startLevel]
+    [
+      activeLevelId,
+      clearPlayTimer,
+      currentQuestion,
+      exerciseMode,
+      feedback,
+      profileName,
+      showLevelIntro,
+      startLevel,
+    ]
   );
 
   const recordAttempt = useCallback(
@@ -642,8 +858,9 @@ export function useMiyoViewModel() {
         });
         return nextStreak;
       });
+      markProgressDirty(false);
     },
-    []
+    [markProgressDirty]
   );
 
   const recordExamCompletion = useCallback(
@@ -676,10 +893,11 @@ export function useMiyoViewModel() {
           },
         };
       });
+      markProgressDirty(true);
 
       return { passed, newlyUnlockedLevel };
     },
-    [progress.unlockedLevel]
+    [markProgressDirty, progress.unlockedLevel]
   );
 
   const submitMultipleChoice = useCallback(
@@ -732,13 +950,15 @@ export function useMiyoViewModel() {
           headline: `${en ? 'Answer:' : 'Doğrusu:'} ${currentQuestion.answerTitle}`,
           detail: currentQuestion.theoryDetail,
         });
-        pianoSynth.playCrowdAww(0.02);
-        window.setTimeout(() => {
+        wrongReplayCancelRef.current?.();
+        const replayQuestion = currentQuestion;
+        wrongReplayCancelRef.current = pianoSynth.playCrowdAww(0.02, () => {
+          wrongReplayCancelRef.current = null;
           playQuestionAudio(
-            currentQuestion,
-            currentQuestion.kind === 'consonance_dissonance' ? 'harmonic' : 'slow_melodic'
+            replayQuestion,
+            replayQuestion.kind === 'consonance_dissonance' ? 'harmonic' : 'slow_melodic'
           );
-        }, 1400);
+        });
       }
     },
     [currentQuestion, exerciseMode, feedback, playQuestionAudio, recordAttempt]
@@ -804,10 +1024,12 @@ export function useMiyoViewModel() {
         headline: `${en ? 'Target Notes:' : 'Doğru Sesler:'} ${currentQuestion.answerTitle}`,
         detail: currentQuestion.theoryDetail,
       });
-      pianoSynth.playCrowdAww(0.02);
-      window.setTimeout(() => {
-        playQuestionAudio(currentQuestion, 'slow_melodic');
-      }, 1400);
+      wrongReplayCancelRef.current?.();
+      const replayQuestion = currentQuestion;
+      wrongReplayCancelRef.current = pianoSynth.playCrowdAww(0.02, () => {
+        wrongReplayCancelRef.current = null;
+        playQuestionAudio(replayQuestion, 'slow_melodic');
+      });
     }
   }, [currentQuestion, exerciseMode, feedback, playQuestionAudio, recordAttempt, selectedNotes]);
 
@@ -881,10 +1103,12 @@ export function useMiyoViewModel() {
         headline: `${en ? 'Melody:' : 'Doğru Ezgi:'} ${currentQuestion.answerTitle}`,
         detail: currentQuestion.theoryDetail,
       });
-      pianoSynth.playCrowdAww(0.02);
-      window.setTimeout(() => {
-        playQuestionAudio(currentQuestion, 'slow_melodic');
-      }, 1400);
+      wrongReplayCancelRef.current?.();
+      const replayQuestion = currentQuestion;
+      wrongReplayCancelRef.current = pianoSynth.playCrowdAww(0.02, () => {
+        wrongReplayCancelRef.current = null;
+        playQuestionAudio(replayQuestion, 'slow_melodic');
+      });
     }
   }, [currentQuestion, dictationNotes, exerciseMode, feedback, playQuestionAudio, recordAttempt]);
 
@@ -930,16 +1154,18 @@ export function useMiyoViewModel() {
             : `%${result.accuracyPercent} Uyum (${result.matchedCount}/${result.expectedCount} vuruş) · ${currentQuestion.answerTitle}`,
           detail: currentQuestion.theoryDetail,
         });
-        pianoSynth.playCrowdAww(0.02);
-        window.setTimeout(() => {
-          playQuestionAudio(currentQuestion, 'slow_melodic');
-        }, 1400);
+        wrongReplayCancelRef.current?.();
+        const replayQuestion = currentQuestion;
+        wrongReplayCancelRef.current = pianoSynth.playCrowdAww(0.02, () => {
+          wrongReplayCancelRef.current = null;
+          playQuestionAudio(replayQuestion, 'slow_melodic');
+        });
       }
     },
     [currentQuestion, exerciseMode, feedback, playQuestionAudio, recordAttempt]
   );
 
-  const goToNextQuestion = useCallback(() => {
+  const advanceToNextQuestionInternal = useCallback(() => {
     if (!currentQuestion) return;
     const levelDef = curriculumRepository.getLevel(activeLevelId);
 
@@ -950,7 +1176,7 @@ export function useMiyoViewModel() {
       const passed = score / total >= levelDef.examPassThreshold;
 
       let newlyUnlockedLevel: LevelId | null = null;
-      if (passed && activeLevelId < 11 && progress.unlockedLevel === activeLevelId) {
+      if (passed && activeLevelId < 11 && progress.unlockedLevel <= activeLevelId) {
         newlyUnlockedLevel = (activeLevelId + 1) as LevelId;
       }
 
@@ -975,6 +1201,7 @@ export function useMiyoViewModel() {
           },
         };
       });
+      markProgressDirty(true);
 
       setExamSummary({
         levelId: activeLevelId,
@@ -1017,10 +1244,35 @@ export function useMiyoViewModel() {
     currentQuestion,
     exerciseMode,
     loadNewQuestion,
+    markProgressDirty,
     progress.unlockedLevel,
     questionIndex,
     sessionCorrectCount,
   ]);
+
+  useEffect(() => {
+    advanceToNextQuestionRef.current = advanceToNextQuestionInternal;
+  }, [advanceToNextQuestionInternal]);
+
+  const goToNextQuestion = useCallback(() => {
+    if (!currentQuestion) return;
+    // Cancel any pending wrong-answer slow replay so it never overlaps the next question
+    if (wrongReplayCancelRef.current) {
+      wrongReplayCancelRef.current();
+      wrongReplayCancelRef.current = null;
+    }
+    // If already queued to advance once applause/aww ends, ignore duplicate clicks
+    if (pendingNextCancelRef.current) return;
+
+    if (pianoSynth.isCrowdReactionPlaying()) {
+      pendingNextCancelRef.current = pianoSynth.whenCrowdReactionEnds(() => {
+        pendingNextCancelRef.current = null;
+        advanceToNextQuestionRef.current();
+      });
+      return;
+    }
+    advanceToNextQuestionInternal();
+  }, [advanceToNextQuestionInternal, currentQuestion]);
 
   const skipCurrentQuestion = useCallback(() => {
     // Strictly allowed only in Note Reading Practice mode before answering (never in Exam mode)
@@ -1049,6 +1301,7 @@ export function useMiyoViewModel() {
     if (currentQuestion.kind !== 'rhythm' && currentQuestion.kind !== 'time_signature') return;
 
     pianoSynth.stopAll();
+    pianoSynth.stopCrowdReaction();
     clearPlayTimer();
     setIsPlayingAudio(false);
     setPlayingNotes([]);
@@ -1077,8 +1330,12 @@ export function useMiyoViewModel() {
   }, []);
 
   const resetProgress = useCallback(() => {
+    pianoSynth.stopAll();
+    pianoSynth.stopCrowdReaction();
+    clearPlayTimer();
     const fresh = createInitialProgress();
     setProgress(fresh);
+    markProgressDirty(true);
     setActiveLevelId(1);
     setExerciseMode('practice');
     setExamSummary(null);
@@ -1091,9 +1348,27 @@ export function useMiyoViewModel() {
         ? 'Your progress has been reset. Ready for a fresh conservatory start!'
         : 'Tüm ilerlemen sıfırlandı. Taze bir başlangıç yapmaya hazırız!'
     );
-  }, []);
+  }, [clearPlayTimer, markProgressDirty]);
 
   return {
+    authReady,
+    authBusy,
+    authError,
+    profileName,
+    activeProfileKey,
+    isCloudSynced,
+    pendingGoogleUser,
+    localProfiles,
+    activeLocalProfileId: localRegistry.activeProfileId,
+    createAndActivateLocalProfile,
+    selectLocalProfile,
+    removeLocalProfile,
+    signInWithGoogle,
+    completeGoogleProfileSetup,
+    cancelGooglePending,
+    renameActiveProfile,
+    switchToProfileSelection,
+
     activeTab,
     navigateTab,
     isMuted,

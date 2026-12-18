@@ -268,6 +268,8 @@ export class MiyoMRScene {
   private rhythmRecordStartMs = 0;
   private rhythmRecordedBeats: number[] = [];
   private rhythmTimers: number[] = [];
+  private cancelPendingNext: (() => void) | null = null;
+  private cancelWrongReplay: (() => void) | null = null;
   private drumPulse = 0;
 
   // Pokable 3D targets registry (index-finger touch + mouse click + controller trigger)
@@ -2032,6 +2034,7 @@ export class MiyoMRScene {
 
     this.stopRhythmTimers();
     pianoSynth.stopAll();
+    pianoSynth.stopCrowdReaction();
     this.exerciseId = nextId;
     this.mode = nextId === 'free' ? 'practice' : nextMode;
     this.questionIndex = 0;
@@ -2160,6 +2163,7 @@ export class MiyoMRScene {
 
     this.stopRhythmTimers();
     pianoSynth.stopAll();
+    pianoSynth.stopCrowdReaction();
     this.answeredCurrent = false;
     this.rhythmPhase = 'idle';
     this.rhythmRecordedBeats = [];
@@ -2187,6 +2191,25 @@ export class MiyoMRScene {
   }
 
   public nextQuestion(): void {
+    if (this.cancelWrongReplay) {
+      this.cancelWrongReplay();
+      this.cancelWrongReplay = null;
+    }
+    if (this.cancelPendingNext) return;
+
+    if (pianoSynth.isCrowdReactionPlaying()) {
+      this.cancelPendingNext = pianoSynth.whenCrowdReactionEnds(() => {
+        this.cancelPendingNext = null;
+        if (!this.disposed) {
+          this.performNextQuestion();
+        }
+      });
+      return;
+    }
+    this.performNextQuestion();
+  }
+
+  private performNextQuestion(): void {
     this.stopRhythmTimers();
     pianoSynth.stopAll();
 
@@ -2841,15 +2864,20 @@ export class MiyoMRScene {
   /**
    * Triggers Miyo's meow + full 3D Fireworks + 3D Pop-Up Stars & Banners!
    */
-  public triggerCelebrationShow(speechText: string, notePitchForLevel1?: number): void {
+  public triggerCelebrationShow(
+    speechText: string,
+    notePitchForLevel1?: number,
+    onApplauseEnded?: () => void
+  ): () => void {
     this.solvedCount += 1;
     this.streakCount += 1;
 
+    let cancelApplause: () => void;
     if (notePitchForLevel1 !== undefined) {
       pianoSynth.playNote(notePitchForLevel1, 0.95, 0, 0.56);
-      pianoSynth.playCrowdApplause(0.14);
+      cancelApplause = pianoSynth.playCrowdApplause(0.14, onApplauseEnded);
     } else {
-      pianoSynth.playCrowdApplause(0.02);
+      cancelApplause = pianoSynth.playCrowdApplause(0.02, onApplauseEnded);
     }
     pianoSynth.playFireworkCelebration();
 
@@ -2875,6 +2903,7 @@ export class MiyoMRScene {
     // Launch 3D Fireworks, 3D Pop-Up Stars, Confetti & Banner right above the easel!
     this.celebrationFX.triggerFullCelebration(new THREE.Vector3(0.08, 0.2, -0.05), this.streakCount);
     this.emitSnapshot();
+    return cancelApplause;
   }
 
   private handleChoiceOptionSelected(optionId: string): void {
@@ -2926,14 +2955,18 @@ export class MiyoMRScene {
       );
     } else {
       this.streakCount = 0;
-      pianoSynth.playCrowdAww(0.02);
+      this.cancelWrongReplay?.();
       this.setMiyoFeedback('hint', buildWrongChoiceExplanation(q, optionId, getLanguage()));
       if (q.kind !== 'note_reading') {
-        window.setTimeout(() => {
+        const mode = q.kind === 'consonance_dissonance' ? 'default' : 'slow';
+        this.cancelWrongReplay = pianoSynth.playCrowdAww(0.02, () => {
+          this.cancelWrongReplay = null;
           if (!this.disposed) {
-            this.playCurrentAudio(q.kind === 'consonance_dissonance' ? 'default' : 'slow');
+            this.playCurrentAudio(mode);
           }
-        }, 1400);
+        });
+      } else {
+        pianoSynth.playCrowdAww(0.02);
       }
       this.emitSnapshot();
     }
@@ -3038,11 +3071,12 @@ export class MiyoMRScene {
         );
       } else {
         this.streakCount = 0;
-        pianoSynth.playCrowdAww(0.02);
+        this.cancelWrongReplay?.();
         this.setMiyoFeedback('hint', buildWrongMultiNoteExplanation(user, target, false, lang));
-        window.setTimeout(() => {
+        this.cancelWrongReplay = pianoSynth.playCrowdAww(0.02, () => {
+          this.cancelWrongReplay = null;
           if (!this.disposed) this.playCurrentAudio('slow');
-        }, 1400);
+        });
       }
       this.emitSnapshot();
       return;
@@ -3077,12 +3111,13 @@ export class MiyoMRScene {
         );
       } else {
         this.streakCount = 0;
-        pianoSynth.playCrowdAww(0.02);
+        this.cancelWrongReplay?.();
         const userMidis = this.placedSteps.map((s) => diatonicStepToMidi(s ?? 0));
         this.setMiyoFeedback('hint', buildWrongDictationExplanation(userMidis, q.notes, false, lang));
-        window.setTimeout(() => {
+        this.cancelWrongReplay = pianoSynth.playCrowdAww(0.02, () => {
+          this.cancelWrongReplay = null;
           if (!this.disposed) this.playCurrentAudio('slow');
-        }, 1400);
+        });
       }
       this.emitSnapshot();
       return;
@@ -3096,6 +3131,14 @@ export class MiyoMRScene {
   private stopRhythmTimers(): void {
     this.rhythmTimers.forEach((id) => window.clearTimeout(id));
     this.rhythmTimers = [];
+    if (this.cancelPendingNext) {
+      this.cancelPendingNext();
+      this.cancelPendingNext = null;
+    }
+    if (this.cancelWrongReplay) {
+      this.cancelWrongReplay();
+      this.cancelWrongReplay = null;
+    }
   }
 
   public startRhythmRecording(): void {
@@ -4144,6 +4187,7 @@ export class MiyoMRScene {
   public dispose(): void {
     this.disposed = true;
     this.stopRhythmTimers();
+    pianoSynth.stopCrowdReaction();
     this.renderer.setAnimationLoop(null);
     window.clearTimeout(this.softwareTimerId);
     if (this.speechTimer !== null) {

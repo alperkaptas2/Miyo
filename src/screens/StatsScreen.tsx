@@ -5,6 +5,7 @@ import { formatPercent, Language, useLanguage } from '../i18n';
 import { LevelDefinition, SkillCategory, UserProgress } from '../types/music';
 
 interface StatsScreenProps {
+  profileName?: string;
   levels: LevelDefinition[];
   progress: UserProgress;
   onResetProgress: () => void;
@@ -42,6 +43,7 @@ function getCategoryLabels(lang: Language): Record<SkillCategory, string> {
 }
 
 export const StatsScreen: React.FC<StatsScreenProps> = ({
+  profileName,
   levels,
   progress,
   onResetProgress,
@@ -80,7 +82,13 @@ export const StatsScreen: React.FC<StatsScreenProps> = ({
           speech={miyoSummarySpeech}
           size="sm"
           layout="horizontal"
-          accentLabel={en ? 'Progress Summary' : 'Gelişim Özeti'}
+          accentLabel={
+            profileName
+              ? `${profileName} · ${en ? 'Progress Summary' : 'Gelişim Özeti'}`
+              : en
+                ? 'Progress Summary'
+                : 'Gelişim Özeti'
+          }
         />
       </section>
 

@@ -1,16 +1,20 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   BarChart3,
+  Cloud,
   Compass,
   Flame,
   Glasses,
   Headphones,
+  Loader2,
   Piano,
   Volume2,
   VolumeX,
 } from 'lucide-react';
 import { pianoSynth } from './audio/PianoSynthEngine';
 import { MetronomeNavIcon } from './components/MetronomeNoteIcons';
+import { ProfileManagerModal } from './components/ProfileManagerModal';
+import { ProfileOnboardingScreen } from './components/ProfileOnboardingScreen';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
 import { TrebleClefIcon } from './components/TrebleClefIcon';
 import { formatPercent, Language, setLanguage, useLanguage } from './i18n';
@@ -20,6 +24,7 @@ import { HomeScreen } from './screens/HomeScreen';
 import { MetronomeScreen } from './screens/MetronomeScreen';
 import { MRStudioScreen } from './screens/MRStudioScreen';
 import { StatsScreen } from './screens/StatsScreen';
+import { getProfileInitials } from './store/profileStore';
 import { useMiyoViewModel } from './store/useMiyoViewModel';
 import { AppTab } from './types/music';
 
@@ -57,6 +62,7 @@ export default function App() {
   const en = lang === 'en';
   const navItems = getNavItems(lang);
   const tabTitles = getTabTitles(lang);
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
 
   // Tactile mechanical keyboard click sound ("klavye tıkı") for UI buttons
   useEffect(() => {
@@ -71,6 +77,34 @@ export default function App() {
       window.removeEventListener('pointerdown', onPointerDown, { capture: true });
     };
   }, []);
+
+  if (!vm.authReady) {
+    return (
+      <div className="h-[100dvh] w-full bg-[#0F172A] text-[#F8F6F1] flex flex-col items-center justify-center gap-3">
+        <span className="w-11 h-11 rounded-2xl bg-[#F59E0B]/15 border border-[#F59E0B]/35 flex items-center justify-center text-[#FBBF24]">
+          <TrebleClefIcon className="w-5 h-7" />
+        </span>
+        <Loader2 className="w-5 h-5 animate-spin text-[#F59E0B]" />
+      </div>
+    );
+  }
+
+  if (!vm.profileName) {
+    return (
+      <ProfileOnboardingScreen
+        pendingGoogleUser={vm.pendingGoogleUser}
+        authBusy={vm.authBusy}
+        authError={vm.authError}
+        localProfiles={vm.localProfiles}
+        onCreateLocalProfile={vm.createAndActivateLocalProfile}
+        onSelectLocalProfile={vm.selectLocalProfile}
+        onDeleteLocalProfile={vm.removeLocalProfile}
+        onGoogleSignIn={() => void vm.signInWithGoogle()}
+        onCompleteGoogleProfile={(name) => void vm.completeGoogleProfileSetup(name)}
+        onCancelGooglePending={() => void vm.cancelGooglePending()}
+      />
+    );
+  }
 
   const overallAccuracy =
     vm.progress.totalAnswered > 0
@@ -113,9 +147,29 @@ export default function App() {
             </div>
           </button>
 
-          {/* Compact App Status Counters + Language Switcher + Audio Action */}
+          {/* Compact App Status Counters + Profile Chip + Language Switcher + Audio Action */}
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             <OfflineIndicator />
+
+            {/* Active Student Profile Button */}
+            <button
+              type="button"
+              onClick={() => setProfileModalOpen(true)}
+              aria-label={
+                en ? `Student profile: ${vm.profileName}` : `Öğrenci profili: ${vm.profileName}`
+              }
+              className="min-h-[34px] max-w-[118px] sm:max-w-[160px] px-1.5 sm:px-2 rounded-xl bg-[#152036] hover:bg-[#1A2942] border border-[#F59E0B]/25 flex items-center gap-1.5 text-xs text-[#F8F6F1] active:scale-95 transition-all"
+            >
+              <span className="w-5 h-5 rounded-lg bg-[#F59E0B]/20 text-[#FCD34D] text-[10px] font-mono font-bold flex items-center justify-center shrink-0">
+                {getProfileInitials(vm.profileName)}
+              </span>
+              <span className="truncate font-medium text-[11px] sm:text-xs">
+                {vm.profileName}
+              </span>
+              {vm.isCloudSynced && (
+                <Cloud className="w-3 h-3 text-[#38BDF8] shrink-0 hidden sm:block" />
+              )}
+            </button>
 
             {/* Sleek TR | EN Language Switcher */}
             <div
@@ -291,6 +345,7 @@ export default function App() {
 
         {vm.activeTab === 'mr' && (
           <MRStudioScreen
+            key={vm.activeProfileKey}
             progress={vm.progress}
             onRecordAttempt={vm.recordAttempt}
             onRecordExamComplete={vm.recordExamCompletion}
@@ -299,12 +354,30 @@ export default function App() {
 
         {vm.activeTab === 'stats' && (
           <StatsScreen
+            profileName={vm.profileName}
             levels={vm.levels}
             progress={vm.progress}
             onResetProgress={vm.resetProgress}
           />
         )}
       </main>
+
+      <ProfileManagerModal
+        open={profileModalOpen}
+        onClose={() => setProfileModalOpen(false)}
+        profileName={vm.profileName}
+        isCloudSynced={vm.isCloudSynced}
+        progress={vm.progress}
+        localProfiles={vm.localProfiles}
+        activeLocalProfileId={vm.activeLocalProfileId}
+        authBusy={vm.authBusy}
+        authError={vm.authError}
+        onRenameProfile={vm.renameActiveProfile}
+        onCreateLocalProfile={vm.createAndActivateLocalProfile}
+        onSelectLocalProfile={vm.selectLocalProfile}
+        onGoogleSignIn={() => void vm.signInWithGoogle()}
+        onSwitchToOnboarding={() => void vm.switchToProfileSelection()}
+      />
 
       {/* Bottom Navigation Bar (shrink-0, always cleanly docked with zero content overlap) */}
       <nav

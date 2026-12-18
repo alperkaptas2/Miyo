@@ -1,0 +1,88 @@
+{
+  "entities": {
+    "StudentProfile": {
+      "title": "StudentProfile",
+      "description": "Authenticated student profile storing chosen conservatory profile name, level unlock state, exam results, and ear-training category statistics.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Immutable Firebase Auth UID of the profile owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "profileName": {
+          "type": "string",
+          "description": "Student-entered display profile name shown across MİYO 2D and VR modes.",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "unlockedLevel": {
+          "type": "integer",
+          "description": "Highest sequentially unlocked conservatory level (1 to 11)."
+        },
+        "totalAnswered": {
+          "type": "integer",
+          "description": "Total number of practice and exam questions answered."
+        },
+        "totalCorrect": {
+          "type": "integer",
+          "description": "Total number of correctly answered questions."
+        },
+        "currentStreakDays": {
+          "type": "integer",
+          "description": "Consecutive calendar days with completed study activity."
+        },
+        "lastActiveDate": {
+          "type": "string",
+          "description": "Last active YYYY-MM-DD local date string, or empty string if none.",
+          "maxLength": 16,
+          "pattern": "^$|^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "bestAnswerStreak": {
+          "type": "integer",
+          "description": "Longest consecutive correct answer streak."
+        },
+        "levels": {
+          "type": "object",
+          "description": "Map of level IDs '1' through '11' storing practicedCount, practiceCorrect, examAttempts, bestExamScore, and examPassed."
+        },
+        "categories": {
+          "type": "object",
+          "description": "Map of the 11 musical skill categories storing attempts and correct counts."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the student profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile or progress was last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "profileName",
+        "unlockedLevel",
+        "totalAnswered",
+        "totalCorrect",
+        "currentStreakDays",
+        "lastActiveDate",
+        "bestAnswerStreak",
+        "levels",
+        "categories",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/StudentProfile" },
+      "description": "Private student profile and conservatory progress document keyed strictly by the authenticated user's UID."
+    }
+  }
+}

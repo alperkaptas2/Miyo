@@ -78,6 +78,9 @@ export class PianoSynthEngine {
         0.02
       );
     }
+    if (this.muted) {
+      this.flushCrowdEndListeners();
+    }
   }
 
   public isMuted(): boolean {
@@ -993,6 +996,66 @@ export class PianoSynthEngine {
   private activePurrGain: GainNode | null = null;
   private activeCrowdSource: AudioBufferSourceNode | null = null;
   private activeCrowdGain: GainNode | null = null;
+  private activeCrowdInterrupt: (() => void) | null = null;
+  private crowdReactionActive = false;
+  private crowdEndListeners = new Set<() => void>();
+
+  /**
+   * Returns true while a crowd applause or crowd "aww" reaction is actively playing.
+   */
+  public isCrowdReactionPlaying(): boolean {
+    return this.crowdReactionActive && !this.muted;
+  }
+
+  /**
+   * Runs `callback` immediately if no crowd reaction is playing, or right after the
+   * currently playing applause/aww finishes completely. Returns a cancel handle.
+   */
+  public whenCrowdReactionEnds(callback: () => void): () => void {
+    if (!this.isCrowdReactionPlaying()) {
+      callback();
+      return () => {};
+    }
+    this.crowdEndListeners.add(callback);
+    return () => {
+      this.crowdEndListeners.delete(callback);
+    };
+  }
+
+  private flushCrowdEndListeners(): void {
+    this.crowdReactionActive = false;
+    if (this.crowdEndListeners.size === 0) return;
+    const listeners = Array.from(this.crowdEndListeners);
+    this.crowdEndListeners.clear();
+    listeners.forEach((fn) => fn());
+  }
+
+  /**
+   * Smoothly fades out any currently playing crowd reaction (applause / aww)
+   * and cancels its natural-end callbacks.
+   */
+  public stopCrowdReaction(): void {
+    this.activeCrowdInterrupt?.();
+    this.activeCrowdInterrupt = null;
+    this.crowdReactionActive = false;
+    this.crowdEndListeners.clear();
+    if (this.ctx && this.activeCrowdSource && this.activeCrowdGain) {
+      try {
+        const t = this.ctx.currentTime;
+        this.activeCrowdGain.gain.cancelScheduledValues(t);
+        this.activeCrowdGain.gain.setValueAtTime(
+          Math.max(0.0001, this.activeCrowdGain.gain.value),
+          t
+        );
+        this.activeCrowdGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
+        this.activeCrowdSource.stop(t + 0.09);
+      } catch {
+        // Ignore if already ended
+      }
+      this.activeCrowdSource = null;
+      this.activeCrowdGain = null;
+    }
+  }
 
   private getCatSampleUrl(key: 'happy' | 'excited' | 'sad' | 'purr' | 'applause' | 'aww'): string {
     const base = (import.meta.env.BASE_URL || '/').replace(/\/?$/, '/');
@@ -1059,15 +1122,79 @@ export class PianoSynthEngine {
       playbackRate?: number;
       replacePurr?: boolean;
       replaceCrowd?: boolean;
+      onEnded?: () => void;
+      endedPostDelayMs?: number;
+      mutedFallbackMs?: number;
       fallback?: () => void;
     }
-  ): void {
+  ): () => void {
+    let cancelled = false;
+    let interrupted = false;
+    let endedFired = false;
+    let postEndTimer: number | null = null;
+    let watchdogTimer: number | null = null;
+
+    const clearEndTimers = () => {
+      if (postEndTimer !== null) {
+        window.clearTimeout(postEndTimer);
+        postEndTimer = null;
+      }
+      if (watchdogTimer !== null) {
+        window.clearTimeout(watchdogTimer);
+        watchdogTimer = null;
+      }
+    };
+
+    const fireOnEndedOnce = () => {
+      if (interrupted || endedFired) return;
+      endedFired = true;
+      clearEndTimers();
+      if (options.replaceCrowd) {
+        this.flushCrowdEndListeners();
+      }
+      if (!cancelled) {
+        options.onEnded?.();
+      }
+    };
+
+    const cancel = () => {
+      cancelled = true;
+      if (!options.replaceCrowd) {
+        clearEndTimers();
+      }
+    };
+
     const ctx = this.ensureContext();
-    if (!this.compressor || this.muted) return;
+    if (!this.compressor || this.muted || !ctx) {
+      if (options.replaceCrowd) {
+        this.crowdReactionActive = false;
+      }
+      if (options.onEnded) {
+        watchdogTimer = window.setTimeout(fireOnEndedOnce, options.mutedFallbackMs ?? 900);
+      }
+      return cancel;
+    }
+
+    if (options.replaceCrowd) {
+      this.activeCrowdInterrupt?.();
+      this.activeCrowdInterrupt = null;
+      this.crowdReactionActive = true;
+    }
 
     const triggerPlayback = (buffer: AudioBuffer) => {
-      if (!this.ctx || !this.compressor || this.muted) return;
-      const now = this.ctx.currentTime + Math.max(0, options.startOffsetSec ?? 0);
+      if (interrupted) return;
+      if (!this.ctx || !this.compressor || this.muted) {
+        if (options.replaceCrowd) {
+          this.flushCrowdEndListeners();
+        }
+        if (!cancelled && options.onEnded) {
+          watchdogTimer = window.setTimeout(fireOnEndedOnce, options.mutedFallbackMs ?? 900);
+        }
+        return;
+      }
+      const offsetSec = Math.max(0, options.startOffsetSec ?? 0);
+      const now = this.ctx.currentTime + offsetSec;
+      const rate = options.playbackRate ?? 1.0;
 
       // Smoothly fade out any previous purr before starting a fresh petting purr
       if (options.replacePurr && this.activePurrSource && this.activePurrGain) {
@@ -1107,7 +1234,7 @@ export class PianoSynthEngine {
 
       const src = this.ctx.createBufferSource();
       src.buffer = buffer;
-      src.playbackRate.setValueAtTime(options.playbackRate ?? 1.0, now);
+      src.playbackRate.setValueAtTime(rate, now);
 
       const gain = this.ctx.createGain();
       gain.gain.setValueAtTime(options.volume ?? 0.85, now);
@@ -1115,6 +1242,21 @@ export class PianoSynthEngine {
       src.connect(gain);
       gain.connect(this.compressor);
       src.start(now);
+
+      const postDelayMs = Math.max(0, options.endedPostDelayMs ?? 0);
+      const handleNaturalEnd = () => {
+        if (interrupted || endedFired) return;
+        if (postDelayMs > 0) {
+          postEndTimer = window.setTimeout(fireOnEndedOnce, postDelayMs);
+        } else {
+          fireOnEndedOnce();
+        }
+      };
+
+      if (options.onEnded || options.replaceCrowd) {
+        const expectedMs = Math.ceil((offsetSec + buffer.duration / Math.max(0.5, rate)) * 1000);
+        watchdogTimer = window.setTimeout(fireOnEndedOnce, expectedMs + postDelayMs + 450);
+      }
 
       if (options.replacePurr) {
         this.activePurrSource = src;
@@ -1124,17 +1266,29 @@ export class PianoSynthEngine {
             this.activePurrSource = null;
             this.activePurrGain = null;
           }
+          handleNaturalEnd();
         };
-      }
-
-      if (options.replaceCrowd) {
+      } else if (options.replaceCrowd) {
         this.activeCrowdSource = src;
         this.activeCrowdGain = gain;
+        const interruptSelf = () => {
+          interrupted = true;
+          clearEndTimers();
+        };
+        this.activeCrowdInterrupt = interruptSelf;
         src.onended = () => {
           if (this.activeCrowdSource === src) {
             this.activeCrowdSource = null;
             this.activeCrowdGain = null;
           }
+          if (this.activeCrowdInterrupt === interruptSelf) {
+            this.activeCrowdInterrupt = null;
+          }
+          handleNaturalEnd();
+        };
+      } else if (options.onEnded) {
+        src.onended = () => {
+          handleNaturalEnd();
         };
       }
     };
@@ -1142,45 +1296,54 @@ export class PianoSynthEngine {
     const cached = this.catBuffers[key];
     if (cached) {
       triggerPlayback(cached);
-      return;
+      return cancel;
     }
 
     void this.loadCatBuffer(key).then((decoded) => {
+      if (interrupted) return;
       if (decoded) {
         triggerPlayback(decoded);
       } else {
         options.fallback?.();
+        if (options.replaceCrowd) {
+          this.flushCrowdEndListeners();
+        }
+        if (!cancelled && options.onEnded) {
+          watchdogTimer = window.setTimeout(fireOnEndedOnce, options.mutedFallbackMs ?? 900);
+        }
       }
     });
+
+    return cancel;
   }
 
   /**
    * Plays a warm, lively concert-hall crowd applause burst on correct answers.
    */
-  public playCrowdApplause(startOffsetSec = 0.08): void {
-    const ctx = this.ensureContext();
-    if (!this.compressor || this.muted || !ctx) return;
-
-    this.playRealCatBuffer('applause', {
+  public playCrowdApplause(startOffsetSec = 0.08, onEnded?: () => void): () => void {
+    return this.playRealCatBuffer('applause', {
       startOffsetSec,
       volume: 0.62,
       playbackRate: 0.98 + Math.random() * 0.04,
       replaceCrowd: true,
+      onEnded,
+      endedPostDelayMs: 180,
+      mutedFallbackMs: 900,
     });
   }
 
   /**
    * Plays a classic descending crowd "aaaaawww" disappointed reaction on wrong answers.
    */
-  public playCrowdAww(startOffsetSec = 0.06): void {
-    const ctx = this.ensureContext();
-    if (!this.compressor || this.muted || !ctx) return;
-
-    this.playRealCatBuffer('aww', {
+  public playCrowdAww(startOffsetSec = 0.06, onEnded?: () => void): () => void {
+    return this.playRealCatBuffer('aww', {
       startOffsetSec,
       volume: 0.68,
       playbackRate: 0.98 + Math.random() * 0.04,
       replaceCrowd: true,
+      onEnded,
+      endedPostDelayMs: 180,
+      mutedFallbackMs: 900,
     });
   }
 
