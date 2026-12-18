@@ -15,7 +15,6 @@ function getCategoryLabels(lang: Language): Record<SkillCategory, string> {
   if (lang === 'en') {
     return {
       note_reading: 'Sight-Reading (Treble & Bass Clef)',
-      multi_clef_reading: 'Four Clefs (Treble · Alto · Tenor · Bass)',
       rhythm: 'Rhythm Repetition & Time Signatures',
       consonance_dissonance: 'Consonance & Dissonance',
       basic_intervals: 'Basic Intervals (2nds & 3rds)',
@@ -23,13 +22,13 @@ function getCategoryLabels(lang: Language): Record<SkillCategory, string> {
       wide_intervals: 'Wide Intervals (6ths, 7ths & Octave)',
       multi_note: 'Multi-Note Ear Training (2 & 3 Notes)',
       dictation: 'Melodic Dictation (Staff Writing)',
+      multi_clef_reading: 'Four Clefs (Treble · Alto · Tenor · Bass)',
       chords: 'Chord Recognition & Inversions',
       cadences: 'Harmonic Cadences',
     };
   }
   return {
     note_reading: 'Nota Okuma (Sol & Fa Anahtarı)',
-    multi_clef_reading: 'Dört Anahtar (Sol · Alto · Tenor · Fa)',
     rhythm: 'Ritim Tekrarı ve Ölçü Sayısı',
     consonance_dissonance: 'Konsonans ve Disonans',
     basic_intervals: "Temel Aralıklar (2'li & 3'lü)",
@@ -37,6 +36,7 @@ function getCategoryLabels(lang: Language): Record<SkillCategory, string> {
     wide_intervals: "Geniş Aralıklar (6'lı, 7'li & 8'li)",
     multi_note: 'Çoklu Ses İşitme (2 ve 3 Ses)',
     dictation: 'Ezgi Diktesi (Dizeğe Yazma)',
+    multi_clef_reading: 'Dört Anahtar (Sol · Alto · Tenor · Fa)',
     chords: 'Akor Tanıma ve Çevrimler',
     cadences: 'Armonik Kadanslar',
   };
@@ -198,9 +198,13 @@ export const StatsScreen: React.FC<StatsScreenProps> = ({
               {en ? 'Level Exam Report Card' : 'Bölüm Sonu Testi Karnesi'}
             </h2>
             <p className="text-xs text-[#94A3B8] mt-1">
-              {en
-                ? `Passing threshold to advance: 8/10 (${formatPercent(80, lang)})`
-                : `Seviye geçişi için gereken baraj: 8/10 (${formatPercent(80, lang)})`}
+              {(() => {
+                const total = levels[0]?.examQuestionCount ?? 20;
+                const req = Math.ceil(total * (levels[0]?.examPassThreshold ?? 0.8));
+                return en
+                  ? `Passing threshold to advance: ${req}/${total} (${formatPercent(80, lang)})`
+                  : `Seviye geçişi için gereken baraj: ${req}/${total} (${formatPercent(80, lang)})`;
+              })()}
             </p>
           </div>
 

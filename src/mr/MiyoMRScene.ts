@@ -4174,7 +4174,7 @@ export class MiyoMRScene {
       canSkipQuestion,
       canRetryQuestion,
       examQuestionNumber: this.examQuestionIndex + 1,
-      examTotalQuestions: levelDef?.examQuestionCount ?? 10,
+      examTotalQuestions: levelDef?.examQuestionCount ?? 20,
       examCorrectCount: this.examCorrectCount,
       examFinished: this.examFinished,
       examPassed: this.examPassed,

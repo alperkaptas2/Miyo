@@ -485,11 +485,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   <span className="truncate">
                     {progress.levels[sheetLevel.id].examPassed
                       ? en
-                        ? 'Retake Level Exam (10 Qs)'
-                        : 'Bölüm Testini Tekrarla (10 Soru)'
+                        ? `Retake Level Exam (${sheetLevel.examQuestionCount} Qs)`
+                        : `Bölüm Testini Tekrarla (${sheetLevel.examQuestionCount} Soru)`
                       : en
-                        ? 'Level Exam (10 Questions)'
-                        : 'Bölüm Sonu Testi (10 Soru)'}
+                        ? `Level Exam (${sheetLevel.examQuestionCount} Questions)`
+                        : `Bölüm Sonu Testi (${sheetLevel.examQuestionCount} Soru)`}
                   </span>
                 </button>
               </div>

@@ -25,9 +25,9 @@ const MR_EXERCISE_CATALOG_TR: MRExerciseMenuEntry[] = [
   { id: 6, shortCode: '06', label: 'Geniş Aralık', subtitle: "6'lı · 7'li · 8'li", accentHex: '#38BDF8' },
   { id: 7, shortCode: '07', label: 'Çoklu Ses', subtitle: '3D Piyano', accentHex: '#818CF8' },
   { id: 8, shortCode: '08', label: 'Ezgi Diktesi', subtitle: 'Elle Dizeğe At', accentHex: '#FB923C' },
-  { id: 9, shortCode: '09', label: 'Akorlar', subtitle: 'Kök & Çevrim', accentHex: '#C084FC' },
-  { id: 10, shortCode: '10', label: 'Kadanslar', subtitle: 'I-IV-V-I', accentHex: '#F43F5E' },
-  { id: 11, shortCode: '11', label: 'Dört Anahtar', subtitle: 'Sol·Alto·Tenor·Fa', accentHex: '#A78BFA' },
+  { id: 9, shortCode: '09', label: 'Dört Anahtar', subtitle: 'Sol·Alto·Tenor·Fa', accentHex: '#A78BFA' },
+  { id: 10, shortCode: '10', label: 'Akorlar', subtitle: 'Kök & Çevrim', accentHex: '#C084FC' },
+  { id: 11, shortCode: '11', label: 'Kadanslar', subtitle: 'I-IV-V-I', accentHex: '#F43F5E' },
   { id: 'free', shortCode: '♪', label: 'Serbest Dizek', subtitle: 'Özgür Beste', accentHex: '#EAB308' },
 ];
 
@@ -40,9 +40,9 @@ const MR_EXERCISE_CATALOG_EN: MRExerciseMenuEntry[] = [
   { id: 6, shortCode: '06', label: 'Wide Intervals', subtitle: '6th · 7th · 8ve', accentHex: '#38BDF8' },
   { id: 7, shortCode: '07', label: 'Multi-Note', subtitle: '3D Piano', accentHex: '#818CF8' },
   { id: 8, shortCode: '08', label: 'Dictation', subtitle: 'Drop on Staff', accentHex: '#FB923C' },
-  { id: 9, shortCode: '09', label: 'Chords', subtitle: 'Root & Inv.', accentHex: '#C084FC' },
-  { id: 10, shortCode: '10', label: 'Cadences', subtitle: 'I-IV-V-I', accentHex: '#F43F5E' },
-  { id: 11, shortCode: '11', label: 'Four Clefs', subtitle: 'G · Alto · Ten · F', accentHex: '#A78BFA' },
+  { id: 9, shortCode: '09', label: 'Four Clefs', subtitle: 'G · Alto · Ten · F', accentHex: '#A78BFA' },
+  { id: 10, shortCode: '10', label: 'Chords', subtitle: 'Root & Inv.', accentHex: '#C084FC' },
+  { id: 11, shortCode: '11', label: 'Cadences', subtitle: 'I-IV-V-I', accentHex: '#F43F5E' },
   { id: 'free', shortCode: '♪', label: 'Free Staff', subtitle: 'Open Compose', accentHex: '#EAB308' },
 ];
 

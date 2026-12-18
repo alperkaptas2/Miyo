@@ -392,8 +392,8 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                   <HelpCircle className="w-4 h-4 shrink-0" />
                   <span>
                     {en
-                      ? `${formatPercent(examSummary.percentage, lang)} Score — ${formatPercent(80, lang)} (8/10) needed to pass`
-                      : `${formatPercent(examSummary.percentage, lang)} Başarı — Geçmek için ${formatPercent(80, lang)} (8/10) gerekli`}
+                      ? `${formatPercent(examSummary.percentage, lang)} Score — ${formatPercent(80, lang)} (${Math.ceil(examSummary.total * level.examPassThreshold)}/${examSummary.total}) needed to pass`
+                      : `${formatPercent(examSummary.percentage, lang)} Başarı — Geçmek için ${formatPercent(80, lang)} (${Math.ceil(examSummary.total * level.examPassThreshold)}/${examSummary.total}) gerekli`}
                   </span>
                 </>
               )}
@@ -487,7 +487,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                   : 'text-[#94A3B8] hover:text-[#F8F6F1]'
               }`}
             >
-              {en ? 'Level Exam (10 Qs)' : 'Bölüm Testi (10 Soru)'}
+              {en ? `Level Exam (${level.examQuestionCount} Qs)` : `Bölüm Testi (${level.examQuestionCount} Soru)`}
             </button>
           </div>
         </div>
@@ -552,8 +552,8 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
             <div className="text-[clamp(0.68rem,1.5vh,0.78rem)] text-[#94A3B8] line-clamp-2">
               {mode === 'exam'
                 ? en
-                  ? 'Score at least 8 out of 10 on the exam to complete this level and unlock the next one.'
-                  : '10 soruluk sınavda en az 8 doğru yaparak bölümü başarıyla tamamlayabilirsin.'
+                  ? `Score at least ${Math.ceil(level.examQuestionCount * level.examPassThreshold)} out of ${level.examQuestionCount} on the exam to complete this level and unlock the next one.`
+                  : `${level.examQuestionCount} soruluk sınavda en az ${Math.ceil(level.examQuestionCount * level.examPassThreshold)} doğru yaparak bölümü başarıyla tamamlayabilirsin.`
                 : en
                   ? 'Practice as much as you like, and jump into the Level Exam whenever you feel ready.'
                   : 'Sınırsız pratik yapabilir, istediğin an Bölüm Sonu Testine geçebilirsin.'}

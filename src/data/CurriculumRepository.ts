@@ -60,7 +60,7 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
       'Diyez (♯), Bemol (♭), Natürel (♮) değiştirici işaretleri ve alt/üst ek çizgilerdeki notalar da karşına çıkacak; A, B, C, D seçeneklerinden doğru notayı seç.'
     ],
     miyoFocusTip: 'Sol Anahtarı’nda 2. çizgi Sol, Fa Anahtarı’nda iki noktanın arasındaki 4. çizgi Fa’dır. Ek çizgileri bu referanslardan sayarak kolayca bulabilirsin.',
-    examQuestionCount: 10,
+    examQuestionCount: 20,
     examPassThreshold: 0.8,
   },
   {
@@ -80,7 +80,7 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
       "Noktalı nota kendi süresinin yarısı kadar uzar; sekizlik üçleme 1 vuruş, dörtlük üçleme ise 2 vuruş değerindedir."
     ],
     miyoFocusTip: "Ölçü sayısını hesaplarken her grubu dörtlük vuruş cinsinden topla (1’lik=4, 2’lik=2, 4’lük=1, 8’lik=0.5, 16’lık=0.25); tartım tekrarında ise iç nabzını sabit tut.",
-    examQuestionCount: 10,
+    examQuestionCount: 20,
     examPassThreshold: 0.8,
   },
   {
@@ -100,7 +100,7 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
       "3'lü, Tam 5'li, 6'lı ve Oktav sesleri dingin ve kaynaşmış (Konsonans); 2'li, Triton ve 7'li sesler ise sürtünmeli ve çözülme isteyen (Disonans) bir his verir."
     ],
     miyoFocusTip: 'İki ses pürüzsüzce tek bir dingin renk gibi kaynaşıyorsa Konsonans; kulakta titreşimli bir gerilim ve hareket isteği yaratıyorsa Disonans seç.',
-    examQuestionCount: 10,
+    examQuestionCount: 20,
     examPassThreshold: 0.8,
   },
   {
@@ -120,7 +120,7 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
       "İstediğin zaman Yavaş/Melodik ya da Armonik düğmeleriyle aralığı tekrar dinleyebilirsin."
     ],
     miyoFocusTip: "Armonik (aynı anda) duyduğunda iki sesin sürtünmesine dikkat et; 2'liler birbirine yaslanır, 3'lüler daha sıcak kaynaşır.",
-    examQuestionCount: 10,
+    examQuestionCount: 20,
     examPassThreshold: 0.8,
   },
   {
@@ -138,7 +138,7 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
       "Önceki 2'li ve 3'lü aralıklar da karşılaştırma için arada karşına çıkacak; özellikle Büyük 3'lü ile Tam 4'lü farkına dikkat et."
     ],
     miyoFocusTip: "Tam 4'lü ile Tam 5'liyi ayırırken 'Yavaş/Melodik Çal' tuşuyla ilk sesten ikinci sese zihninde yürüyerek mesafeyi ölçebilirsin.",
-    examQuestionCount: 10,
+    examQuestionCount: 20,
     examPassThreshold: 0.8,
   },
   {
@@ -156,7 +156,7 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
       "Oktav (8'li) ise aynı notanın bir üst perdede kusursuz ve pürüzsüz biçimde kaynaşmasıdır."
     ],
     miyoFocusTip: "Büyük 7'li oktava sadece yarım ton uzaktadır; tiz sesin oktava ne kadar yakın gerilim taşıdığını dinle.",
-    examQuestionCount: 10,
+    examQuestionCount: 20,
     examPassThreshold: 0.8,
   },
   {
@@ -174,7 +174,7 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
       "Referans Do4 veya La4 sesini dinleyip duyduğun notaları piyano tuşlarından seç; dizekte anında yerleşecekler."
     ],
     miyoFocusTip: "Zorlandığında 'Yavaş/Melodik Çal' düğmesiyle sesleri tek tek dinleyip bas ve tiz sesleri ayrı ayrı yakala.",
-    examQuestionCount: 10,
+    examQuestionCount: 20,
     examPassThreshold: 0.8,
   },
   {
@@ -192,48 +192,12 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
       "Kontrol etmeden önce ‘Yazdığımı Dinle’ düğmesine basıp kendi notalarını orijinal ezgiyle karşılaştırabilirsin."
     ],
     miyoFocusTip: "Notaları yerleştirirken her adımda bir önceki sesle arasındaki mesafeyi (yanaşık adım mı, atlama mı) dinle.",
-    examQuestionCount: 10,
+    examQuestionCount: 20,
     examPassThreshold: 0.8,
   },
   {
     id: 9,
     numberLabel: 'Seviye 09',
-    title: 'Akor Tanıma ve Çevrimler',
-    subtitle: 'Kök durum ve çevrimlerde Majör, Minör, Eksik, Artık ve Yedili akorlar',
-    category: 'chords',
-    questionKind: 'chord',
-    topics: ['Majör & Minör', 'Eksik & Artık', 'Maj7 · Min7 · Dom7', 'Kök ve Çevrimler'],
-    miyoIntroTitle: 'Armonik Renkler: Akorlar ve Çevrimler',
-    miyoIntroLines: [
-      "Şimdi seslerin bir araya gelerek oluşturduğu armonik duyguları, yani akorları renklerinden tanıyacağız.",
-      "Kök durumda olduğu kadar 1. ve 2. çevrimlerde de akorun karakterini koruduğunu fark edeceksin.",
-      "Eksik akor dar ve gerilimli, Artık akor rüyamsı ve askıda, Dominant 7'li ise güçlü bir çözülme arzusu taşır."
-    ],
-    miyoFocusTip: "Akoru önce bütün (Armonik) dinle, rengini hisset; emin olamazsan 'Yavaş/Melodik Çal' ile arpej seslerini incele.",
-    examQuestionCount: 10,
-    examPassThreshold: 0.8,
-  },
-  {
-    id: 10,
-    numberLabel: 'Seviye 10',
-    title: 'Kadanslar ve İleri İşitme',
-    subtitle: 'I–IV–V–I yürüyüşleriyle Tam, Yarım, Plagal ve Kırık Kadans çözümleme',
-    category: 'cadences',
-    questionKind: 'cadence',
-    topics: ['Tam Kadans (V–I)', 'Yarım Kadans (x–V)', 'Plagal Kadans (IV–I)', 'Kırık Kadans (V–vi)'],
-    miyoIntroTitle: 'Büyük Final: Armonik Kadanslar',
-    miyoIntroLines: [
-      "İşitme yolunun son kademesine hoş geldin! Kadanslar, müziğin cümle sonlarındaki noktalama işaretleridir.",
-      "Tam Kadans kesin bir nokta koyar, Yarım Kadans virgül gibi havada kalır, Plagal Kadans yumuşak bir kapanış sunar.",
-      "Kırık Kadans ise tam eve dönecekken bizi şaşırtıp ilgili minöre (vi) sürpriz bir dönüş yapar."
-    ],
-    miyoFocusTip: "Yürüyüşün özellikle son iki akoruna ve bas sesinin hareketine odaklan; bitiş duygusu sana cevabı fısıldayacaktır.",
-    examQuestionCount: 10,
-    examPassThreshold: 0.8,
-  },
-  {
-    id: 11,
-    numberLabel: 'Seviye 11',
     title: 'Dört Anahtar: Okuma ve Tanıma',
     subtitle: 'Sol, Alto Do (3. çizgi), Tenor Do (4. çizgi) ve Fa anahtarlarını tanıma ve farklı anahtarlarda nota okuma',
     category: 'multi_clef_reading',
@@ -246,7 +210,43 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
       'Do anahtarının ortasındaki girinti her zaman Orta Do’yu (Do4) gösterir: Alto’da 3. çizgi, Tenor’da ise 4. çizgi Orta Do’dur!'
     ],
     miyoFocusTip: 'Alto Do Anahtarı’nda 3. çizgi Do4, Tenor Do Anahtarı’nda 4. çizgi Do4, Sol Anahtarı’nda 2. çizgi Sol4, Fa Anahtarı’nda ise 4. çizgi Fa3’tür.',
-    examQuestionCount: 10,
+    examQuestionCount: 20,
+    examPassThreshold: 0.8,
+  },
+  {
+    id: 10,
+    numberLabel: 'Seviye 10',
+    title: 'Akor Tanıma ve Çevrimler',
+    subtitle: 'Kök durum ve çevrimlerde Majör, Minör, Eksik, Artık ve Yedili akorlar',
+    category: 'chords',
+    questionKind: 'chord',
+    topics: ['Majör & Minör', 'Eksik & Artık', 'Maj7 · Min7 · Dom7', 'Kök ve Çevrimler'],
+    miyoIntroTitle: 'Armonik Renkler: Akorlar ve Çevrimler',
+    miyoIntroLines: [
+      "Şimdi seslerin bir araya gelerek oluşturduğu armonik duyguları, yani akorları renklerinden tanıyacağız.",
+      "Kök durumda olduğu kadar 1. ve 2. çevrimlerde de akorun karakterini koruduğunu fark edeceksin.",
+      "Eksik akor dar ve gerilimli, Artık akor rüyamsı ve askıda, Dominant 7'li ise güçlü bir çözülme arzusu taşır."
+    ],
+    miyoFocusTip: "Akoru önce bütün (Armonik) dinle, rengini hisset; emin olamazsan 'Yavaş/Melodik Çal' ile arpej seslerini incele.",
+    examQuestionCount: 20,
+    examPassThreshold: 0.8,
+  },
+  {
+    id: 11,
+    numberLabel: 'Seviye 11',
+    title: 'Kadanslar ve İleri İşitme',
+    subtitle: 'I–IV–V–I yürüyüşleriyle Tam, Yarım, Plagal ve Kırık Kadans çözümleme',
+    category: 'cadences',
+    questionKind: 'cadence',
+    topics: ['Tam Kadans (V–I)', 'Yarım Kadans (x–V)', 'Plagal Kadans (IV–I)', 'Kırık Kadans (V–vi)'],
+    miyoIntroTitle: 'Büyük Final: Armonik Kadanslar',
+    miyoIntroLines: [
+      "İşitme yolunun son kademesine hoş geldin! Kadanslar, müziğin cümle sonlarındaki noktalama işaretleridir.",
+      "Tam Kadans kesin bir nokta koyar, Yarım Kadans virgül gibi havada kalır, Plagal Kadans yumuşak bir kapanış sunar.",
+      "Kırık Kadans ise tam eve dönecekken bizi şaşırtıp ilgili minöre (vi) sürpriz bir dönüş yapar."
+    ],
+    miyoFocusTip: "Yürüyüşün özellikle son iki akoruna ve bas sesinin hareketine odaklan; bitiş duygusu sana cevabı fısıldayacaktır.",
+    examQuestionCount: 20,
     examPassThreshold: 0.8,
   },
 ];
@@ -1008,6 +1008,20 @@ const EN_LEVEL_OVERRIDES: Record<
   },
   9: {
     numberLabel: 'Level 09',
+    title: 'Four Clefs: Reading & Mastery',
+    subtitle: 'Recognize Treble, Alto (3rd line C), Tenor (4th line C), and Bass clefs and read notes in all four',
+    topics: ['Treble Clef', 'Alto Clef (Line 3 C)', 'Tenor Clef (Line 4 C)', 'Bass Clef', 'Clef & Note Mastery'],
+    miyoIntroTitle: 'Mastery Stage: Four-Clef Sight-Reading',
+    miyoIntroLines: [
+      'Step into full orchestral score reading! Here you’ll master Treble, Alto, Tenor, and Bass clefs side by side.',
+      'Some questions ask you to identify the clef symbol itself, while others ask you to sight-read notes in any of the four clefs.',
+      'The center notch of the C-clef always marks Middle C (C4): on line 3 for Alto Clef, and on line 4 for Tenor Clef!',
+    ],
+    miyoFocusTip:
+      'Alto Clef puts Middle C (C4) on line 3, Tenor Clef puts C4 on line 4, Treble puts G4 on line 2, and Bass puts F3 on line 4.',
+  },
+  10: {
+    numberLabel: 'Level 10',
     title: 'Chords & Inversions',
     subtitle: 'Major, Minor, Diminished, Augmented, and 7th chords in root position and inversions',
     topics: ['Major & Minor', 'Diminished & Augmented', 'Maj7 · Min7 · Dom7', 'Root & Inversions'],
@@ -1020,33 +1034,19 @@ const EN_LEVEL_OVERRIDES: Record<
     miyoFocusTip:
       'Listen to the chord as a whole color first; if unsure, press “Slow / Melodic” to inspect its arpeggio.',
   },
-  10: {
-    numberLabel: 'Level 10',
+  11: {
+    numberLabel: 'Level 11',
     title: 'Cadences & Advanced Harmony',
     subtitle: 'Identify Authentic, Half, Plagal, and Deceptive cadences in full 4-chord progressions',
     topics: ['Authentic (V–I)', 'Half (x–V)', 'Plagal (IV–I)', 'Deceptive (V–vi)'],
     miyoIntroTitle: 'Grand Finale: Harmonic Cadences',
     miyoIntroLines: [
-      'Welcome to the advanced ear-training stage! Cadences are the punctuation marks at the end of musical phrases.',
+      'Welcome to the final ear-training stage! Cadences are the punctuation marks at the end of musical phrases.',
       'Authentic Cadence feels like a firm period, Half Cadence pauses like a comma, and Plagal Cadence gives a gentle “Amen” close.',
       'Deceptive Cadence sets up a home resolution — then surprises you by landing on the relative minor (vi)!',
     ],
     miyoFocusTip:
       'Focus on the last two chords and the bass line movement — the sense of closure reveals the cadence.',
-  },
-  11: {
-    numberLabel: 'Level 11',
-    title: 'Four Clefs: Reading & Mastery',
-    subtitle: 'Recognize Treble, Alto (3rd line C), Tenor (4th line C), and Bass clefs and read notes in all four',
-    topics: ['Treble Clef', 'Alto Clef (Line 3 C)', 'Tenor Clef (Line 4 C)', 'Bass Clef', 'Clef & Note Mastery'],
-    miyoIntroTitle: 'Mastery Stage: Four-Clef Sight-Reading',
-    miyoIntroLines: [
-      'Step into full orchestral score reading! Here you’ll master Treble, Alto, Tenor, and Bass clefs side by side.',
-      'Some questions ask you to identify the clef symbol itself, while others ask you to sight-read notes in any of the four clefs.',
-      'The center notch of the C-clef always marks Middle C (C4): on line 3 for Alto Clef, and on line 4 for Tenor Clef!',
-    ],
-    miyoFocusTip:
-      'Alto Clef puts Middle C (C4) on line 3, Tenor Clef puts C4 on line 4, Treble puts G4 on line 2, and Bass puts F3 on line 4.',
   },
 };
 
@@ -1379,11 +1379,11 @@ export class CurriculumRepository {
       case 8:
         return this.generateDictationQuestion(questionIndex, lang);
       case 9:
-        return this.generateChordQuestion(previousAnswerId, lang);
-      case 10:
-        return this.generateCadenceQuestion(previousAnswerId, lang);
-      case 11:
         return this.generateMultiClefQuestion(questionIndex, previousAnswerId, lang);
+      case 10:
+        return this.generateChordQuestion(previousAnswerId, lang);
+      case 11:
+        return this.generateCadenceQuestion(previousAnswerId, lang);
     }
   }
 
@@ -1669,8 +1669,8 @@ export class CurriculumRepository {
       }));
 
       return {
-        id: `q-l11-clef-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        levelId: 11,
+        id: `q-l9-clef-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        levelId: 9,
         kind: 'note_reading',
         category: 'multi_clef_reading',
         prompt: en
@@ -1835,8 +1835,8 @@ export class CurriculumRepository {
             : 'Fa Anahtarı’nda 4. çizgi Fa3’tür.';
 
     return {
-      id: `q-l11-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      levelId: 11,
+      id: `q-l9-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      levelId: 9,
       kind: 'note_reading',
       category: 'multi_clef_reading',
       prompt: en
@@ -2135,8 +2135,8 @@ export class CurriculumRepository {
     const rootName = midiToSolfege(rootMidi, false, lang);
 
     return {
-      id: `q-l9-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      levelId: 9,
+      id: `q-l10-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      levelId: 10,
       kind: 'chord',
       category: 'chords',
       prompt: en ? 'Identify the chord quality you hear' : 'Duyduğun akorun türünü seç',
@@ -2177,8 +2177,8 @@ export class CurriculumRepository {
     const tonalityName = `${midiToSolfege(tonicMidi, false, lang)} ${en ? 'Major' : 'Majör'}`;
 
     return {
-      id: `q-l10-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      levelId: 10,
+      id: `q-l11-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      levelId: 11,
       kind: 'cadence',
       category: 'cadences',
       prompt: en
