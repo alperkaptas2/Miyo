@@ -274,11 +274,65 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
       };
     }
 
+    if (question.kind === 'key_signature') {
+      return {
+        notes: feedback
+          ? question.notes.map((midi) => ({
+              midi,
+              state: playingNotes.includes(midi)
+                ? 'playing'
+                : feedback.isCorrect
+                  ? 'correct'
+                  : 'target',
+            }))
+          : [],
+        clef: question.clef ?? 'treble',
+        staffMode: 'harmonic',
+        caption: feedback ? question.answerTitle : question.presentationBadge,
+        hideLabels: !feedback,
+      };
+    }
+
+    if (question.kind === 'dynamics_articulation' && question.expressivePhrase) {
+      const showVisual = Boolean(question.expressivePhrase.visualOnly) || Boolean(feedback);
+      return {
+        notes: showVisual
+          ? question.notes.map((midi) => ({
+              midi,
+              state: playingNotes.includes(midi)
+                ? 'playing'
+                : !feedback
+                  ? 'selected'
+                  : feedback.isCorrect
+                    ? 'correct'
+                    : 'target',
+            }))
+          : [],
+        clef: question.clef ?? 'treble',
+        staffMode: 'melodic',
+        caption: feedback
+          ? question.answerTitle
+          : showVisual
+            ? question.presentationBadge
+            : isPlayingAudio
+              ? en
+                ? 'Listening to expression & dynamics...'
+                : 'Dinamik ve artikülasyon dinleniyor...'
+              : en
+                ? 'Revealed on staff after answering'
+                : 'Cevap sonrası dizekte görünür',
+        hideLabels: !feedback,
+      };
+    }
+
     if (!feedback) {
       return {
         notes: [],
-        clef: 'treble',
-        staffMode: question.defaultPlayback === 'melodic' ? 'melodic' : 'harmonic',
+        clef: question.clef ?? 'treble',
+        staffMode:
+          question.defaultPlayback === 'melodic' || question.kind === 'scale'
+            ? 'melodic'
+            : 'harmonic',
         caption: isPlayingAudio
           ? en
             ? 'Playing...'
@@ -291,7 +345,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
     }
 
     const revealNotes =
-      question.kind === 'cadence' && question.progression
+      (question.kind === 'cadence' || question.kind === 'progression') && question.progression
         ? question.progression[question.progression.length - 1].filter((n) => n >= 57)
         : question.notes;
 
@@ -304,8 +358,11 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
             ? 'correct'
             : 'target',
       })),
-      clef: 'treble',
-      staffMode: question.defaultPlayback === 'melodic' ? 'melodic' : 'harmonic',
+      clef: question.clef ?? 'treble',
+      staffMode:
+        question.defaultPlayback === 'melodic' || question.kind === 'scale'
+          ? 'melodic'
+          : 'harmonic',
       caption: question.answerTitle,
       hideLabels: false,
     };
@@ -568,7 +625,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                   ? en
                     ? 'Start Exam'
                     : 'Testi Başlat'
-                  : level.questionKind === 'note_reading'
+                  : level.questionKind === 'note_reading' || level.questionKind === 'key_signature'
                     ? en
                       ? 'Start Reading'
                       : 'Okumaya Başla'
@@ -588,8 +645,13 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
   if (!question) return null;
 
   const isNoteReading = question.kind === 'note_reading';
+  const isKeySignature = question.kind === 'key_signature';
+  const isScale = question.kind === 'scale';
+  const isDynamics = question.kind === 'dynamics_articulation';
+  const isVisualExpression = isDynamics && Boolean(question.expressivePhrase?.visualOnly);
   const isClefRecognition = isNoteReading && Boolean(question.hideClefLabel);
-  const canSkipQuestion = isNoteReading && mode === 'practice' && !feedback;
+  const canSkipQuestion =
+    (isNoteReading || isKeySignature || isVisualExpression) && mode === 'practice' && !feedback;
   const isConsonanceDissonance = question.kind === 'consonance_dissonance';
   const isMultiNote = question.kind === 'multi_note';
   const isDictation = question.kind === 'dictation';
@@ -693,32 +755,33 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
               compact
             />
 
-            {/* Cadence 4-Step Visual Indicator */}
-            {question.kind === 'cadence' && question.progressionLabels && (
-              <div className="grid grid-cols-4 gap-1.5 shrink-0">
-                {question.progressionLabels.map((roman, idx) => {
-                  const isActive = activeChordIndex === idx;
-                  const showRoman = Boolean(feedback);
-                  return (
-                    <div
-                      key={idx}
-                      className={`rounded-xl border py-[clamp(0.3rem,1vh,0.65rem)] text-center transition-all duration-150 ${
-                        isActive
-                          ? 'bg-[#F59E0B]/20 border-[#F59E0B] text-[#FCD34D] shadow-[0_0_16px_-6px_rgba(245,158,11,0.5)]'
-                          : 'card-recessed text-[#94A3B8]'
-                      }`}
-                    >
-                      <div className="text-[10px] font-mono opacity-70">
-                        {en ? `Chord ${idx + 1}` : `Akor ${idx + 1}`}
+            {/* Cadence & Harmonic Progression 4-Step Visual Indicator */}
+            {(question.kind === 'cadence' || question.kind === 'progression') &&
+              question.progressionLabels && (
+                <div className="grid grid-cols-4 gap-1.5 shrink-0">
+                  {question.progressionLabels.map((roman, idx) => {
+                    const isActive = activeChordIndex === idx;
+                    const showRoman = Boolean(feedback);
+                    return (
+                      <div
+                        key={idx}
+                        className={`rounded-xl border py-[clamp(0.3rem,1vh,0.65rem)] text-center transition-all duration-150 ${
+                          isActive
+                            ? 'bg-[#F59E0B]/20 border-[#F59E0B] text-[#FCD34D] shadow-[0_0_16px_-6px_rgba(245,158,11,0.5)]'
+                            : 'card-recessed text-[#94A3B8]'
+                        }`}
+                      >
+                        <div className="text-[10px] font-mono opacity-70">
+                          {en ? `Chord ${idx + 1}` : `Akor ${idx + 1}`}
+                        </div>
+                        <div className="font-editorial text-[clamp(0.85rem,2vh,1.1rem)] font-semibold text-[#F8F6F1]">
+                          {showRoman ? roman : isActive ? '♪' : '•'}
+                        </div>
                       </div>
-                      <div className="font-editorial text-[clamp(0.85rem,2vh,1.1rem)] font-semibold text-[#F8F6F1]">
-                        {showRoman ? roman : isActive ? '♪' : '•'}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+                    );
+                  })}
+                </div>
+              )}
 
             {/* Read-Only Pitch Staff Monitor */}
             {!isDictation && !isRhythm && !isTimeSignature && (
@@ -726,17 +789,32 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                 notes={staffData.notes}
                 clef={staffData.clef}
                 hideClefLabel={Boolean(question.hideClefLabel) && !feedback}
+                keySignature={question.keySignature}
+                expressionMark={
+                  isDynamics && question.expressivePhrase && (isVisualExpression || feedback)
+                    ? {
+                        id: question.expressivePhrase.markingId,
+                        symbol: question.expressivePhrase.symbol,
+                      }
+                    : undefined
+                }
                 emptyHint={
                   isClefRecognition
                     ? en
                       ? 'Identify the clef on the staff'
                       : 'Dizekteki anahtarı seç'
-                    : undefined
+                    : isKeySignature
+                      ? en
+                        ? 'Read the key signature'
+                        : 'Donanıma bakıp tonu seç'
+                      : undefined
                 }
                 mode={staffData.staffMode}
                 caption={staffData.caption}
                 hideNoteLabels={staffData.hideLabels}
-                prominent={isNoteReading || isConsonanceDissonance}
+                prominent={
+                  isNoteReading || isConsonanceDissonance || isKeySignature || isVisualExpression
+                }
               />
             )}
 
@@ -794,17 +872,25 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                         ? en
                           ? 'Reference Pitch'
                           : 'Referans Sesi'
-                        : isNoteReading
+                        : isKeySignature
                           ? en
-                            ? 'Play Note'
-                            : 'Notayı Dinle'
-                          : isTimeSignature
+                            ? 'Play Tonic'
+                            : 'Tonik Dinle'
+                          : isNoteReading
                             ? en
-                              ? 'Play Bar'
-                              : 'Ölçüyü Dinle'
-                            : en
-                              ? 'Play Again'
-                              : 'Tekrar Dinle'}
+                              ? 'Play Note'
+                              : 'Notayı Dinle'
+                            : isTimeSignature
+                              ? en
+                                ? 'Play Bar'
+                                : 'Ölçüyü Dinle'
+                              : isVisualExpression
+                                ? en
+                                  ? 'Hear Example'
+                                  : 'Örneği Dinle'
+                                : en
+                                  ? 'Play Again'
+                                  : 'Tekrar Dinle'}
                   </span>
                   {!isRhythm && !canSkipQuestion && (
                     <span className="text-[11px] font-mono opacity-75 hidden sm:inline landscape:hidden">
@@ -825,7 +911,10 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                 )}
               </div>
 
-              {isNoteReading ? null : isRhythm || isTimeSignature ? (
+              {isNoteReading || isKeySignature ? null : isRhythm ||
+                isTimeSignature ||
+                isScale ||
+                isDynamics ? (
                 <button
                   type="button"
                   onClick={() => onPlayQuestion(question, 'slow_melodic')}
@@ -833,9 +922,13 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                 >
                   <ListMusic className="w-3.5 h-3.5 text-[#F59E0B] shrink-0" />
                   <span>
-                    {en
-                      ? `Play Slow (${formatPercent(75, lang)} Tempo)`
-                      : `Yavaş Çal (${formatPercent(75, lang)} Tempo)`}
+                    {isScale || isDynamics
+                      ? en
+                        ? 'Play Slow'
+                        : 'Yavaş Dinle'
+                      : en
+                        ? `Play Slow (${formatPercent(75, lang)} Tempo)`
+                        : `Yavaş Çal (${formatPercent(75, lang)} Tempo)`}
                   </span>
                 </button>
               ) : isDictation ? (
@@ -1054,6 +1147,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
             {isDictation && (
               <div className="flex-1 min-h-0 flex flex-col justify-between gap-2">
                 <InteractiveDictationStaff
+                  clef={question.clef === 'bass' ? 'bass' : 'treble'}
                   slotCount={targetNoteCount}
                   placedNotes={dictationNotes}
                   targetNotes={question.notes}

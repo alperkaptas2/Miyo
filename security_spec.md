@@ -4,10 +4,10 @@
 
 1. **Strict Ownership Isolation**: A `/users/{userId}` document may ONLY be read (`get`), created, updated, or deleted by the verified authenticated user whose `request.auth.uid == userId`. Collection listing (`list`) is completely forbidden (`allow list: if false;`).
 2. **Identity Integrity & Immutability**: `uid` must strictly equal `request.auth.uid` on create and remain immutable (`incoming().uid == existing().uid`) on every update. `createdAt` must equal `request.time` on create and remain immutable on every update.
-3. **Strict Schema Enforcement (Zero Ghost Fields)**: Every write to `/users/{userId}` must contain the exact 12 keys of `StudentProfile`, the exact 11 level keys (`"1"`..`"11"`), and the exact 11 category keys. No extra shadow fields (`role`, `isAdmin`, `isVerified`, etc.) are ever permitted.
+3. **Strict Schema Enforcement (Zero Ghost Fields)**: Every write to `/users/{userId}` must contain the exact 12 keys of `StudentProfile`, the exact 17 level keys (`"1"`..`"17"`), and the exact 17 category keys. No extra shadow fields (`role`, `isAdmin`, `isVerified`, etc.) are ever permitted.
 4. **Profile Name & Progress Bounds**:
    - `profileName` is a string between `2` and `40` characters.
-   - `unlockedLevel` is an integer between `1` and `11`.
+   - `unlockedLevel` is an integer between `1` and `17`.
    - `totalAnswered >= 0`, `0 <= totalCorrect <= totalAnswered`.
    - `lastActiveDate` matches `^$|^\d{4}-\d{2}-\d{2}$` with `size() <= 16`.
    - Every level entry validates exact keys (`practicedCount`, `practiceCorrect`, `examAttempts`, `bestExamScore`, `examPassed`) and bounded integers/booleans.

@@ -46,8 +46,14 @@ service cloud.firestore {
 
     function isValidLevelsMap(levels) {
       return levels is map
-        && levels.keys().hasAll(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'])
-        && levels.keys().hasOnly(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'])
+        && levels.keys().hasAll([
+          '1', '2', '3', '4', '5', '6', '7', '8', '9', '10',
+          '11', '12', '13', '14', '15', '16', '17'
+        ])
+        && levels.keys().hasOnly([
+          '1', '2', '3', '4', '5', '6', '7', '8', '9', '10',
+          '11', '12', '13', '14', '15', '16', '17'
+        ])
         && isValidLevelEntry(levels['1'])
         && isValidLevelEntry(levels['2'])
         && isValidLevelEntry(levels['3'])
@@ -58,7 +64,13 @@ service cloud.firestore {
         && isValidLevelEntry(levels['8'])
         && isValidLevelEntry(levels['9'])
         && isValidLevelEntry(levels['10'])
-        && isValidLevelEntry(levels['11']);
+        && isValidLevelEntry(levels['11'])
+        && isValidLevelEntry(levels['12'])
+        && isValidLevelEntry(levels['13'])
+        && isValidLevelEntry(levels['14'])
+        && isValidLevelEntry(levels['15'])
+        && isValidLevelEntry(levels['16'])
+        && isValidLevelEntry(levels['17']);
     }
 
     function isValidCategoryEntry(entry) {
@@ -82,7 +94,13 @@ service cloud.firestore {
           'chords',
           'cadences',
           'dictation',
-          'rhythm'
+          'rhythm',
+          'key_signatures',
+          'scales_modes',
+          'dynamics_articulation',
+          'bass_dictation',
+          'four_note_chords',
+          'harmonic_progressions'
         ])
         && categories.keys().hasOnly([
           'note_reading',
@@ -95,7 +113,13 @@ service cloud.firestore {
           'chords',
           'cadences',
           'dictation',
-          'rhythm'
+          'rhythm',
+          'key_signatures',
+          'scales_modes',
+          'dynamics_articulation',
+          'bass_dictation',
+          'four_note_chords',
+          'harmonic_progressions'
         ])
         && isValidCategoryEntry(categories['note_reading'])
         && isValidCategoryEntry(categories['multi_clef_reading'])
@@ -107,7 +131,13 @@ service cloud.firestore {
         && isValidCategoryEntry(categories['chords'])
         && isValidCategoryEntry(categories['cadences'])
         && isValidCategoryEntry(categories['dictation'])
-        && isValidCategoryEntry(categories['rhythm']);
+        && isValidCategoryEntry(categories['rhythm'])
+        && isValidCategoryEntry(categories['key_signatures'])
+        && isValidCategoryEntry(categories['scales_modes'])
+        && isValidCategoryEntry(categories['dynamics_articulation'])
+        && isValidCategoryEntry(categories['bass_dictation'])
+        && isValidCategoryEntry(categories['four_note_chords'])
+        && isValidCategoryEntry(categories['harmonic_progressions']);
     }
 
     function isValidStudentProfile(data) {
@@ -147,7 +177,7 @@ service cloud.firestore {
         && data.profileName.size() <= 40
         && data.unlockedLevel is int
         && data.unlockedLevel >= 1
-        && data.unlockedLevel <= 11
+        && data.unlockedLevel <= 17
         && data.totalAnswered is int
         && data.totalAnswered >= 0
         && data.totalAnswered <= 1000000

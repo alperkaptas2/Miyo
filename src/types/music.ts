@@ -6,7 +6,26 @@ export type AppTab = 'home' | 'exercise' | 'metronome' | 'piano' | 'mr' | 'stats
 
 export type ExerciseMode = 'practice' | 'exam';
 
-export type LevelId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
+export type LevelId =
+  | 1
+  | 2
+  | 3
+  | 4
+  | 5
+  | 6
+  | 7
+  | 8
+  | 9
+  | 10
+  | 11
+  | 12
+  | 13
+  | 14
+  | 15
+  | 16
+  | 17;
+
+export const MAX_LEVEL_ID: LevelId = 17;
 
 export type ClefType = 'treble' | 'alto' | 'tenor' | 'bass';
 
@@ -46,9 +65,13 @@ export type QuestionKind =
   | 'cadence'
   | 'dictation'
   | 'rhythm'
-  | 'time_signature';
+  | 'time_signature'
+  | 'key_signature'
+  | 'scale'
+  | 'dynamics_articulation'
+  | 'progression';
 
-export type PlaybackStyle = 'melodic' | 'harmonic' | 'progression' | 'rhythm';
+export type PlaybackStyle = 'melodic' | 'harmonic' | 'progression' | 'rhythm' | 'expressive';
 
 export type SkillCategory =
   | 'note_reading'
@@ -61,7 +84,13 @@ export type SkillCategory =
   | 'chords'
   | 'cadences'
   | 'dictation'
-  | 'rhythm';
+  | 'rhythm'
+  | 'key_signatures'
+  | 'scales_modes'
+  | 'dynamics_articulation'
+  | 'bass_dictation'
+  | 'four_note_chords'
+  | 'harmonic_progressions';
 
 export interface AnswerOption {
   id: string;
@@ -162,6 +191,25 @@ export interface EarQuestion {
   rhythm?: RhythmPatternData;
   /** Engraved rhythm measure data for time-signature identification (2/4, 3/4, 4/4) */
   timeSignatureData?: TimeSignatureQuestionData;
+  /** Key signature visual data (0–7 sharps or flats) */
+  keySignature?: {
+    accidentals: 'sharp' | 'flat' | 'none';
+    count: number;
+    mode: 'major' | 'minor';
+  };
+  /** Expressive phrase events & marking metadata for Dynamics & Articulation */
+  expressivePhrase?: {
+    markingId: string;
+    symbol: string;
+    /** When true, question shows the engraved symbol on the staff and asks to identify it visually */
+    visualOnly?: boolean;
+    events: Array<{
+      midi: number;
+      delaySec: number;
+      durationSec: number;
+      velocity: number;
+    }>;
+  };
   defaultPlayback: PlaybackStyle;
   /** For multiple choice levels */
   options?: AnswerOption[];
@@ -321,14 +369,17 @@ export function isBlackKey(midi: number): boolean {
 }
 
 /**
- * Converts a treble clef diatonic step (E4 = 0, C4 = -2, G4 = 2, ..., A5 = 10)
+ * Converts a diatonic staff step in any clef (Treble: E4=0, Alto: F3=0, Tenor: D3=0, Bass: G2=0)
  * plus optional accidental into its exact MIDI number.
  */
-export function diatonicStepToMidi(
+export function clefDiatonicStepToMidi(
+  clef: ClefType,
   diatonicStep: number,
   accidental: 'natural' | 'sharp' | 'flat' = 'natural'
 ): number {
-  const absoluteDiatonic = 30 + diatonicStep; // E4 = 4*7 + 2 = 30
+  const baseAbsolute =
+    clef === 'treble' ? 30 : clef === 'alto' ? 24 : clef === 'tenor' ? 22 : 18;
+  const absoluteDiatonic = baseAbsolute + diatonicStep;
   const octave = Math.floor(absoluteDiatonic / 7);
   const letterIdx = ((absoluteDiatonic % 7) + 7) % 7; // 0=C, 1=D, 2=E, 3=F, 4=G, 5=A, 6=B
   const naturalSemitones = [0, 2, 4, 5, 7, 9, 11][letterIdx];
@@ -337,11 +388,25 @@ export function diatonicStepToMidi(
 }
 
 /**
- * Maps any MIDI pitch to its treble clef diatonic step where E4 (MIDI 64) = 0.
- * Line 1 = E4 (0), Line 2 = G4 (2), Line 3 = B4 (4), Line 4 = D5 (6), Line 5 = F5 (8).
- * Middle C (C4 = 60) = -2 (first ledger line below).
+ * Converts a treble clef diatonic step (E4 = 0, C4 = -2, G4 = 2, ..., A5 = 10)
+ * plus optional accidental into its exact MIDI number.
  */
-export function midiToStaffPosition(midi: number, lang: Language = getLanguage()): StaffNotePosition {
+export function diatonicStepToMidi(
+  diatonicStep: number,
+  accidental: 'natural' | 'sharp' | 'flat' = 'natural'
+): number {
+  return clefDiatonicStepToMidi('treble', diatonicStep, accidental);
+}
+
+/**
+ * Maps any MIDI pitch to its diatonic step in the specified clef
+ * (Treble: E4 = 0, Alto: F3 = 0, Tenor: D3 = 0, Bass: G2 = 0).
+ */
+export function midiToClefStaffPosition(
+  midi: number,
+  clef: ClefType = 'treble',
+  lang: Language = getLanguage()
+): StaffNotePosition {
   const pc = ((midi % 12) + 12) % 12;
   const octave = midiToOctave(midi);
 
@@ -360,9 +425,11 @@ export function midiToStaffPosition(midi: number, lang: Language = getLanguage()
     { diatonic: 6, accidental: null },    // B / Si
   ];
 
+  const baseAbsolute =
+    clef === 'treble' ? 30 : clef === 'alto' ? 24 : clef === 'tenor' ? 22 : 18;
   const mapped = pcMap[pc];
   const absoluteDiatonic = octave * 7 + mapped.diatonic;
-  const diatonicStep = absoluteDiatonic - 30;
+  const diatonicStep = absoluteDiatonic - baseAbsolute;
   const noteName = getPreferredNoteNames(lang)[pc];
 
   return {
@@ -372,6 +439,15 @@ export function midiToStaffPosition(midi: number, lang: Language = getLanguage()
     solfege: noteName,
     fullName: `${noteName}${octave}`,
   };
+}
+
+/**
+ * Maps any MIDI pitch to its treble clef diatonic step where E4 (MIDI 64) = 0.
+ * Line 1 = E4 (0), Line 2 = G4 (2), Line 3 = B4 (4), Line 4 = D5 (6), Line 5 = F5 (8).
+ * Middle C (C4 = 60) = -2 (first ledger line below).
+ */
+export function midiToStaffPosition(midi: number, lang: Language = getLanguage()): StaffNotePosition {
+  return midiToClefStaffPosition(midi, 'treble', lang);
 }
 
 /**

@@ -12,13 +12,14 @@ import {
   buildWrongRhythmExplanation,
 } from '../data/wrongAnswerExplainer';
 import {
+  clefDiatonicStepToMidi,
   ClefType,
-  diatonicStepToMidi,
   EarQuestion,
   ExerciseMode,
   getClefDisplayName,
   isBlackKey,
   LevelId,
+  MAX_LEVEL_ID,
   midiToSolfege,
   midiToStaffPosition,
   MiyoMood,
@@ -1057,20 +1058,20 @@ export class MiyoMRScene {
    * Reach out and poke any tile with your bare hand inside VR to switch exercises immediately!
    */
   private buildExerciseMenuPanel(): void {
-    this.exerciseMenuGroup.position.set(0.06, 0.255, 0.055);
+    this.exerciseMenuGroup.position.set(0.06, 0.295, 0.055);
     this.exerciseMenuGroup.rotation.x = -0.12;
     this.exerciseMenuGroup.visible = false;
 
-    // Sculpted frosted-glass & brushed-brass floating console backing
+    // Sculpted frosted-glass & brushed-brass floating console backing (6 cols × 3 rows = 18 tiles)
     const panelFrame = new THREE.Mesh(
-      this.trackGeo(new THREE.BoxGeometry(0.764, 0.344, 0.012)),
+      this.trackGeo(new THREE.BoxGeometry(0.764, 0.434, 0.012)),
       this.brassMat
     );
     panelFrame.position.z = -0.016;
     this.exerciseMenuGroup.add(panelFrame);
 
     const panelInner = new THREE.Mesh(
-      this.trackGeo(new THREE.BoxGeometry(0.742, 0.322, 0.012)),
+      this.trackGeo(new THREE.BoxGeometry(0.742, 0.412, 0.012)),
       this.frostedGlassMat
     );
     panelInner.position.z = -0.007;
@@ -1079,8 +1080,8 @@ export class MiyoMRScene {
     // Header title strip
     const titleTex = createBadgeCanvasTexture(
       isEn()
-        ? 'MİYO · ALL EXERCISES (TAP TO CHOOSE)'
-        : 'MİYO · TÜM EGZERSİZLER (PARMAĞINLA SEÇ)',
+        ? 'MİYO · ALL 17 LEVELS + FREE STAFF (TAP TO CHOOSE)'
+        : 'MİYO · TÜM 17 SEVİYE + SERBEST DİZEK (PARMAĞINLA SEÇ)',
       '#15223D',
       '#FCD34D',
       '#F59E0B',
@@ -1092,25 +1093,25 @@ export class MiyoMRScene {
       new THREE.MeshBasicMaterial({ map: titleTex, transparent: true })
     );
     const titlePlane = new THREE.Mesh(
-      this.trackGeo(new THREE.PlaneGeometry(0.68, 0.055)),
+      this.trackGeo(new THREE.PlaneGeometry(0.68, 0.052)),
       this.menuTitleFaceMat
     );
-    titlePlane.position.set(0, 0.122, 0.005);
+    titlePlane.position.set(0, 0.168, 0.005);
     this.exerciseMenuGroup.add(titlePlane);
 
-    // 6 columns × 2 rows of 3D tactile hand-pokable exercise tiles (11 levels + Free Staff)
+    // 6 columns × 3 rows of 3D tactile hand-pokable exercise tiles (17 levels + Free Staff)
     const cols = 6;
     const tileW = 0.112;
-    const tileH = 0.088;
+    const tileH = 0.084;
     const gapX = 0.01;
-    const gapY = 0.016;
+    const gapY = 0.014;
     const totalW = cols * tileW + (cols - 1) * gapX;
 
     getMRExerciseCatalog().forEach((entry, idx) => {
       const col = idx % cols;
       const row = Math.floor(idx / cols);
       const x = -totalW / 2 + tileW / 2 + col * (tileW + gapX);
-      const y = 0.032 - row * (tileH + gapY);
+      const y = 0.082 - row * (tileH + gapY);
 
       const tileGroup = new THREE.Group();
       tileGroup.position.set(x, y, 0.012);
@@ -1842,8 +1843,8 @@ export class MiyoMRScene {
       this.setMiyoFeedback(
         'talking',
         isEn()
-          ? 'All 11 levels and Free Staff are right in front of you! Tap any level with your finger.'
-          : 'Tüm 11 seviye ve Serbest Dizek önünde! İstediğin bölüme parmağınla dokun.'
+          ? 'All 17 levels and Free Staff are right in front of you! Tap any level with your finger.'
+          : 'Tüm 17 seviye ve Serbest Dizek önünde! İstediğin bölüme parmağınla dokun.'
       );
     }
     this.emitSnapshot();
@@ -2095,11 +2096,11 @@ export class MiyoMRScene {
       const outcome = this.onRecordExamComplete(levelId, score, total);
       passed = outcome.passed;
       newlyUnlockedLevel = outcome.newlyUnlockedLevel;
-    } else if (passed && levelId < 11 && this.unlockedLevel <= levelId) {
+    } else if (passed && levelId < MAX_LEVEL_ID && this.unlockedLevel <= levelId) {
       newlyUnlockedLevel = (levelId + 1) as LevelId;
     }
 
-    if (passed && levelId < 11) {
+    if (passed && levelId < MAX_LEVEL_ID) {
       this.unlockedLevel = Math.max(this.unlockedLevel, levelId + 1) as LevelId;
     }
 
@@ -2145,9 +2146,14 @@ export class MiyoMRScene {
   }
 
   public skipCurrentQuestion(): void {
-    // Strictly allowed ONLY in Note Reading Practice mode before answering (never in Exam mode)
+    // Strictly allowed ONLY in visual reading Practice mode before answering (never in Exam mode)
     if (this.mode !== 'practice' || this.answeredCurrent || !this.currentQuestion) return;
-    if (this.currentQuestion.kind !== 'note_reading') return;
+    const isSkippable =
+      this.currentQuestion.kind === 'note_reading' ||
+      this.currentQuestion.kind === 'key_signature' ||
+      (this.currentQuestion.kind === 'dynamics_articulation' &&
+        Boolean(this.currentQuestion.expressivePhrase?.visualOnly));
+    if (!isSkippable) return;
     this.stopRhythmTimers();
     pianoSynth.stopAll();
     this.questionIndex += 1;
@@ -2337,7 +2343,67 @@ export class MiyoMRScene {
           if (!this.disposed) this.playCurrentAudio('default');
         }, 260);
       }
-    } else if (q.kind === 'interval' || q.kind === 'chord' || q.kind === 'cadence') {
+    } else if (q.kind === 'key_signature' && q.keySignature) {
+      this.setClefVisual(q.clef ?? 'treble');
+      this.renderKeySignatureOnStaff(
+        q.clef === 'bass' ? 'bass' : 'treble',
+        q.keySignature.accidentals,
+        q.keySignature.count
+      );
+      this.choiceDeckGroup.visible = true;
+      this.buildChoicePadsForQuestion(q);
+      this.setMiyoFeedback(
+        'talking',
+        en
+          ? `Count the sharps or flats in the key signature and tap the ${q.keySignature.mode === 'minor' ? 'relative minor' : 'major'} key!`
+          : `Donanımdaki diyez veya bemolleri say ve doğru ${q.keySignature.mode === 'minor' ? 'ilgili minör' : 'majör'} tona dokun!`
+      );
+    } else if (q.kind === 'scale') {
+      this.setClefVisual('treble');
+      this.choiceDeckGroup.visible = true;
+      this.buildChoicePadsForQuestion(q);
+      this.setMiyoFeedback(
+        'talking',
+        en
+          ? 'Listen to the scale or mode and tap the matching answer pad!'
+          : 'Gamı ya da modu dinle ve doğru seçeneğe parmağınla dokun!'
+      );
+      if (autoPlay) {
+        window.setTimeout(() => {
+          if (!this.disposed) this.playCurrentAudio('default');
+        }, 260);
+      }
+    } else if (q.kind === 'dynamics_articulation' && q.expressivePhrase) {
+      this.setClefVisual('treble');
+      this.choiceDeckGroup.visible = true;
+      this.buildChoicePadsForQuestion(q);
+      if (q.expressivePhrase.visualOnly) {
+        this.renderExpressionBadgeOnStaff(q.expressivePhrase.symbol, 0xfbbf24);
+        this.setMiyoFeedback(
+          'talking',
+          en
+            ? 'Look at the musical expression symbol on the easel and tap the matching term!'
+            : 'Dizekteki dinamik veya artikülasyon sembolüne bakıp doğru terime dokun!'
+        );
+      } else {
+        this.setMiyoFeedback(
+          'talking',
+          en
+            ? 'Listen closely to how the phrase is played (volume, legato/staccato, accent, hold) and pick the term!'
+            : 'Cümlenin nasıl çalındığına (gürlük, kopuk/bağlı, vurgu, bekletme) kulak ver ve doğru terime dokun!'
+        );
+        if (autoPlay) {
+          window.setTimeout(() => {
+            if (!this.disposed) this.playCurrentAudio('default');
+          }, 260);
+        }
+      }
+    } else if (
+      q.kind === 'interval' ||
+      q.kind === 'chord' ||
+      q.kind === 'cadence' ||
+      q.kind === 'progression'
+    ) {
       this.setClefVisual('treble');
       this.choiceDeckGroup.visible = true;
       this.buildChoicePadsForQuestion(q);
@@ -2347,13 +2413,17 @@ export class MiyoMRScene {
           ? en
             ? 'Listen to the chord progression and tap the closing cadence!'
             : 'Akor yürüyüşünü dinle ve bitiş kadansına elinle dokun!'
-          : q.kind === 'chord'
+          : q.kind === 'progression'
             ? en
-              ? 'Listen to the chord; tap Slow for its arpeggio, then choose the right answer!'
-              : 'Akoru dinle; istersen Yavaş ile arpejini duy ve doğru seçeneğe dokun!'
-            : en
-              ? 'Listen to the interval and tap the matching answer pad!'
-              : 'Aralığı dinle ve doğru seçeneğe parmağınla dokun!'
+              ? 'Listen to all four chords and tap the matching Roman numeral progression!'
+              : 'Dört akorluk yürüyüşü dinle ve Romen rakamlı doğru seçeneğe dokun!'
+            : q.kind === 'chord'
+              ? en
+                ? 'Listen to the chord; tap Slow for its arpeggio, then choose the right answer!'
+                : 'Akoru dinle; istersen Yavaş ile arpejini duy ve doğru seçeneğe dokun!'
+              : en
+                ? 'Listen to the interval and tap the matching answer pad!'
+                : 'Aralığı dinle ve doğru seçeneğe parmağınla dokun!'
       );
       if (autoPlay) {
         window.setTimeout(() => {
@@ -2375,11 +2445,12 @@ export class MiyoMRScene {
         }, 260);
       }
     } else if (q.kind === 'dictation') {
-      this.setClefVisual('treble');
+      const dictationClef: 'treble' | 'bass' = q.clef === 'bass' ? 'bass' : 'treble';
+      this.setClefVisual(dictationClef);
       this.noteTrayGroup.visible = true;
-      // Ensure clean natural diatonic 4-note melody matching the grab-and-drop 3D note tray (C4..C5)
-      const naturalScale = [-2, -1, 0, 1, 2, 3, 4, 5]; // C4 .. C5
-      const startCandidates = [-2, 0, 2];
+      // Clean natural diatonic 4-note melody matching the grab-and-drop 3D staff (Treble C4..C5 or Bass E2..E3/G2..G3)
+      const naturalScale = dictationClef === 'bass' ? [0, 1, 2, 3, 4, 5, 6, 7] : [-2, -1, 0, 1, 2, 3, 4, 5];
+      const startCandidates = dictationClef === 'bass' ? [0, 3, 5] : [-2, 0, 2];
       const steps: number[] = [startCandidates[Math.floor(Math.random() * startCandidates.length)]];
       for (let i = 1; i < 4; i++) {
         const prev = steps[i - 1];
@@ -2387,10 +2458,11 @@ export class MiyoMRScene {
         steps.push(choices[Math.floor(Math.random() * choices.length)]);
       }
       this.dictationTargetSteps = steps;
-      const midis = steps.map((s) => diatonicStepToMidi(s));
+      const midis = steps.map((s) => clefDiatonicStepToMidi(dictationClef, s));
       const answerStr = midis.map((m) => midiToSolfege(m, false, lang)).join(' – ');
       this.currentQuestion = {
         ...q,
+        clef: dictationClef,
         notes: midis,
         targetNoteCount: 4,
         answerTitle: answerStr,
@@ -2405,8 +2477,8 @@ export class MiyoMRScene {
       this.setMiyoFeedback(
         'talking',
         en
-          ? `First note ${firstNoteName} is locked on the staff! Listen and drop the remaining 3 notes from the tray.`
-          : `İlk nota ${firstNoteName} dizekte hazır! Ezgiyi dinle, kalan 3 notayı tepsiden elinle tutup dizeğe bırak.`
+          ? `First note ${firstNoteName} is locked on the ${dictationClef === 'bass' ? 'Bass' : 'Treble'} staff! Listen and drop the remaining 3 notes from the tray.`
+          : `İlk nota ${firstNoteName} ${dictationClef === 'bass' ? 'Fa' : 'Sol'} dizeğinde hazır! Ezgiyi dinle, kalan 3 notayı tepsiden tutup dizeğe bırak.`
       );
       if (autoPlay) {
         window.setTimeout(() => {
@@ -2490,11 +2562,90 @@ export class MiyoMRScene {
     this.displayNotesGroup.add(noteObj);
   }
 
+  private renderKeySignatureOnStaff(
+    clef: 'treble' | 'bass',
+    accidentals: 'sharp' | 'flat' | 'none',
+    count: number
+  ): void {
+    this.clearDisplayNotes();
+    if (accidentals === 'none' || count === 0) {
+      const badgeTex = createBadgeCanvasTexture(
+        isEn() ? 'No ♯ / ♭' : 'Donanımsız',
+        '#15223D',
+        '#FCD34D',
+        '#F59E0B',
+        260,
+        74,
+        this.maxAniso
+      );
+      this.dynamicChoiceTextures.push(badgeTex);
+      const plane = new THREE.Mesh(
+        this.trackGeo(new THREE.PlaneGeometry(0.16, 0.046)),
+        this.trackMat(new THREE.MeshBasicMaterial({ map: badgeTex, transparent: true }))
+      );
+      plane.position.set(0.03, 0, 0.018);
+      this.displayNotesGroup.add(plane);
+      return;
+    }
+
+    const steps =
+      clef === 'bass'
+        ? accidentals === 'sharp'
+          ? [6, 3, 7, 4, 1, 5, 2]
+          : [2, 5, 1, 4, 0, 3, -1]
+        : accidentals === 'sharp'
+          ? [8, 5, 9, 6, 3, 7, 4]
+          : [4, 7, 3, 6, 2, 5, 1];
+
+    const clamped = Math.min(count, steps.length);
+    for (let i = 0; i < clamped; i++) {
+      const accPlane = new THREE.Mesh(
+        this.trackGeo(new THREE.PlaneGeometry(0.034, 0.044)),
+        this.trackMat(
+          new THREE.MeshBasicMaterial({
+            map: this.accTextures[accidentals],
+            transparent: true,
+            depthWrite: false,
+          })
+        )
+      );
+      accPlane.position.set(-0.088 + i * 0.032, this.stepToLocalY(steps[i]), 0.018);
+      this.displayNotesGroup.add(accPlane);
+    }
+  }
+
+  private renderExpressionBadgeOnStaff(symbol: string, borderHex: number): void {
+    this.clearDisplayNotes();
+    const borderCss = `#${borderHex.toString(16).padStart(6, '0')}`;
+    const tex = createBadgeCanvasTexture(
+      symbol,
+      '#15223D',
+      '#FEF3C7',
+      borderCss,
+      260,
+      96,
+      this.maxAniso
+    );
+    this.dynamicChoiceTextures.push(tex);
+    const plane = new THREE.Mesh(
+      this.trackGeo(new THREE.PlaneGeometry(0.18, 0.068)),
+      this.trackMat(new THREE.MeshBasicMaterial({ map: tex, transparent: true }))
+    );
+    plane.position.set(0.035, 0.005, 0.02);
+    this.displayNotesGroup.add(plane);
+  }
+
   private renderMidiNotesOnStaff(midis: number[], accentHex: number): void {
     this.clearDisplayNotes();
+    const count = midis.length;
     midis.forEach((midi, idx) => {
       const pos = midiToStaffPosition(midi);
-      const xOffset = midis.length <= 2 ? 0.015 + idx * 0.055 : -0.04 + idx * 0.052;
+      const xOffset =
+        count <= 2
+          ? 0.015 + idx * 0.055
+          : count <= 4
+            ? -0.045 + idx * 0.052
+            : -0.095 + (idx / Math.max(1, count - 1)) * 0.27;
       const noteObj = this.createStaffNoteVisual(xOffset, pos.diatonicStep, pos.accidental, accentHex);
       this.displayNotesGroup.add(noteObj);
     });
@@ -2739,7 +2890,7 @@ export class MiyoMRScene {
       return;
     }
 
-    if (q.kind === 'cadence' && q.progression) {
+    if ((q.kind === 'cadence' || q.kind === 'progression') && q.progression) {
       pianoSynth.playProgression(q.progression, {
         slowMelodic: style === 'slow',
         chordStepSec: style === 'slow' ? 1.3 : 0.94,
@@ -2752,6 +2903,47 @@ export class MiyoMRScene {
             idx === 3 ? 0x34d399 : 0xfbbf24
           );
         },
+      });
+      return;
+    }
+
+    if (q.kind === 'dynamics_articulation' && q.expressivePhrase) {
+      pianoSynth.playExpressivePhrase(q.expressivePhrase.events, {
+        speedScale: style === 'slow' ? 1.32 : 1,
+        onHighlight: (midis) => {
+          if (this.disposed || midis.length === 0) return;
+          const norm = THREE.MathUtils.clamp((midis[0] - 60) / 24, 0, 1);
+          this.acousticFX.triggerNoteBeam(
+            new THREE.Vector3(-0.12 + norm * 0.32, 0.04, 0.15),
+            new THREE.Vector3(-0.04 + norm * 0.24, 0.16 + norm * 0.07, -0.07),
+            0xf472b6
+          );
+        },
+      });
+      return;
+    }
+
+    if (q.kind === 'scale') {
+      pianoSynth.playMelodic(q.notes, {
+        stepSec: style === 'slow' ? 0.56 : 0.34,
+        noteDurationSec: style === 'slow' ? 0.9 : 0.54,
+        onHighlight: (midis) => {
+          if (this.disposed || midis.length === 0) return;
+          const norm = THREE.MathUtils.clamp((midis[0] - 58) / 24, 0, 1);
+          this.acousticFX.triggerNoteBeam(
+            new THREE.Vector3(-0.14 + norm * 0.36, 0.04, 0.15),
+            new THREE.Vector3(-0.06 + norm * 0.28, 0.16 + norm * 0.07, -0.07),
+            0x22d3ee
+          );
+        },
+      });
+      return;
+    }
+
+    if (q.kind === 'key_signature') {
+      pianoSynth.playMelodic(q.notes, {
+        stepSec: style === 'slow' ? 0.5 : 0.28,
+        noteDurationSec: style === 'slow' ? 1.0 : 0.72,
       });
       return;
     }
@@ -2797,12 +2989,19 @@ export class MiyoMRScene {
     }
   }
 
+  private getActiveStaffClef(): 'treble' | 'bass' {
+    return this.currentQuestion?.kind === 'dictation' && this.currentQuestion.clef === 'bass'
+      ? 'bass'
+      : 'treble';
+  }
+
   public playUserPlacedNotes(): void {
     pianoSynth.stopAll();
+    const clef = this.getActiveStaffClef();
     const notes: Array<{ slot: number; midi: number }> = [];
     for (let i = 0; i < 4; i++) {
       const step = this.placedSteps[i];
-      if (step !== null) notes.push({ slot: i, midi: diatonicStepToMidi(step) });
+      if (step !== null) notes.push({ slot: i, midi: clefDiatonicStepToMidi(clef, step) });
     }
     if (notes.length === 0) {
       this.setMiyoFeedback(
@@ -2825,7 +3024,7 @@ export class MiyoMRScene {
 
   public clearCurrentWork(): void {
     const en = isEn();
-    if (this.exerciseId === 7) {
+    if (this.currentQuestion?.kind === 'multi_note') {
       this.selectedPianoMidis = [];
       this.resetPianoVisuals();
       this.clearDisplayNotes();
@@ -2838,9 +3037,10 @@ export class MiyoMRScene {
       this.emitSnapshot();
       return;
     }
-    if (this.exerciseId === 8 || this.exerciseId === 'free') {
+    if (this.currentQuestion?.kind === 'dictation' || this.exerciseId === 'free') {
+      const isDictation = this.currentQuestion?.kind === 'dictation';
       for (let i = 0; i < 4; i++) {
-        if (this.exerciseId === 8 && i === 0) continue;
+        if (isDictation && i === 0) continue;
         this.removePlacedNote(i);
       }
       this.setMiyoFeedback(
@@ -2938,9 +3138,19 @@ export class MiyoMRScene {
       if (oldMap) oldMap.dispose();
     });
 
-    // Reveal notes on 3D staff for consonance_dissonance/interval/chord or holographic breakdown for time_signature
-    if (q.kind === 'consonance_dissonance' || q.kind === 'interval' || q.kind === 'chord') {
+    // Reveal notes/symbols on 3D staff after answering
+    if (
+      q.kind === 'consonance_dissonance' ||
+      q.kind === 'interval' ||
+      q.kind === 'chord' ||
+      q.kind === 'scale'
+    ) {
       this.renderMidiNotesOnStaff(q.notes, isCorrect ? 0x34d399 : 0xf59e0b);
+    } else if (q.kind === 'dynamics_articulation' && q.expressivePhrase) {
+      this.renderExpressionBadgeOnStaff(
+        q.expressivePhrase.symbol,
+        isCorrect ? 0x34d399 : 0xf59e0b
+      );
     } else if (q.kind === 'time_signature') {
       this.hologramRhythm.setRevealed(true);
     }
@@ -2957,8 +3167,11 @@ export class MiyoMRScene {
       this.streakCount = 0;
       this.cancelWrongReplay?.();
       this.setMiyoFeedback('hint', buildWrongChoiceExplanation(q, optionId, getLanguage()));
-      if (q.kind !== 'note_reading') {
-        const mode = q.kind === 'consonance_dissonance' ? 'default' : 'slow';
+      if (q.kind !== 'note_reading' && q.kind !== 'key_signature') {
+        const mode =
+          q.kind === 'consonance_dissonance' || q.kind === 'dynamics_articulation'
+            ? 'default'
+            : 'slow';
         this.cancelWrongReplay = pianoSynth.playCrowdAww(0.02, () => {
           this.cancelWrongReplay = null;
           if (!this.disposed) {
@@ -2990,7 +3203,7 @@ export class MiyoMRScene {
       );
       this.acousticFX.triggerNoteBeam(origin, target, pressedKey.isBlack ? 0x38bdf8 : 0xfbbf24);
     }
-    if (this.exerciseId !== 7 || !this.currentQuestion || this.answeredCurrent) return;
+    if (this.currentQuestion?.kind !== 'multi_note' || this.answeredCurrent) return;
 
     const maxCount = this.currentQuestion.targetNoteCount ?? 2;
     if (this.selectedPianoMidis.includes(midi)) {
@@ -3112,7 +3325,8 @@ export class MiyoMRScene {
       } else {
         this.streakCount = 0;
         this.cancelWrongReplay?.();
-        const userMidis = this.placedSteps.map((s) => diatonicStepToMidi(s ?? 0));
+        const clef = this.getActiveStaffClef();
+        const userMidis = this.placedSteps.map((s) => clefDiatonicStepToMidi(clef, s ?? 0));
         this.setMiyoFeedback('hint', buildWrongDictationExplanation(userMidis, q.notes, false, lang));
         this.cancelWrongReplay = pianoSynth.playCrowdAww(0.02, () => {
           this.cancelWrongReplay = null;
@@ -3340,11 +3554,11 @@ export class MiyoMRScene {
     withFeedback: boolean
   ): void {
     if (slotIndex < 0 || slotIndex >= 4) return;
-    if (this.exerciseId === 8 && slotIndex === 0 && !locked) return;
+    if (this.currentQuestion?.kind === 'dictation' && slotIndex === 0 && !locked) return;
 
     this.removePlacedNote(slotIndex);
 
-    const midi = diatonicStepToMidi(diatonicStep);
+    const midi = clefDiatonicStepToMidi(this.getActiveStaffClef(), diatonicStep);
     const group = new THREE.Group();
     group.position.set(STAFF_SLOT_X[slotIndex], this.stepToLocalY(diatonicStep), 0.015);
 
@@ -3484,8 +3698,11 @@ export class MiyoMRScene {
         else if (action === 'mode') this.toggleMode();
         else if (action === 'listen') this.playCurrentAudio('default');
         else if (action === 'slow') {
-          if (this.exerciseId === 8 || this.exerciseId === 'free') this.playUserPlacedNotes();
-          else this.playCurrentAudio('slow');
+          if (this.currentQuestion?.kind === 'dictation' || this.exerciseId === 'free') {
+            this.playUserPlacedNotes();
+          } else {
+            this.playCurrentAudio('slow');
+          }
         } else if (action === 'check') this.checkCurrentAnswer();
         else if (action === 'clear') this.clearCurrentWork();
         else if (action === 'next') this.nextQuestion();
@@ -3580,8 +3797,10 @@ export class MiyoMRScene {
     if (nearStaff) {
       let bestSlot = 0;
       let bestDist = Infinity;
+      const isDictation = this.currentQuestion?.kind === 'dictation';
+      const activeClef = this.getActiveStaffClef();
       for (let s = 0; s < 4; s++) {
-        if (this.exerciseId === 8 && s === 0) continue;
+        if (isDictation && s === 0) continue;
         const d = Math.abs(_localPos.x - STAFF_SLOT_X[s]);
         if (d < bestDist) {
           bestDist = d;
@@ -3594,9 +3813,10 @@ export class MiyoMRScene {
 
       this.ghostNoteGroup.visible = true;
       this.ghostNoteGroup.position.set(STAFF_SLOT_X[bestSlot], this.stepToLocalY(step), 0.016);
-      this.ghostLedgerMesh.visible = step <= -2;
+      this.ghostLedgerMesh.visible = step <= -2 || step >= 10;
 
-      const label = midiToSolfege(diatonicStepToMidi(step), false, getLanguage());
+      const previewMidi = clefDiatonicStepToMidi(activeClef, step);
+      const label = midiToSolfege(previewMidi, false, getLanguage());
       if (label !== this.lastGhostLabel) {
         this.lastGhostLabel = label;
         const oldMap = this.ghostBadgeMat.map;
@@ -3615,7 +3835,7 @@ export class MiyoMRScene {
 
       if (drag.lastPreviewStep !== step) {
         drag.lastPreviewStep = step;
-        pianoSynth.playNote(diatonicStepToMidi(step), 0.34, 0, 0.45);
+        pianoSynth.playNote(previewMidi, 0.34, 0, 0.45);
       }
     } else {
       drag.snappedSlot = null;
@@ -4139,7 +4359,10 @@ export class MiyoMRScene {
     const canSkipQuestion =
       this.mode === 'practice' &&
       !this.answeredCurrent &&
-      this.currentQuestion?.kind === 'note_reading';
+      (this.currentQuestion?.kind === 'note_reading' ||
+        this.currentQuestion?.kind === 'key_signature' ||
+        (this.currentQuestion?.kind === 'dynamics_articulation' &&
+          Boolean(this.currentQuestion.expressivePhrase?.visualOnly)));
     const canRetryQuestion =
       this.mode === 'practice' &&
       this.answeredCurrent &&

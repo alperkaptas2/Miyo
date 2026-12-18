@@ -5,6 +5,12 @@ import {
   getConsonanceDissonanceLibrary,
   getIntervalLibrary,
 } from './CurriculumRepository';
+import {
+  getDynamicsLibrary,
+  getProgressionLibrary,
+  getScaleLibrary,
+  KEY_SIGNATURE_LIBRARY,
+} from './advancedCurriculum';
 import { EarQuestion, getClefDisplayName, midiToSolfege } from '../types/music';
 
 /**
@@ -294,6 +300,51 @@ export function buildWrongChoiceExplanation(
       return en
         ? `You chose ${chosenSpec.label} (${chosenTrait}), but this ending is a ${correctSpec.label} (${correctTrait}).`
         : `Sen ${chosenSpec.label} (${chosenTrait}) seçtin; oysa doğrusu ${correctSpec.label} (${correctTrait}).`;
+    }
+  }
+
+  if (question.kind === 'key_signature' && question.keySignature) {
+    const ksSpec = KEY_SIGNATURE_LIBRARY.find(
+      (k) => `${k.id}-${question.keySignature!.mode}` === question.correctOptionId
+    );
+    if (ksSpec) {
+      const accInfo = en ? ksSpec.accidentalListEn : ksSpec.accidentalListTr;
+      return en
+        ? `You picked ${chosenLabel}, but ${accInfo} gives ${question.answerTitle} (${ksSpec.majorEn} / ${ksSpec.minorEn}).`
+        : `Sen ${chosenLabel} seçtin; oysa ${accInfo} donanımı ${question.answerTitle} tonunu verir (${ksSpec.majorTr} / ${ksSpec.minorTr}).`;
+    }
+  }
+
+  if (question.kind === 'scale') {
+    const scales = getScaleLibrary(lang);
+    const chosenSpec = scales.find((s) => s.id === selectedOptionId);
+    const correctSpec = scales.find((s) => s.id === question.correctOptionId);
+    if (chosenSpec && correctSpec) {
+      return en
+        ? `You picked ${chosenSpec.label} (${chosenSpec.formula}), but this was ${correctSpec.label} (${correctSpec.formula}). ${correctSpec.tip}`
+        : `Sen ${chosenSpec.label} (${chosenSpec.formula}) seçtin; oysa bu dizi ${correctSpec.label} (${correctSpec.formula}) idi. ${correctSpec.tip}`;
+    }
+  }
+
+  if (question.kind === 'dynamics_articulation') {
+    const dynamics = getDynamicsLibrary(lang);
+    const chosenSpec = dynamics.find((d) => d.id === selectedOptionId);
+    const correctSpec = dynamics.find((d) => d.id === question.correctOptionId);
+    if (chosenSpec && correctSpec) {
+      return en
+        ? `You chose ${chosenSpec.label} (${chosenSpec.sublabel}), but this was ${correctSpec.label} (${correctSpec.sublabel}). ${correctSpec.tip}`
+        : `Sen ${chosenSpec.label} (${chosenSpec.sublabel}) seçtin; oysa doğrusu ${correctSpec.label} (${correctSpec.sublabel}). ${correctSpec.tip}`;
+    }
+  }
+
+  if (question.kind === 'progression') {
+    const progs = getProgressionLibrary(lang);
+    const chosenSpec = progs.find((p) => p.id === selectedOptionId);
+    const correctSpec = progs.find((p) => p.id === question.correctOptionId);
+    if (chosenSpec && correctSpec) {
+      return en
+        ? `You picked ${chosenSpec.romanDisplay}, but the chords moved ${correctSpec.romanDisplay} (${correctSpec.sublabel}). ${correctSpec.tip}`
+        : `Sen ${chosenSpec.romanDisplay} seçtin; oysa yürüyüş ${correctSpec.romanDisplay} (${correctSpec.sublabel}) idi. ${correctSpec.tip}`;
     }
   }
 

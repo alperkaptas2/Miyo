@@ -8,6 +8,7 @@ import {
 } from '../firebase';
 import { formatPercent, setLanguage, useLanguage } from '../i18n';
 import { getProfileInitials, LocalStudentProfile } from '../store/profileStore';
+import { MAX_LEVEL_ID } from '../types/music';
 import { MiyoCatMascot } from './MiyoCatMascot';
 import { TrebleClefIcon } from './TrebleClefIcon';
 
@@ -312,8 +313,8 @@ export const ProfileOnboardingScreen: React.FC<ProfileOnboardingScreenProps> = (
                           <div className="text-[11px] text-[#94A3B8] font-mono tabular-nums flex items-center gap-2">
                             <span>
                               {en
-                                ? `Level ${prof.progress.unlockedLevel}/11`
-                                : `Seviye ${prof.progress.unlockedLevel}/11`}
+                                ? `Level ${prof.progress.unlockedLevel}/${MAX_LEVEL_ID}`
+                                : `Seviye ${prof.progress.unlockedLevel}/${MAX_LEVEL_ID}`}
                             </span>
                             {passedCount > 0 && (
                               <span className="text-[#34D399]">

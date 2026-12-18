@@ -1,6 +1,6 @@
 import React from 'react';
 import { useLanguage } from '../i18n';
-import { ClefType, midiToStaffPosition, StaffAccidental } from '../types/music';
+import { ClefType, midiToClefStaffPosition, StaffAccidental } from '../types/music';
 import { TrebleClefStaffGlyph } from './TrebleClefIcon';
 
 export interface StaffNoteHighlight {
@@ -24,6 +24,16 @@ interface MusicalStaffProps {
   mode?: 'harmonic' | 'melodic';
   caption?: string;
   hideNoteLabels?: boolean;
+  /** Engraved key signature (0–7 sharps or flats) rendered immediately after the clef */
+  keySignature?: {
+    accidentals: 'sharp' | 'flat' | 'none';
+    count: number;
+  };
+  /** Optional conservatory dynamics/articulation marking rendered on/below the staff */
+  expressionMark?: {
+    id: string;
+    symbol: string;
+  };
   /** Enlarged presentation for dedicated Note Reading questions */
   prominent?: boolean;
   className?: string;
@@ -43,6 +53,8 @@ export const MusicalStaff: React.FC<MusicalStaffProps> = ({
   mode = 'harmonic',
   caption,
   hideNoteLabels = false,
+  keySignature,
+  expressionMark,
   prominent = false,
   className = '',
 }) => {
@@ -54,23 +66,46 @@ export const MusicalStaff: React.FC<MusicalStaffProps> = ({
   const BOTTOM_LINE_Y = 104;
   const lineYs = [56, 68, 80, 92, 104];
 
-  const sortedNotes = [...notes]
-    .map((n) => {
-      const fallbackPos = midiToStaffPosition(n.midi, lang);
-      const diatonicStep = n.diatonicStep ?? fallbackPos.diatonicStep;
-      const accidental = n.accidental !== undefined ? n.accidental : fallbackPos.accidental;
-      const fullName = n.displayLabel ?? fallbackPos.fullName;
-      return {
-        ...n,
-        pos: {
-          ...fallbackPos,
-          diatonicStep,
-          accidental,
-          fullName,
-        },
-      };
-    })
-    .sort((a, b) => a.pos.diatonicStep - b.pos.diatonicStep || a.midi - b.midi);
+  // Standard conservatory key signature diatonic steps (F♯ C♯ G♯ D♯ A♯ E♯ B♯ / B♭ E♭ A♭ D♭ G♭ C♭ F♭)
+  const TREBLE_SHARP_STEPS = [8, 5, 9, 6, 3, 7, 4];
+  const TREBLE_FLAT_STEPS = [4, 7, 3, 6, 2, 5, 1];
+  const BASS_SHARP_STEPS = [6, 3, 7, 4, 1, 5, 2];
+  const BASS_FLAT_STEPS = [2, 5, 1, 4, 0, 3, -1];
+
+  const keySigCount = keySignature && keySignature.accidentals !== 'none' ? keySignature.count : 0;
+  const keySigSteps =
+    keySigCount > 0 && keySignature
+      ? (clef === 'bass'
+          ? keySignature.accidentals === 'sharp'
+            ? BASS_SHARP_STEPS
+            : BASS_FLAT_STEPS
+          : keySignature.accidentals === 'sharp'
+            ? TREBLE_SHARP_STEPS
+            : TREBLE_FLAT_STEPS
+        ).slice(0, keySigCount)
+      : [];
+
+  const mappedNotes = notes.map((n) => {
+    const fallbackPos = midiToClefStaffPosition(n.midi, clef, lang);
+    const diatonicStep = n.diatonicStep ?? fallbackPos.diatonicStep;
+    const accidental = n.accidental !== undefined ? n.accidental : fallbackPos.accidental;
+    const fullName = n.displayLabel ?? fallbackPos.fullName;
+    return {
+      ...n,
+      pos: {
+        ...fallbackPos,
+        diatonicStep,
+        accidental,
+        fullName,
+      },
+    };
+  });
+
+  // Preserve chronological order for melodic phrases/scales; sort ascending for harmonic stacks
+  const sortedNotes =
+    mode === 'melodic'
+      ? mappedNotes
+      : [...mappedNotes].sort((a, b) => a.pos.diatonicStep - b.pos.diatonicStep || a.midi - b.midi);
 
   // Compute X positions and collision offsets
   const renderedNotes = sortedNotes.map((item, idx) => {
@@ -78,8 +113,12 @@ export const MusicalStaff: React.FC<MusicalStaffProps> = ({
 
     let x = 186;
     if (mode === 'melodic' && sortedNotes.length > 1) {
-      const span = Math.min(196, (sortedNotes.length - 1) * 58);
-      const startX = 186 - span / 2;
+      const leftBound = keySigCount > 0 ? Math.min(180, 96 + keySigCount * 14) : 92;
+      const rightBound = 300;
+      const maxSpan = rightBound - leftBound;
+      const span = Math.min(maxSpan, (sortedNotes.length - 1) * 44);
+      const centerX = (leftBound + rightBound) / 2;
+      const startX = centerX - span / 2;
       x = startX + (idx * span) / (sortedNotes.length - 1);
     } else if (mode === 'harmonic' && idx > 0) {
       // Offset right by 14px if adjacent to previous diatonic step (2nd interval)
@@ -240,8 +279,47 @@ export const MusicalStaff: React.FC<MusicalStaffProps> = ({
             </g>
           )}
 
+          {/* Engraved Key Signature (♯ or ♭ in exact conservatory order) */}
+          {keySigSteps.length > 0 && keySignature && (
+            <g aria-hidden="true">
+              {keySigSteps.map((step, idx) => {
+                const kx = (clef === 'bass' ? 84 : 76) + idx * 17;
+                const ky = BOTTOM_LINE_Y - step * STEP_Y;
+                return (
+                  <text
+                    key={`ks-${idx}`}
+                    x={kx}
+                    y={ky + (keySignature.accidentals === 'flat' ? 5.5 : 6.5)}
+                    textAnchor="middle"
+                    fontSize="21"
+                    fontWeight="600"
+                    fill="#FCD34D"
+                    fontFamily="Plus Jakarta Sans, Georgia, sans-serif"
+                  >
+                    {keySignature.accidentals === 'sharp' ? '♯' : '♭'}
+                  </text>
+                );
+              })}
+            </g>
+          )}
+
+          {/* Subtle center prompt for empty Key Signature (0 sharps/flats) or Empty Staff */}
+          {renderedNotes.length === 0 && keySignature && keySigSteps.length === 0 && (
+            <text
+              x="196"
+              y="84"
+              textAnchor="middle"
+              fontSize="12"
+              fill="#CBD5E1"
+              fillOpacity="0.82"
+              fontFamily="JetBrains Mono, monospace"
+            >
+              {en ? 'No sharps or flats (0 ♯ / ♭)' : 'Donanımsız (0 ♯ / ♭)'}
+            </text>
+          )}
+
           {/* Empty state subtle hint */}
-          {renderedNotes.length === 0 && (
+          {renderedNotes.length === 0 && !keySignature && !expressionMark && (
             <text
               x="196"
               y="84"
@@ -253,6 +331,89 @@ export const MusicalStaff: React.FC<MusicalStaffProps> = ({
             >
               {emptyHint ?? (en ? 'Notes will appear here on the staff' : 'Sesler burada dizeğe yerleşir')}
             </text>
+          )}
+
+          {/* Engraved Dynamics & Articulation Markings */}
+          {expressionMark && (
+            <g aria-hidden="true">
+              {expressionMark.id === 'staccato' &&
+                renderedNotes.map((n, idx) => (
+                  <circle
+                    key={`stac-${idx}`}
+                    cx={n.x}
+                    cy={n.pos.diatonicStep < 4 ? n.y + 13 : n.y - 13}
+                    r="2.4"
+                    fill="#FCD34D"
+                  />
+                ))}
+              {expressionMark.id === 'legato' && renderedNotes.length >= 2 && (
+                <path
+                  d={`M ${renderedNotes[0].x} ${Math.min(...renderedNotes.map((n) => n.y)) - 18} Q ${(renderedNotes[0].x + renderedNotes[renderedNotes.length - 1].x) / 2} ${Math.min(...renderedNotes.map((n) => n.y)) - 38} ${renderedNotes[renderedNotes.length - 1].x} ${Math.min(...renderedNotes.map((n) => n.y)) - 18}`}
+                  fill="none"
+                  stroke="#FCD34D"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                />
+              )}
+              {expressionMark.id === 'crescendo' && (
+                <path
+                  d="M 118 134 L 266 126 M 118 134 L 266 142"
+                  fill="none"
+                  stroke="#FCD34D"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                />
+              )}
+              {expressionMark.id === 'diminuendo' && (
+                <path
+                  d="M 118 126 L 266 134 M 118 142 L 266 134"
+                  fill="none"
+                  stroke="#FCD34D"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                />
+              )}
+              {expressionMark.id === 'accent' && renderedNotes.length > 0 && (
+                <path
+                  d={`M ${renderedNotes[Math.min(2, renderedNotes.length - 1)].x - 9} 127 L ${renderedNotes[Math.min(2, renderedNotes.length - 1)].x + 9} 133 L ${renderedNotes[Math.min(2, renderedNotes.length - 1)].x - 9} 139`}
+                  fill="none"
+                  stroke="#FCD34D"
+                  strokeWidth="2.3"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              )}
+              {expressionMark.id === 'fermata' && renderedNotes.length > 0 && (() => {
+                const target = renderedNotes[renderedNotes.length - 1];
+                const fy = Math.min(target.y - 16, 44);
+                return (
+                  <g>
+                    <path
+                      d={`M ${target.x - 14} ${fy} A 14 11 0 0 1 ${target.x + 14} ${fy}`}
+                      fill="none"
+                      stroke="#FCD34D"
+                      strokeWidth="2.4"
+                      strokeLinecap="round"
+                    />
+                    <circle cx={target.x} cy={fy - 2.5} r="2.3" fill="#FCD34D" />
+                  </g>
+                );
+              })()}
+              {(expressionMark.id === 'piano' || expressionMark.id === 'forte') && (
+                <text
+                  x="192"
+                  y="142"
+                  textAnchor="middle"
+                  fontSize="26"
+                  fontStyle="italic"
+                  fontWeight="700"
+                  fill="#FCD34D"
+                  fontFamily="Cormorant Garamond, Georgia, serif"
+                >
+                  {expressionMark.symbol}
+                </text>
+              )}
+            </g>
           )}
 
           {/* Notes + Ledger lines + Accidentals */}

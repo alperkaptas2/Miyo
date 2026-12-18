@@ -14,6 +14,14 @@ import {
   StaffAccidental,
 } from '../types/music';
 import { getTimeSignatureLibrary } from './timeSignatureBank';
+import {
+  generateBassDictationQuestion,
+  generateDynamicsArticulationQuestion,
+  generateFourNoteQuestion,
+  generateKeySignatureQuestion,
+  generateProgressionQuestion,
+  generateScaleQuestion,
+} from './advancedCurriculum';
 
 export interface IntervalSpec {
   id: string;
@@ -246,6 +254,114 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
       "Kırık Kadans ise tam eve dönecekken bizi şaşırtıp ilgili minöre (vi) sürpriz bir dönüş yapar."
     ],
     miyoFocusTip: "Yürüyüşün özellikle son iki akoruna ve bas sesinin hareketine odaklan; bitiş duygusu sana cevabı fısıldayacaktır.",
+    examQuestionCount: 20,
+    examPassThreshold: 0.8,
+  },
+  {
+    id: 12,
+    numberLabel: 'Seviye 12',
+    title: 'Donanım ve Ton Bulma',
+    subtitle: 'Beşliler Çemberi: 0–7 diyez ve bemol donanımlarından Majör ve ilgili Minör tonu okuma',
+    category: 'key_signatures',
+    questionKind: 'key_signature',
+    topics: ['Diyezli Tonlar (1–7 ♯)', 'Bemollü Tonlar (1–7 ♭)', 'İlgili Minör Tonlar', 'Beşliler Çemberi'],
+    miyoIntroTitle: 'Beşliler Çemberi: Donanım ve Ton Okuma',
+    miyoIntroLines: [
+      'Şimdi bir partisyonu açtığın anda parçanın tonunu saniyeler içinde tanımanı sağlayacak donanım ustalığına geçiyoruz!',
+      'Sol ve Fa anahtarında 0’dan 7’ye kadar diyez ve bemol donanımlarının hem Majör hem de ilgili Minör tonlarını bulacaksın.',
+      'İpucu: Diyezlerde son diyezin yarım ses üstü Majör tonu, bemollerde ise sondan bir önceki bemol Majör tonu verir!'
+    ],
+    miyoFocusTip: 'İlgili Minör tonu bulmak için Majör tonun 1.5 ses (Küçük 3’lü) altına in; örneğin Sol Majör (1♯) → Mi Minör.',
+    examQuestionCount: 20,
+    examPassThreshold: 0.8,
+  },
+  {
+    id: 13,
+    numberLabel: 'Seviye 13',
+    title: 'Gamlar ve Modlar',
+    subtitle: 'Majör, Doğal/Armonik/Melodik Minör, Dorian, Phrygian, Lydian, Mixolydian, Pentatonik ve Tam Ton',
+    category: 'scales_modes',
+    questionKind: 'scale',
+    topics: ['Majör & 3 Minör Türü', 'Dorian · Phrygian', 'Lydian · Mixolydian', 'Pentatonik & Tam Ton'],
+    miyoIntroTitle: 'Tonal Renk Paleti: Gamlar ve Kilise Modları',
+    miyoIntroLines: [
+      'Her gam ve modun kendine özgü duygusal bir rengi vardır! Bu seviyede klasik minör türlerinden kilise modlarına kadar 10 farklı diziyi kulaktan tanıyacağız.',
+      'Armonik Minör’de ♭6–♮7 arasındaki egzotik sıçramayı, Lydian’da parlayan ♯4’ü, Phrygian’da ise ilk adımdaki ♭2 yarım tonunu dinle.',
+      'Emin olamadığında Yavaş / Melodik düğmesiyle her dereceyi tek tek inceleyebilirsin.'
+    ],
+    miyoFocusTip: 'Dizinin önce ilk 3 sesinin Majör mü Minör mü tınladığına bak; ardından 6. ve 7. derecelerin rengini dinleyerek modu ayırt et.',
+    examQuestionCount: 20,
+    examPassThreshold: 0.8,
+  },
+  {
+    id: 14,
+    numberLabel: 'Seviye 14',
+    title: 'Dinamik ve Artikülasyon',
+    subtitle: 'Staccato, Legato, Crescendo, Diminuendo, Aksan, Piano, Forte ve Fermata işaretlerini işitme ve okuma',
+    category: 'dynamics_articulation',
+    questionKind: 'dynamics_articulation',
+    topics: ['Staccato & Legato', 'Crescendo & Diminuendo', 'Piano (p) · Forte (f)', 'Aksan & Fermata (𝄐)'],
+    miyoIntroTitle: 'Müzikal İfade: Dinamikler ve Artikülasyon',
+    miyoIntroLines: [
+      'Müzik yalnızca doğru notalardan ibaret değildir; ona ruh veren şey dinamikler ve artikülasyondur!',
+      'Bu bölümde hem piyanodan çalınan ifadenin türünü kulaktan tanıyacak hem de dizekteki müzikal işaretleri okuyacaksın.',
+      'Notalar kesik mi yoksa bağlı mı, ses giderek yükseliyor mu yoksa sönümleniyor mu — her ayrıntıya kulak ver!'
+    ],
+    miyoFocusTip: 'Staccato kısa ve sıçrayan, Legato pürüzsüz bağlıdır; Crescendo (<) giderek güçlenir, Diminuendo (>) yumuşayarak söner.',
+    examQuestionCount: 20,
+    examPassThreshold: 0.8,
+  },
+  {
+    id: 15,
+    numberLabel: 'Seviye 15',
+    title: 'Fa Anahtarı & İleri Dikte',
+    subtitle: 'Bas bölgesinde 5–6 notalık uzun ezgileri Fa Anahtarlı etkileşimli dizeğe yazma',
+    category: 'bass_dictation',
+    questionKind: 'dictation',
+    topics: ['Fa Anahtarlı Dizek', '5–6 Notalık Uzun Ezgi', 'Bas Bölgesi İşitme', 'Yazdığını Karşılaştır'],
+    miyoIntroTitle: 'İleri Yazma: Fa Anahtarında Uzun Ezgi Diktesi',
+    miyoIntroLines: [
+      'Şimdi ezgi diktesini bir üst konser seviyesine taşıyoruz: Fa Anahtarı üzerinde 5 ve 6 notalık bas cümleleri!',
+      'Bas sesler daha tok ve derin tınlar; ilk referans sesi yakaladıktan sonra melodinin iniş çıkış yönünü adım adım takip et.',
+      'Kontrol etmeden önce “Yazdığımı Dinle” tuşuna basıp kendi notalarınla hedef ezgiyi mutlaka kıyasla.'
+    ],
+    miyoFocusTip: 'Fa Anahtarı’nda 4. çizgi Fa3, 1. çizgi Sol2, üst 1. ek çizgi ise Orta Do (Do4)’dur. İlk notadan aralık sayarak ilerle.',
+    examQuestionCount: 20,
+    examPassThreshold: 0.8,
+  },
+  {
+    id: 16,
+    numberLabel: 'Seviye 16',
+    title: 'Dört Sesli Çoklu İşitme',
+    subtitle: 'Konservatuvar 2. aşama: Aynı anda çalınan 4 sesi (7’li, 6’lı, çevrim) piyano tuşlarından ayıklama',
+    category: 'four_note_chords',
+    questionKind: 'multi_note',
+    topics: ['4 Sesli Akor Çözümleme', '7’li & Yarı Eksik Yapılar', 'İç Sesleri Ayırma', 'Referans Do4 / La4'],
+    miyoIntroTitle: 'Konservatuvar Ustalığı: Dört Sesli Çözümleme',
+    miyoIntroLines: [
+      'İleri konservatuvar kulak sınavına hoş geldin! Bu seviyede aynı anda basılan 4 sesli yoğun armonik yapıları tek tek çözeceksin.',
+      'En güvenilir strateji: önce en pes (bas) ve en tiz (soprano) sesi sabitle, ardından aradaki iki iç sesi renklerinden yakala.',
+      'Zorlandığında “Yavaş / Melodik” ile arpeji dinleyip her sesi teker teker doğrulayabilirsin.'
+    ],
+    miyoFocusTip: '4 sesli yapılarda önce dış çerçeveyi (bas + tiz) piyanoda seç; sonra ortadaki 3’lü ve 5’li/6’lı iç sesleri yerleştir.',
+    examQuestionCount: 20,
+    examPassThreshold: 0.8,
+  },
+  {
+    id: 17,
+    numberLabel: 'Seviye 17',
+    title: 'Akor Yürüyüşleri (Armonik Dizilim)',
+    subtitle: 'Majör ve Minör tonlarda 4 akorluk tam yürüyüşleri (I–V–vi–IV, ii–V–I–vi, i–VII–VI–V) çözümleme',
+    category: 'harmonic_progressions',
+    questionKind: 'progression',
+    topics: ['Majör Yürüyüşler', 'Minör & Endülüs Bası', 'Romen Rakamları', '12 Tonda Armoni'],
+    miyoIntroTitle: 'Konservatuvar Zirvesi: Armonik Yürüyüşler',
+    miyoIntroLines: [
+      'MİYO’nun en üst armoni sahnesindesin! Bu bölümde 4 akorluk tam armonik yürüyüşlerin tüm Romen rakamlarını sırayla tanıyacağız.',
+      'Sadece son akora değil, her adımda bas sesinin hareketine ve akorun Majör mü yoksa Minör mü tınladığına dikkat et.',
+      'Örneğin i–VII–VI–V yürüyüşünde bas adım adım aşağı inerken, I–vi–ii–V yürüyüşünde iki arka arkaya minör akor duyacaksın!'
+    ],
+    miyoFocusTip: 'İlk olarak tonun Majör mü Minör mü olduğunu yakala; ardından bas hareketini ve her akorun büyük/küçük rengini takip et.',
     examQuestionCount: 20,
     examPassThreshold: 0.8,
   },
@@ -1048,6 +1164,90 @@ const EN_LEVEL_OVERRIDES: Record<
     miyoFocusTip:
       'Focus on the last two chords and the bass line movement — the sense of closure reveals the cadence.',
   },
+  12: {
+    numberLabel: 'Level 12',
+    title: 'Key Signatures & Circle of Fifths',
+    subtitle: 'Read 0–7 sharps and flats in Treble & Bass clefs to identify Major and relative Minor keys',
+    topics: ['Sharp Keys (1–7 ♯)', 'Flat Keys (1–7 ♭)', 'Relative Minor Keys', 'Circle of Fifths'],
+    miyoIntroTitle: 'Circle of Fifths: Key Signature Mastery',
+    miyoIntroLines: [
+      'Time to read any score’s tonality at a glance! You’ll identify Major and relative Minor keys from 0 to 7 sharps and flats across Treble and Bass clefs.',
+      'For sharp keys, step up one half step from the last sharp to find the Major key; for flat keys, look at the second-to-last flat!',
+      'To find the relative Minor, drop down a minor 3rd (3 half steps) from the Major tonic.'
+    ],
+    miyoFocusTip:
+      'Sharp order: F–C–G–D–A–E–B. Flat order: B–E–A–D–G–C–F. Memorize these two anchor chains and every key unlocks instantly.',
+  },
+  13: {
+    numberLabel: 'Level 13',
+    title: 'Scales & Modes',
+    subtitle: 'Major, Natural/Harmonic/Melodic Minor, Dorian, Phrygian, Lydian, Mixolydian, Pentatonic & Whole-Tone',
+    topics: ['Major & 3 Minors', 'Dorian · Phrygian', 'Lydian · Mixolydian', 'Pentatonic & Whole-Tone'],
+    miyoIntroTitle: 'Tonal Color Palette: Scales & Modes',
+    miyoIntroLines: [
+      'Every scale and church mode paints its own unmistakable mood! Here you’ll recognize 10 conservatory scales and modes by ear.',
+      'Listen for the exotic augmented 2nd in Harmonic Minor, the bright raised ♯4 in Lydian, and the dramatic ♭2 opening step in Phrygian.',
+      'Tap “Slow / Melodic” anytime to examine every scale degree clearly.'
+    ],
+    miyoFocusTip:
+      'First notice whether the 3rd degree feels Major or Minor, then listen to the 2nd, 4th, 6th, and 7th degrees to pinpoint the exact mode.',
+  },
+  14: {
+    numberLabel: 'Level 14',
+    title: 'Dynamics & Articulation',
+    subtitle: 'Hear and read Staccato, Legato, Crescendo, Diminuendo, Accent, Piano (p), Forte (f) & Fermata',
+    topics: ['Staccato & Legato', 'Crescendo & Diminuendo', 'Piano (p) · Forte (f)', 'Accent & Fermata (𝄐)'],
+    miyoIntroTitle: 'Musical Expression: Dynamics & Articulation',
+    miyoIntroLines: [
+      'Great musicianship lives in phrasing and nuance! In this level you’ll recognize expressive markings both by ear and on the engraved staff.',
+      'Listen closely for crisp detached Staccato vs. flowing Legato, gradual volume swells (Crescendo/Diminuendo), sharp Accents, and sustained Fermatas.',
+      'Every third question also tests your visual recognition of the engraved score symbol.'
+    ],
+    miyoFocusTip:
+      'Compare note length (short Staccato vs. smooth Legato), volume contour (Crescendo vs. Diminuendo), and steady dynamic level (p vs. f).',
+  },
+  15: {
+    numberLabel: 'Level 15',
+    title: 'Bass Clef & Extended Dictation',
+    subtitle: 'Notate longer 5–6 note bass melodies directly onto the interactive Bass Clef staff',
+    topics: ['Bass Clef Staff', '5–6 Note Phrases', 'Low-Register Ear', 'Playback Comparison'],
+    miyoIntroTitle: 'Advanced Writing: Bass Clef Melodic Dictation',
+    miyoIntroLines: [
+      'Ready to level up your musical dictation? Now you’ll notate longer 5- and 6-note melodies in the rich Bass Clef register!',
+      'Anchor yourself on the opening bass pitch, trace steps and leaps carefully, and place each note onto the Bass Clef staff.',
+      'Always press “Play My Melody” before checking so your ear verifies every bar.'
+    ],
+    miyoFocusTip:
+      'In Bass Clef, line 4 is F3, line 1 is G2, and the first ledger line above is Middle C (C4). Track melodic contour from the opening pitch.',
+  },
+  16: {
+    numberLabel: 'Level 16',
+    title: '4-Voice Multi-Note Hearing',
+    subtitle: 'Advanced conservatory ear test: isolate 4 simultaneous pitches (7ths, 6ths, inversions) on the piano',
+    topics: ['4-Note Chord Voicings', '7ths & Half-Dim', 'Inner Voice Hearing', 'C4 / A4 Reference'],
+    miyoIntroTitle: 'Conservatory Mastery: 4-Voice Ear Training',
+    miyoIntroLines: [
+      'Welcome to upper-conservatory multi-voice dictation! You’ll unpack 4 simultaneous piano pitches including 7ths, 6ths, and inversions.',
+      'Start by locking in the outer voices (lowest bass + highest soprano), then separate the two inner tones by their harmonic color.',
+      'Use “Slow / Melodic” whenever you want to inspect the arpeggio one pitch at a time.'
+    ],
+    miyoFocusTip:
+      'Always secure the bass and top note first — once the outer shell is on the keyboard, the two inner notes snap into focus.',
+  },
+  17: {
+    numberLabel: 'Level 17',
+    title: 'Harmonic Progressions',
+    subtitle: 'Decode full 4-chord Roman numeral progressions (I–V–vi–IV, ii–V–I–vi, i–VII–VI–V) in all 12 keys',
+    topics: ['Major Progressions', 'Minor & Andalusian Bass', 'Roman Numerals', 'All 12 Keys'],
+    miyoIntroTitle: 'Conservatory Summit: Harmonic Progressions',
+    miyoIntroLines: [
+      'Welcome to the pinnacle of MİYO harmony training! You’ll identify complete 4-chord Roman numeral progressions across Major and Minor keys.',
+      'Follow the bass line motion and listen for where chords turn bright (Major) or dark (Minor) across all four steps.',
+      'For example, i–VII–VI–V walks steadily downward in the bass, while I–vi–ii–V chains two consecutive minor chords into V!'
+    ],
+    miyoFocusTip:
+      'First hear whether the opening tonic is Major or Minor, then trace the bass line direction and major/minor chord qualities step by step.',
+  },
 };
 
 const EN_INTERVAL_MAP: Record<string, { label: string; shortLabel: string; characterTip: string }> = {
@@ -1384,6 +1584,18 @@ export class CurriculumRepository {
         return this.generateChordQuestion(previousAnswerId, lang);
       case 11:
         return this.generateCadenceQuestion(previousAnswerId, lang);
+      case 12:
+        return generateKeySignatureQuestion(questionIndex, previousAnswerId, lang);
+      case 13:
+        return generateScaleQuestion(previousAnswerId, lang);
+      case 14:
+        return generateDynamicsArticulationQuestion(questionIndex, previousAnswerId, lang);
+      case 15:
+        return generateBassDictationQuestion(questionIndex, lang);
+      case 16:
+        return generateFourNoteQuestion(lang);
+      case 17:
+        return generateProgressionQuestion(previousAnswerId, lang);
     }
   }
 

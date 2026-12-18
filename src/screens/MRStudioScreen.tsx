@@ -139,14 +139,14 @@ export const MRStudioScreen: React.FC<MRStudioScreenProps> = ({
 
   const isExamMode = snapshot?.mode === 'exam';
   const showCheckButton =
-    snapshot?.exerciseId === 7 ||
-    snapshot?.exerciseId === 8 ||
+    snapshot?.questionKind === 'multi_note' ||
+    snapshot?.questionKind === 'dictation' ||
     (snapshot?.exerciseId === 2 && snapshot?.questionKind === 'rhythm' && !snapshot?.answeredCurrent) ||
     snapshot?.exerciseId === 'free';
 
   const showClearButton =
-    snapshot?.exerciseId === 7 ||
-    snapshot?.exerciseId === 8 ||
+    snapshot?.questionKind === 'multi_note' ||
+    snapshot?.questionKind === 'dictation' ||
     snapshot?.exerciseId === 'free';
 
   const canAdvanceQuestion = !isExamMode || Boolean(snapshot?.answeredCurrent) || Boolean(snapshot?.examFinished);
@@ -361,7 +361,7 @@ export const MRStudioScreen: React.FC<MRStudioScreenProps> = ({
           {en ? (
             <>
               <p className="text-[#CBD5E1] leading-relaxed">
-                You can put your Quest 3S controllers aside! All 11 levels and 3D instruments work
+                You can put your Quest 3S controllers aside! All 17 levels and 3D instruments work
                 with <strong>bare-hand finger touch</strong>, and your progress stays synced with the main app:
               </p>
               <ul className="space-y-1.5 text-[#CBD5E1] list-disc pl-4">
@@ -382,7 +382,7 @@ export const MRStudioScreen: React.FC<MRStudioScreenProps> = ({
           ) : (
             <>
               <p className="text-[#CBD5E1] leading-relaxed">
-                Quest 3S kumandalarını kenara bırakabilirsin! Tüm 11 seviye ve 3D aletler doğrudan{' '}
+                Quest 3S kumandalarını kenara bırakabilirsin! Tüm 17 seviye ve 3D aletler doğrudan{' '}
                 <strong>çıplak el ve parmak dokunuşuyla</strong> çalışır ve ilerlemen ana uygulama ile ortak senkronize olur:
               </p>
               <ul className="space-y-1.5 text-[#CBD5E1] list-disc pl-4">
@@ -524,7 +524,7 @@ export const MRStudioScreen: React.FC<MRStudioScreenProps> = ({
                 <button
                   type="button"
                   onClick={() =>
-                    snapshot?.exerciseId === 8 || snapshot?.exerciseId === 'free'
+                    snapshot?.questionKind === 'dictation' || snapshot?.exerciseId === 'free'
                       ? sceneRef.current?.playUserPlacedNotes()
                       : sceneRef.current?.playCurrentAudio('slow')
                   }
@@ -532,7 +532,7 @@ export const MRStudioScreen: React.FC<MRStudioScreenProps> = ({
                 >
                   <Play className="w-3.5 h-3.5 text-[#38BDF8]" />
                   <span>
-                    {snapshot?.exerciseId === 8 || snapshot?.exerciseId === 'free'
+                    {snapshot?.questionKind === 'dictation' || snapshot?.exerciseId === 'free'
                       ? en
                         ? 'Play Mine'
                         : 'Yazdığımı Çal'

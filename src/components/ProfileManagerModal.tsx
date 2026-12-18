@@ -18,7 +18,7 @@ import {
 } from '../firebase';
 import { formatPercent, useLanguage } from '../i18n';
 import { getProfileInitials, LocalStudentProfile } from '../store/profileStore';
-import { UserProgress } from '../types/music';
+import { MAX_LEVEL_ID, UserProgress } from '../types/music';
 
 interface ProfileManagerModalProps {
   open: boolean;
@@ -202,7 +202,7 @@ export const ProfileManagerModal: React.FC<ProfileManagerModalProps> = ({
                 {en ? 'Unlocked' : 'Açık Seviye'}
               </div>
               <div className="text-sm font-mono font-semibold text-[#FCD34D] tabular-nums">
-                {progress.unlockedLevel}/11
+                {progress.unlockedLevel}/{MAX_LEVEL_ID}
               </div>
             </div>
             <div>
@@ -210,7 +210,7 @@ export const ProfileManagerModal: React.FC<ProfileManagerModalProps> = ({
                 {en ? 'Exams Passed' : 'Geçilen Test'}
               </div>
               <div className="text-sm font-mono font-semibold text-[#34D399] tabular-nums">
-                {passedCount}/11
+                {passedCount}/{MAX_LEVEL_ID}
               </div>
             </div>
             <div>
@@ -328,7 +328,9 @@ export const ProfileManagerModal: React.FC<ProfileManagerModalProps> = ({
                     </span>
                   </div>
                   <span className="text-[11px] font-mono text-[#94A3B8] shrink-0">
-                    {en ? `Lvl ${prof.progress.unlockedLevel}/11` : `Sev. ${prof.progress.unlockedLevel}/11`}
+                    {en
+                      ? `Lvl ${prof.progress.unlockedLevel}/${MAX_LEVEL_ID}`
+                      : `Sev. ${prof.progress.unlockedLevel}/${MAX_LEVEL_ID}`}
                   </span>
                 </button>
               ))}

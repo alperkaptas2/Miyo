@@ -3,13 +3,15 @@ import { Play, Trash2 } from 'lucide-react';
 import { pianoSynth } from '../audio/PianoSynthEngine';
 import { useLanguage } from '../i18n';
 import {
-  diatonicStepToMidi,
+  clefDiatonicStepToMidi,
+  ClefType,
+  midiToClefStaffPosition,
   midiToSolfege,
-  midiToStaffPosition,
 } from '../types/music';
 import { TrebleClefStaffGlyph } from './TrebleClefIcon';
 
 interface InteractiveDictationStaffProps {
+  clef?: 'treble' | 'bass';
   slotCount: number;
   placedNotes: Array<number | null>;
   targetNotes: number[];
@@ -20,13 +22,14 @@ interface InteractiveDictationStaffProps {
   onPlayUserMelody: () => void;
 }
 
-// Clickable treble staff pitch steps from Do4 (-2) up to Sol5 (+9)
-const CLICKABLE_STEPS = [9, 8, 7, 6, 5, 4, 3, 2, 1, 0, -1, -2];
+// Clickable staff pitch steps from step -2 (lower ledger: Do4 in Treble / Mi2 in Bass) up to step +10 (upper ledger: La5 in Treble / Do4 in Bass)
+const CLICKABLE_STEPS = [10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0, -1, -2];
 const STEP_Y = 8.5; // Generous 8.5px per diatonic step (17px between staff lines) for effortless clicking
-const E4_Y = 132;
-const STAFF_LINE_STEPS = [8, 6, 4, 2, 0]; // F5, D5, B4, G4, E4
+const BOTTOM_LINE_Y = 132;
+const STAFF_LINE_STEPS = [8, 6, 4, 2, 0];
 
 export const InteractiveDictationStaff: React.FC<InteractiveDictationStaffProps> = ({
+  clef = 'treble',
   slotCount,
   placedNotes,
   targetNotes,
@@ -41,26 +44,27 @@ export const InteractiveDictationStaff: React.FC<InteractiveDictationStaffProps>
   const [accidental, setAccidental] = useState<'natural' | 'sharp' | 'flat'>('natural');
   const [hoverCell, setHoverCell] = useState<{ slot: number; step: number } | null>(null);
 
-  const svgWidth = 520;
-  const svgHeight = 182;
-  const startX = 112;
-  const endX = 480;
+  const activeClef: ClefType = clef === 'bass' ? 'bass' : 'treble';
+  const svgWidth = slotCount >= 5 ? 580 : 520;
+  const svgHeight = 186;
+  const startX = 108;
+  const endX = svgWidth - 28;
   const slotWidth = (endX - startX) / slotCount;
 
   const getSlotCenterX = (idx: number) => startX + slotWidth * idx + slotWidth / 2;
-  const getStepY = (step: number) => E4_Y - step * STEP_Y;
+  const getStepY = (step: number) => BOTTOM_LINE_Y - step * STEP_Y;
 
   const filledCount = placedNotes.filter((n) => n !== null).length;
 
   const handleCellClick = (slotIdx: number, step: number) => {
     if (evaluated) return;
-    const midi = diatonicStepToMidi(step, accidental);
+    const midi = clefDiatonicStepToMidi(activeClef, step, accidental);
     pianoSynth.playNote(midi, 0.9, 0, 0.68);
     onPlaceNote(slotIdx, midi);
   };
 
   const hoverMidi =
-    hoverCell !== null ? diatonicStepToMidi(hoverCell.step, accidental) : null;
+    hoverCell !== null ? clefDiatonicStepToMidi(activeClef, hoverCell.step, accidental) : null;
 
   return (
     <div className="space-y-3 sm:space-y-4 mland:space-y-2.5">
@@ -207,20 +211,33 @@ export const InteractiveDictationStaff: React.FC<InteractiveDictationStaffProps>
               strokeWidth="2.6"
             />
 
-            {/* Vector-Engraved Treble Clef anchored mathematically to Line 2 (y = 115, Sol4) */}
-            <g transform="translate(26, 22.71) scale(1.2143)" aria-hidden="true">
-              <TrebleClefStaffGlyph color="#F59E0B" opacity={0.94} />
-            </g>
+            {/* Vector-Engraved Treble or Bass Clef */}
+            {activeClef === 'bass' ? (
+              <g transform="translate(0, -16) scale(1.4167)" aria-hidden="true">
+                <circle cx="33.5" cy="68" r="5.1" fill="#F59E0B" fillOpacity="0.94" />
+                <path
+                  d="M 28.8 67.6 C 28.2 57.5, 38.2 54.0, 47.2 56.2 C 57.8 58.8, 61.2 71.5, 55.6 83.4 C 50.4 94.2, 39.0 101.2, 26.2 104.8 Q 24.8 105.0 25.4 103.5 C 36.4 98.8, 45.6 91.2, 49.2 81.4 C 53.0 71.2, 50.6 61.6, 43.8 59.6 C 37.6 57.8, 32.4 61.2, 32.8 67.2 Z"
+                  fill="#F59E0B"
+                  fillOpacity="0.94"
+                />
+                <circle cx="64.2" cy="62" r="2.75" fill="#F59E0B" fillOpacity="0.94" />
+                <circle cx="64.2" cy="74" r="2.75" fill="#F59E0B" fillOpacity="0.94" />
+              </g>
+            ) : (
+              <g transform="translate(26, 22.71) scale(1.2143)" aria-hidden="true">
+                <TrebleClefStaffGlyph color="#F59E0B" opacity={0.94} />
+              </g>
+            )}
 
             {/* Ghost Hover Preview Note */}
             {hoverCell && !evaluated && (
               <g pointerEvents="none" opacity="0.55">
-                {hoverCell.step === -2 && (
+                {(hoverCell.step === -2 || hoverCell.step === 10) && (
                   <line
                     x1={getSlotCenterX(hoverCell.slot) - 16}
-                    y1={getStepY(-2)}
+                    y1={getStepY(hoverCell.step)}
                     x2={getSlotCenterX(hoverCell.slot) + 16}
-                    y2={getStepY(-2)}
+                    y2={getStepY(hoverCell.step)}
                     stroke="#FBBF24"
                     strokeWidth="1.5"
                   />
@@ -254,8 +271,12 @@ export const InteractiveDictationStaff: React.FC<InteractiveDictationStaffProps>
               const targetMidi = targetNotes[slotIdx];
               const cx = getSlotCenterX(slotIdx);
 
-              const userPos = userMidi !== null ? midiToStaffPosition(userMidi, lang) : null;
-              const targetPos = evaluated && targetMidi !== undefined ? midiToStaffPosition(targetMidi, lang) : null;
+              const userPos =
+                userMidi !== null ? midiToClefStaffPosition(userMidi, activeClef, lang) : null;
+              const targetPos =
+                evaluated && targetMidi !== undefined
+                  ? midiToClefStaffPosition(targetMidi, activeClef, lang)
+                  : null;
               const isMatch = evaluated && userMidi === targetMidi;
 
               const userColor = evaluated
@@ -271,12 +292,12 @@ export const InteractiveDictationStaff: React.FC<InteractiveDictationStaffProps>
                   {/* Show true target note in amber outline beside missed user note */}
                   {evaluated && !isMatch && targetPos && (
                     <g>
-                      {targetPos.diatonicStep <= -2 && (
+                      {(targetPos.diatonicStep <= -2 || targetPos.diatonicStep >= 10) && (
                         <line
                           x1={cx + 12 - 14}
-                          y1={getStepY(-2)}
+                          y1={getStepY(targetPos.diatonicStep <= -2 ? -2 : 10)}
                           x2={cx + 12 + 14}
-                          y2={getStepY(-2)}
+                          y2={getStepY(targetPos.diatonicStep <= -2 ? -2 : 10)}
                           stroke="#FBBF24"
                           strokeWidth="1.5"
                         />
@@ -309,12 +330,12 @@ export const InteractiveDictationStaff: React.FC<InteractiveDictationStaffProps>
                   {/* User's placed note */}
                   {userPos && (
                     <g>
-                      {userPos.diatonicStep <= -2 && (
+                      {(userPos.diatonicStep <= -2 || userPos.diatonicStep >= 10) && (
                         <line
                           x1={cx - (evaluated && !isMatch ? 10 : 0) - 15}
-                          y1={getStepY(-2)}
+                          y1={getStepY(userPos.diatonicStep <= -2 ? -2 : 10)}
                           x2={cx - (evaluated && !isMatch ? 10 : 0) + 15}
-                          y2={getStepY(-2)}
+                          y2={getStepY(userPos.diatonicStep <= -2 ? -2 : 10)}
                           stroke="#F8FAFC"
                           strokeOpacity="0.6"
                           strokeWidth="1.5"

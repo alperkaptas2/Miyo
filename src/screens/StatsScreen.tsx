@@ -25,6 +25,12 @@ function getCategoryLabels(lang: Language): Record<SkillCategory, string> {
       multi_clef_reading: 'Four Clefs (Treble · Alto · Tenor · Bass)',
       chords: 'Chord Recognition & Inversions',
       cadences: 'Harmonic Cadences',
+      key_signatures: 'Key Signatures & Circle of Fifths',
+      scales_modes: 'Scales & Musical Modes',
+      dynamics_articulation: 'Dynamics & Articulation',
+      bass_dictation: 'Bass Clef & Extended Dictation',
+      four_note_chords: '4-Voice Multi-Note Ear Training',
+      harmonic_progressions: 'Harmonic Progressions',
     };
   }
   return {
@@ -39,6 +45,12 @@ function getCategoryLabels(lang: Language): Record<SkillCategory, string> {
     multi_clef_reading: 'Dört Anahtar (Sol · Alto · Tenor · Fa)',
     chords: 'Akor Tanıma ve Çevrimler',
     cadences: 'Armonik Kadanslar',
+    key_signatures: 'Donanım ve Ton Bulma',
+    scales_modes: 'Gamlar ve Modlar',
+    dynamics_articulation: 'Dinamik ve Artikülasyon',
+    bass_dictation: 'Fa Anahtarı & İleri Dikte',
+    four_note_chords: 'Dört Sesli Çoklu İşitme',
+    harmonic_progressions: 'Akor Yürüyüşleri',
   };
 }
 

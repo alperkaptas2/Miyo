@@ -20,6 +20,7 @@ import {
   CategoryStats,
   LevelId,
   LevelProgress,
+  MAX_LEVEL_ID,
   SkillCategory,
   UserProgress,
 } from './types/music';
@@ -34,7 +35,9 @@ export const PROFILE_NAME_MIN_LENGTH = 2;
 export const PROFILE_NAME_MAX_LENGTH = 40;
 const LAST_ACTIVE_DATE_REGEX = /^$|^\d{4}-\d{2}-\d{2}$/;
 
-export const ALL_LEVEL_IDS: LevelId[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+export const ALL_LEVEL_IDS: LevelId[] = [
+  1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
+];
 export const ALL_SKILL_CATEGORIES: SkillCategory[] = [
   'note_reading',
   'multi_clef_reading',
@@ -47,6 +50,12 @@ export const ALL_SKILL_CATEGORIES: SkillCategory[] = [
   'cadences',
   'dictation',
   'rhythm',
+  'key_signatures',
+  'scales_modes',
+  'dynamics_articulation',
+  'bass_dictation',
+  'four_note_chords',
+  'harmonic_progressions',
 ];
 
 export enum OperationType {
@@ -159,7 +168,7 @@ export function createFreshProgress(): UserProgress {
 function serializeProgressFields(progress: UserProgress) {
   const totalAnswered = clampInt(progress.totalAnswered, 0, 1000000);
   const totalCorrect = clampInt(progress.totalCorrect, 0, totalAnswered);
-  const unlockedLevel = clampInt(progress.unlockedLevel, 4, 11);
+  const unlockedLevel = clampInt(progress.unlockedLevel, 4, MAX_LEVEL_ID);
   const currentStreakDays = clampInt(progress.currentStreakDays, 0, 10000);
   const bestAnswerStreak = clampInt(progress.bestAnswerStreak, 0, 1000000);
   const rawDate = typeof progress.lastActiveDate === 'string' ? progress.lastActiveDate.trim() : '';
@@ -208,7 +217,7 @@ export function normalizeProgress(raw: unknown): UserProgress {
 
   const totalAnswered = clampInt(data.totalAnswered, 0, 1000000);
   const totalCorrect = clampInt(data.totalCorrect, 0, totalAnswered);
-  const unlockedLevel = clampInt(data.unlockedLevel, 4, 11) as LevelId;
+  const unlockedLevel = clampInt(data.unlockedLevel, 4, MAX_LEVEL_ID) as LevelId;
   const currentStreakDays = clampInt(data.currentStreakDays, 0, 10000);
   const bestAnswerStreak = clampInt(data.bestAnswerStreak, 0, 1000000);
   const rawDate = typeof data.lastActiveDate === 'string' ? data.lastActiveDate.trim() : '';
@@ -274,10 +283,16 @@ export async function fetchCloudStudentProfile(uid: string): Promise<CloudStuden
       typeof data.profileName === 'string' ? data.profileName : ''
     );
     if (!isValidProfileName(profileName)) return null;
+    const normalized = normalizeProgress(data);
+    // Seamlessly upgrade legacy 11-level cloud documents to the 17-level schema
+    const rawLevels = data.levels as Record<string, unknown> | undefined;
+    if (!rawLevels || !('17' in rawLevels)) {
+      void updateCloudStudentProgress(uid, normalized).catch(() => {});
+    }
     return {
       uid,
       profileName,
-      progress: normalizeProgress(data),
+      progress: normalized,
     };
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, path);

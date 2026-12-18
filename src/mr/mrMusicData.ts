@@ -3,7 +3,7 @@ import { getLanguage, Language } from '../i18n';
 
 /**
  * Every exercise available inside the Quest 3S MR / VR Tabletop Conservatory:
- * - Levels 1..11 mirror the full MİYO curriculum (CurriculumRepository) and shared unlock progression
+ * - Levels 1..17 mirror the full MİYO curriculum (CurriculumRepository) and shared unlock progression
  * - 'free' is the open 3D staff sandbox where notes can be grabbed & dropped freely
  */
 export type MRExerciseId = LevelId | 'free';
@@ -28,6 +28,12 @@ const MR_EXERCISE_CATALOG_TR: MRExerciseMenuEntry[] = [
   { id: 9, shortCode: '09', label: 'Dört Anahtar', subtitle: 'Sol·Alto·Tenor·Fa', accentHex: '#A78BFA' },
   { id: 10, shortCode: '10', label: 'Akorlar', subtitle: 'Kök & Çevrim', accentHex: '#C084FC' },
   { id: 11, shortCode: '11', label: 'Kadanslar', subtitle: 'I-IV-V-I', accentHex: '#F43F5E' },
+  { id: 12, shortCode: '12', label: 'Donanım', subtitle: '♯ · ♭ · Ton', accentHex: '#F59E0B' },
+  { id: 13, shortCode: '13', label: 'Gam & Mod', subtitle: 'Minör · Modlar', accentHex: '#22D3EE' },
+  { id: 14, shortCode: '14', label: 'Dinamikler', subtitle: 'p · f · Staccato', accentHex: '#F472B6' },
+  { id: 15, shortCode: '15', label: 'Fa Diktesi', subtitle: 'Bas Ezgi Diktesi', accentHex: '#FB923C' },
+  { id: 16, shortCode: '16', label: '4 Sesli', subtitle: '3D Piyano · 4 Ses', accentHex: '#818CF8' },
+  { id: 17, shortCode: '17', label: 'Yürüyüşler', subtitle: 'I-vi-IV-V', accentHex: '#F43F5E' },
   { id: 'free', shortCode: '♪', label: 'Serbest Dizek', subtitle: 'Özgür Beste', accentHex: '#EAB308' },
 ];
 
@@ -43,6 +49,12 @@ const MR_EXERCISE_CATALOG_EN: MRExerciseMenuEntry[] = [
   { id: 9, shortCode: '09', label: 'Four Clefs', subtitle: 'G · Alto · Ten · F', accentHex: '#A78BFA' },
   { id: 10, shortCode: '10', label: 'Chords', subtitle: 'Root & Inv.', accentHex: '#C084FC' },
   { id: 11, shortCode: '11', label: 'Cadences', subtitle: 'I-IV-V-I', accentHex: '#F43F5E' },
+  { id: 12, shortCode: '12', label: 'Key Sigs', subtitle: '♯ · ♭ · Keys', accentHex: '#F59E0B' },
+  { id: 13, shortCode: '13', label: 'Scales & Modes', subtitle: 'Minor · Modes', accentHex: '#22D3EE' },
+  { id: 14, shortCode: '14', label: 'Dynamics', subtitle: 'p · f · Staccato', accentHex: '#F472B6' },
+  { id: 15, shortCode: '15', label: 'Bass Dictation', subtitle: 'Bass Staff', accentHex: '#FB923C' },
+  { id: 16, shortCode: '16', label: '4-Voice Ear', subtitle: '3D Piano · 4 Notes', accentHex: '#818CF8' },
+  { id: 17, shortCode: '17', label: 'Progressions', subtitle: 'I-vi-IV-V', accentHex: '#F43F5E' },
   { id: 'free', shortCode: '♪', label: 'Free Staff', subtitle: 'Open Compose', accentHex: '#EAB308' },
 ];
 

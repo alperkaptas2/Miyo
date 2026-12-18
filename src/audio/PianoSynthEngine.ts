@@ -396,6 +396,51 @@ export class PianoSynthEngine {
   }
 
   /**
+   * Plays an expressive musical phrase with per-note timing, duration, and velocity
+   * for Dynamics & Articulation ear training (staccato, legato, crescendo, diminuendo, accent, p/f, fermata).
+   */
+  public playExpressivePhrase(
+    events: Array<{ midi: number; delaySec: number; durationSec: number; velocity: number }>,
+    options?: {
+      speedScale?: number;
+      onHighlight?: (activeMidis: number[]) => void;
+    }
+  ): number {
+    this.stopAll();
+    if (events.length === 0) return 300;
+    const scale = options?.speedScale ?? 1;
+    let maxEndSec = 0;
+
+    events.forEach((ev) => {
+      const delay = ev.delaySec * scale;
+      const dur = Math.max(0.06, ev.durationSec * scale);
+      this.playNote(ev.midi, dur, delay, ev.velocity);
+      if (delay + dur > maxEndSec) {
+        maxEndSec = delay + dur;
+      }
+
+      if (options?.onHighlight) {
+        const timer = window.setTimeout(() => {
+          options.onHighlight?.([ev.midi]);
+          this.scheduledTimers.delete(timer);
+        }, Math.round(delay * 1000));
+        this.scheduledTimers.add(timer);
+      }
+    });
+
+    const totalMs = Math.round((maxEndSec + 0.16) * 1000);
+    if (options?.onHighlight) {
+      const clearTimer = window.setTimeout(() => {
+        options.onHighlight?.([]);
+        this.scheduledTimers.delete(clearTimer);
+      }, totalMs);
+      this.scheduledTimers.add(clearTimer);
+    }
+
+    return totalMs;
+  }
+
+  /**
    * Plays a razor-short, dry high-frequency mechanical metronome tick
    * (kept strictly in the upper register >1.5 kHz so it NEVER clashes with the low-mid rhythm drum).
    * Tracked in activeVoices so stopAll() cancels future scheduled clicks immediately.

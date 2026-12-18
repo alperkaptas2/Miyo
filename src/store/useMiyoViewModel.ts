@@ -42,11 +42,14 @@ import {
   ExerciseMode,
   getClefDisplayName,
   LevelId,
+  MAX_LEVEL_ID,
   midiToSolfege,
   MiyoMood,
   SkillCategory,
   UserProgress,
 } from '../types/music';
+
+const TEST_UNLOCK_OWNER_EMAIL = 'alperkaptas@gmail.com';
 
 function createInitialProgress(): UserProgress {
   return createFreshProgress();
@@ -110,9 +113,33 @@ function getQuestionPromptBubble(q: EarQuestion, lang: Language = getLanguage())
   }
   if (q.kind === 'dictation') {
     const first = midiToSolfege(q.notes[0], true, lang);
+    const isBass = q.clef === 'bass';
     return en
-      ? `Melodic Dictation: Starting note is ${first}. Listen to the melody and place each pitch in order on the Treble staff.`
-      : `Ezgi Diktesi: İlk ses ${first}. Ezgiyi dinle ve duyduğun notaları Sol Anahtarlı dizek üzerindeki çizgi veya aralıklara sırayla yerleştir.`;
+      ? `Melodic Dictation (${isBass ? 'Bass' : 'Treble'} Clef): Starting note is ${first}. Listen to the melody and place each pitch in order on the ${isBass ? 'Bass' : 'Treble'} staff.`
+      : `Ezgi Diktesi (${isBass ? 'Fa' : 'Sol'} Anahtarı): İlk ses ${first}. Ezgiyi dinle ve duyduğun notaları ${isBass ? 'Fa' : 'Sol'} Anahtarlı dizeğe sırayla yerleştir.`;
+  }
+  if (q.kind === 'key_signature') {
+    const modeHint = q.keySignature?.mode === 'minor'
+      ? (en ? 'relative minor' : 'ilgili minör')
+      : (en ? 'major' : 'majör');
+    return en
+      ? `Count the sharps or flats in the key signature and identify the ${modeHint} key! You can tap “Play Tonic” anytime to hear the key center.`
+      : `Donanımdaki diyez veya bemolleri sayıp ${modeHint} tonu bul! İstersen ‘Tonik Dinle’ ile tonun merkez akorunu duyabilirsin.`;
+  }
+  if (q.kind === 'scale') {
+    return en
+      ? 'Listen closely to the whole and half steps of the scale—especially the 3rd, 6th, and 7th degrees—then pick the scale or mode!'
+      : 'Gamın yarım ve tam seslerine—özellikle 3., 6. ve 7. derecelerin rengine—kulak ver ve doğru gam ya da modu seç!';
+  }
+  if (q.kind === 'dynamics_articulation') {
+    if (q.expressivePhrase?.visualOnly) {
+      return en
+        ? 'Read the musical marking above or below the notes on the staff, then choose the matching Italian term!'
+        : 'Dizekteki notaların üstündeki veya altındaki müzikal işarete bakıp doğru İtalyanca terimi seç!';
+    }
+    return en
+      ? 'Listen closely to how the phrase is played—its volume, attack, connection, or hold—and pick the matching expression mark!'
+      : 'Cümlenin nasıl çalındığına—gürlük değişimine, kopuk/bağlı çalışa veya vurguya—kulak ver ve doğru ifadeyi seç!';
   }
   if (q.kind === 'time_signature') {
     const diff = q.timeSignatureData?.difficultyLabel ?? (en ? 'Mixed' : 'Karışık');
@@ -134,6 +161,11 @@ function getQuestionPromptBubble(q: EarQuestion, lang: Language = getLanguage())
     return en
       ? 'Focus on the final two chords of the progression. How does the musical phrase close?'
       : 'Yürüyüşün son iki akoruna kulak ver. Cümle nasıl kapanıyor?';
+  }
+  if (q.kind === 'progression') {
+    return en
+      ? 'Track the bass line and major/minor chord colors across all four chords to recognize the Roman numeral progression!'
+      : 'Dört akor boyunca bas yürüyüşünü ve majör/minör tını renklerini takip ederek Romen rakamlı yürüyüşü bul!';
   }
   return en
     ? 'Perked ears ready! Listen closely, and feel free to replay in Slow/Melodic or Harmonic mode.'
@@ -209,6 +241,24 @@ export function useMiyoViewModel() {
   const localProfiles = useMemo(
     () => getSortedLocalProfiles(localRegistry),
     [localRegistry]
+  );
+
+  const hasOwnerTestUnlock = useMemo(() => {
+    if (cloudUser?.email?.toLowerCase() === TEST_UNLOCK_OWNER_EMAIL) {
+      return true;
+    }
+    if (typeof window !== 'undefined') {
+      const host = window.location.hostname.toLowerCase();
+      if (host.startsWith('ais-dev-') || host === 'localhost' || host === '127.0.0.1') {
+        return true;
+      }
+    }
+    return false;
+  }, [cloudUser]);
+
+  const effectiveProgress = useMemo<UserProgress>(
+    () => (hasOwnerTestUnlock ? { ...progress, unlockedLevel: MAX_LEVEL_ID } : progress),
+    [hasOwnerTestUnlock, progress]
   );
 
   // Miyo mascot state
@@ -619,7 +669,10 @@ export function useMiyoViewModel() {
             onPatternHit: (idx) => setActiveMeasureNoteIndex(idx),
           }
         );
-      } else if (question.kind === 'cadence' && question.progression) {
+      } else if (
+        (question.kind === 'cadence' || question.kind === 'progression') &&
+        question.progression
+      ) {
         const slowMelodic = mode === 'slow_melodic';
         durationMs = pianoSynth.playProgression(question.progression, {
           slowMelodic,
@@ -629,6 +682,32 @@ export function useMiyoViewModel() {
             setActiveChordIndex(idx);
           },
         });
+      } else if (question.kind === 'dynamics_articulation' && question.expressivePhrase) {
+        durationMs = pianoSynth.playExpressivePhrase(question.expressivePhrase.events, {
+          speedScale: mode === 'slow_melodic' ? 1.32 : 1,
+          onHighlight: (midis) => setPlayingNotes(midis),
+        });
+      } else if (question.kind === 'scale') {
+        const stepSec = mode === 'slow_melodic' ? 0.56 : 0.34;
+        const noteDur = mode === 'slow_melodic' ? 0.92 : 0.54;
+        durationMs = pianoSynth.playMelodic(question.notes, {
+          stepSec,
+          noteDurationSec: noteDur,
+          onHighlight: (midis) => setPlayingNotes(midis),
+        });
+      } else if (question.kind === 'key_signature') {
+        if (mode === 'harmonic') {
+          durationMs = pianoSynth.playHarmonic(question.notes, {
+            durationSec: 1.85,
+            onHighlight: (midis) => setPlayingNotes(midis),
+          });
+        } else {
+          durationMs = pianoSynth.playMelodic(question.notes, {
+            stepSec: mode === 'slow_melodic' ? 0.52 : 0.28,
+            noteDurationSec: mode === 'slow_melodic' ? 1.05 : 0.72,
+            onHighlight: (midis) => setPlayingNotes(midis),
+          });
+        }
       } else if (
         question.kind === 'note_reading' &&
         question.notes.length === 0 &&
@@ -687,7 +766,12 @@ export function useMiyoViewModel() {
       setMiyoSpeech(getQuestionPromptBubble(q, currentLang));
 
       clearPlayTimer();
-      if (autoPlay && q.kind !== 'note_reading' && q.kind !== 'time_signature') {
+      const skipAutoPlay =
+        q.kind === 'note_reading' ||
+        q.kind === 'time_signature' ||
+        q.kind === 'key_signature' ||
+        (q.kind === 'dynamics_articulation' && Boolean(q.expressivePhrase?.visualOnly));
+      if (autoPlay && !skipAutoPlay) {
         autoPlayTimerRef.current = window.setTimeout(() => {
           autoPlayTimerRef.current = null;
           playQuestionAudio(q, 'default');
@@ -740,7 +824,7 @@ export function useMiyoViewModel() {
   const startLevel = useCallback(
     (levelId: LevelId, mode: ExerciseMode, skipIntro = false) => {
       const levelDef = curriculumRepository.getLevel(levelId);
-      if (!levelDef.alwaysUnlocked && levelId > progress.unlockedLevel) return;
+      if (!hasOwnerTestUnlock && !levelDef.alwaysUnlocked && levelId > progress.unlockedLevel) return;
 
       pianoSynth.stopAll();
       pianoSynth.stopCrowdReaction();
@@ -771,7 +855,7 @@ export function useMiyoViewModel() {
         setMiyoSpeech(levelDef.miyoIntroLines.join(' '));
       }
     },
-    [progress.unlockedLevel, clearPlayTimer, loadNewQuestion]
+    [hasOwnerTestUnlock, progress.unlockedLevel, clearPlayTimer, loadNewQuestion]
   );
 
   const beginQuestionsFromIntro = useCallback(() => {
@@ -868,14 +952,14 @@ export function useMiyoViewModel() {
       const levelDef = curriculumRepository.getLevel(levelId);
       const passed = total > 0 && score / total >= levelDef.examPassThreshold;
       let newlyUnlockedLevel: LevelId | null = null;
-      if (passed && levelId < 11 && progress.unlockedLevel <= levelId) {
+      if (passed && levelId < MAX_LEVEL_ID && progress.unlockedLevel <= levelId) {
         newlyUnlockedLevel = (levelId + 1) as LevelId;
       }
 
       setProgress((old) => {
         const oldLvl = old.levels[levelId];
         const nextUnlocked =
-          passed && levelId < 11
+          passed && levelId < MAX_LEVEL_ID
             ? (Math.max(old.unlockedLevel, levelId + 1) as LevelId)
             : old.unlockedLevel;
 
@@ -913,12 +997,12 @@ export function useMiyoViewModel() {
         setMiyoMood('happy');
         setMiyoSpeech(
           en
-            ? currentQuestion.kind === 'note_reading'
-              ? `Purrfect sight-reading! ${currentQuestion.answerTitle} is spot on.`
+            ? currentQuestion.kind === 'note_reading' || currentQuestion.kind === 'key_signature'
+              ? `Purrfect theory reading! ${currentQuestion.answerTitle} is spot on.`
               : currentQuestion.kind === 'time_signature'
                 ? `Spot-on rhythm math! ${currentQuestion.answerTitle} is right.`
                 : `Great ear! ${currentQuestion.answerTitle} is the right answer.`
-            : currentQuestion.kind === 'note_reading'
+            : currentQuestion.kind === 'note_reading' || currentQuestion.kind === 'key_signature'
               ? `Miyav! Harika okuma! ${currentQuestion.answerTitle} doğru cevap.`
               : currentQuestion.kind === 'time_signature'
                 ? `Miyav! Harika ritim hesabı! ${currentQuestion.answerTitle} doğru cevap.`
@@ -956,7 +1040,11 @@ export function useMiyoViewModel() {
           wrongReplayCancelRef.current = null;
           playQuestionAudio(
             replayQuestion,
-            replayQuestion.kind === 'consonance_dissonance' ? 'harmonic' : 'slow_melodic'
+            replayQuestion.kind === 'consonance_dissonance'
+              ? 'harmonic'
+              : replayQuestion.kind === 'dynamics_articulation'
+                ? 'default'
+                : 'slow_melodic'
           );
         });
       }
@@ -1176,14 +1264,14 @@ export function useMiyoViewModel() {
       const passed = score / total >= levelDef.examPassThreshold;
 
       let newlyUnlockedLevel: LevelId | null = null;
-      if (passed && activeLevelId < 11 && progress.unlockedLevel <= activeLevelId) {
+      if (passed && activeLevelId < MAX_LEVEL_ID && progress.unlockedLevel <= activeLevelId) {
         newlyUnlockedLevel = (activeLevelId + 1) as LevelId;
       }
 
       setProgress((old) => {
         const oldLvl = old.levels[activeLevelId];
         const nextUnlocked =
-          passed && activeLevelId < 11
+          passed && activeLevelId < MAX_LEVEL_ID
             ? (Math.max(old.unlockedLevel, activeLevelId + 1) as LevelId)
             : old.unlockedLevel;
 
@@ -1275,9 +1363,14 @@ export function useMiyoViewModel() {
   }, [advanceToNextQuestionInternal, currentQuestion]);
 
   const skipCurrentQuestion = useCallback(() => {
-    // Strictly allowed only in Note Reading Practice mode before answering (never in Exam mode)
+    // Strictly allowed only in visual reading Practice mode before answering (never in Exam mode)
     if (exerciseMode !== 'practice' || !currentQuestion || feedback) return;
-    if (currentQuestion.kind !== 'note_reading') return;
+    const isSkippable =
+      currentQuestion.kind === 'note_reading' ||
+      currentQuestion.kind === 'key_signature' ||
+      (currentQuestion.kind === 'dynamics_articulation' &&
+        Boolean(currentQuestion.expressivePhrase?.visualOnly));
+    if (!isSkippable) return;
 
     pianoSynth.stopAll();
     clearPlayTimer();
@@ -1374,7 +1467,7 @@ export function useMiyoViewModel() {
     isMuted,
     toggleMute,
     levels,
-    progress,
+    progress: effectiveProgress,
     resetProgress,
 
     activeLevelId,
