@@ -48,11 +48,11 @@ service cloud.firestore {
       return levels is map
         && levels.keys().hasAll([
           '1', '2', '3', '4', '5', '6', '7', '8', '9', '10',
-          '11', '12', '13', '14', '15', '16', '17'
+          '11', '12', '13', '14', '15', '16', '17', '18'
         ])
         && levels.keys().hasOnly([
           '1', '2', '3', '4', '5', '6', '7', '8', '9', '10',
-          '11', '12', '13', '14', '15', '16', '17'
+          '11', '12', '13', '14', '15', '16', '17', '18'
         ])
         && isValidLevelEntry(levels['1'])
         && isValidLevelEntry(levels['2'])
@@ -70,7 +70,8 @@ service cloud.firestore {
         && isValidLevelEntry(levels['14'])
         && isValidLevelEntry(levels['15'])
         && isValidLevelEntry(levels['16'])
-        && isValidLevelEntry(levels['17']);
+        && isValidLevelEntry(levels['17'])
+        && isValidLevelEntry(levels['18']);
     }
 
     function isValidCategoryEntry(entry) {
@@ -96,7 +97,8 @@ service cloud.firestore {
           'dictation',
           'rhythm',
           'key_signatures',
-          'scales_modes',
+          'scales',
+          'modes',
           'dynamics_articulation',
           'bass_dictation',
           'four_note_chords',
@@ -115,7 +117,8 @@ service cloud.firestore {
           'dictation',
           'rhythm',
           'key_signatures',
-          'scales_modes',
+          'scales',
+          'modes',
           'dynamics_articulation',
           'bass_dictation',
           'four_note_chords',
@@ -133,7 +136,8 @@ service cloud.firestore {
         && isValidCategoryEntry(categories['dictation'])
         && isValidCategoryEntry(categories['rhythm'])
         && isValidCategoryEntry(categories['key_signatures'])
-        && isValidCategoryEntry(categories['scales_modes'])
+        && isValidCategoryEntry(categories['scales'])
+        && isValidCategoryEntry(categories['modes'])
         && isValidCategoryEntry(categories['dynamics_articulation'])
         && isValidCategoryEntry(categories['bass_dictation'])
         && isValidCategoryEntry(categories['four_note_chords'])
@@ -177,7 +181,7 @@ service cloud.firestore {
         && data.profileName.size() <= 40
         && data.unlockedLevel is int
         && data.unlockedLevel >= 1
-        && data.unlockedLevel <= 17
+        && data.unlockedLevel <= 18
         && data.totalAnswered is int
         && data.totalAnswered >= 0
         && data.totalAnswered <= 1000000

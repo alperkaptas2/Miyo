@@ -20,7 +20,7 @@
         },
         "unlockedLevel": {
           "type": "integer",
-          "description": "Highest sequentially unlocked conservatory level (1 to 17)."
+          "description": "Highest sequentially unlocked conservatory level (1 to 18)."
         },
         "totalAnswered": {
           "type": "integer",
@@ -46,11 +46,11 @@
         },
         "levels": {
           "type": "object",
-          "description": "Map of level IDs '1' through '17' storing practicedCount, practiceCorrect, examAttempts, bestExamScore, and examPassed."
+          "description": "Map of level IDs '1' through '18' storing practicedCount, practiceCorrect, examAttempts, bestExamScore, and examPassed."
         },
         "categories": {
           "type": "object",
-          "description": "Map of the 17 musical skill categories storing attempts and correct counts."
+          "description": "Map of the 18 musical skill categories (including separate scales and modes) storing attempts and correct counts."
         },
         "createdAt": {
           "type": "string",

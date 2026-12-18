@@ -625,7 +625,9 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                   ? en
                     ? 'Start Exam'
                     : 'Testi Başlat'
-                  : level.questionKind === 'note_reading' || level.questionKind === 'key_signature'
+                  : level.questionKind === 'note_reading' ||
+                      level.questionKind === 'key_signature' ||
+                      level.questionKind === 'dynamics_articulation'
                     ? en
                       ? 'Start Reading'
                       : 'Okumaya Başla'
@@ -911,10 +913,9 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                 )}
               </div>
 
-              {isNoteReading || isKeySignature ? null : isRhythm ||
+              {isNoteReading || isKeySignature || isDynamics ? null : isRhythm ||
                 isTimeSignature ||
-                isScale ||
-                isDynamics ? (
+                isScale ? (
                 <button
                   type="button"
                   onClick={() => onPlayQuestion(question, 'slow_melodic')}
@@ -922,7 +923,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                 >
                   <ListMusic className="w-3.5 h-3.5 text-[#F59E0B] shrink-0" />
                   <span>
-                    {isScale || isDynamics
+                    {isScale
                       ? en
                         ? 'Play Slow'
                         : 'Yavaş Dinle'

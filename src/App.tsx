@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
 import {
   BarChart3,
   Cloud,
@@ -13,20 +13,37 @@ import {
 } from 'lucide-react';
 import { pianoSynth } from './audio/PianoSynthEngine';
 import { MetronomeNavIcon } from './components/MetronomeNoteIcons';
-import { ProfileManagerModal } from './components/ProfileManagerModal';
-import { ProfileOnboardingScreen } from './components/ProfileOnboardingScreen';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
 import { TrebleClefIcon } from './components/TrebleClefIcon';
 import { formatPercent, Language, setLanguage, useLanguage } from './i18n';
-import { ExerciseScreen } from './screens/ExerciseScreen';
-import { FreePianoScreen } from './screens/FreePianoScreen';
 import { HomeScreen } from './screens/HomeScreen';
-import { MetronomeScreen } from './screens/MetronomeScreen';
-import { MRStudioScreen } from './screens/MRStudioScreen';
-import { StatsScreen } from './screens/StatsScreen';
 import { getProfileInitials } from './store/profileStore';
 import { useMiyoViewModel } from './store/useMiyoViewModel';
 import { AppTab } from './types/music';
+
+const ProfileManagerModal = lazy(() =>
+  import('./components/ProfileManagerModal').then((m) => ({ default: m.ProfileManagerModal }))
+);
+const ProfileOnboardingScreen = lazy(() =>
+  import('./components/ProfileOnboardingScreen').then((m) => ({
+    default: m.ProfileOnboardingScreen,
+  }))
+);
+const ExerciseScreen = lazy(() =>
+  import('./screens/ExerciseScreen').then((m) => ({ default: m.ExerciseScreen }))
+);
+const FreePianoScreen = lazy(() =>
+  import('./screens/FreePianoScreen').then((m) => ({ default: m.FreePianoScreen }))
+);
+const MetronomeScreen = lazy(() =>
+  import('./screens/MetronomeScreen').then((m) => ({ default: m.MetronomeScreen }))
+);
+const MRStudioScreen = lazy(() =>
+  import('./screens/MRStudioScreen').then((m) => ({ default: m.MRStudioScreen }))
+);
+const StatsScreen = lazy(() =>
+  import('./screens/StatsScreen').then((m) => ({ default: m.StatsScreen }))
+);
 
 function getNavItems(lang: Language): Array<{
   id: AppTab;
@@ -91,18 +108,26 @@ export default function App() {
 
   if (!vm.profileName) {
     return (
-      <ProfileOnboardingScreen
-        pendingGoogleUser={vm.pendingGoogleUser}
-        authBusy={vm.authBusy}
-        authError={vm.authError}
-        localProfiles={vm.localProfiles}
-        onCreateLocalProfile={vm.createAndActivateLocalProfile}
-        onSelectLocalProfile={vm.selectLocalProfile}
-        onDeleteLocalProfile={vm.removeLocalProfile}
-        onGoogleSignIn={() => void vm.signInWithGoogle()}
-        onCompleteGoogleProfile={(name) => void vm.completeGoogleProfileSetup(name)}
-        onCancelGooglePending={() => void vm.cancelGooglePending()}
-      />
+      <Suspense
+        fallback={
+          <div className="h-[100dvh] w-full bg-[#0F172A] text-[#F8F6F1] flex items-center justify-center">
+            <Loader2 className="w-6 h-6 animate-spin text-[#F59E0B]" />
+          </div>
+        }
+      >
+        <ProfileOnboardingScreen
+          pendingGoogleUser={vm.pendingGoogleUser}
+          authBusy={vm.authBusy}
+          authError={vm.authError}
+          localProfiles={vm.localProfiles}
+          onCreateLocalProfile={vm.createAndActivateLocalProfile}
+          onSelectLocalProfile={vm.selectLocalProfile}
+          onDeleteLocalProfile={vm.removeLocalProfile}
+          onGoogleSignIn={() => void vm.signInWithGoogle()}
+          onCompleteGoogleProfile={(name) => void vm.completeGoogleProfileSetup(name)}
+          onCancelGooglePending={() => void vm.cancelGooglePending()}
+        />
+      </Suspense>
     );
   }
 
@@ -281,103 +306,115 @@ export default function App() {
             : 'overflow-y-auto px-3 sm:px-6 py-3 sm:py-5'
         }`}
       >
-        {vm.activeTab === 'home' && (
-          <HomeScreen
-            levels={vm.levels}
-            progress={vm.progress}
-            miyoMood={vm.miyoMood}
-            miyoSpeech={vm.miyoSpeech}
-            onStartLevel={vm.startLevel}
-          />
-        )}
+        <Suspense
+          fallback={
+            <div className="flex-1 min-h-0 flex items-center justify-center">
+              <Loader2 className="w-6 h-6 animate-spin text-[#F59E0B]" />
+            </div>
+          }
+        >
+          {vm.activeTab === 'home' && (
+            <HomeScreen
+              levels={vm.levels}
+              progress={vm.progress}
+              miyoMood={vm.miyoMood}
+              miyoSpeech={vm.miyoSpeech}
+              onStartLevel={vm.startLevel}
+            />
+          )}
 
-        {vm.activeTab === 'exercise' && (
-          <ExerciseScreen
-            level={vm.activeLevel}
-            mode={vm.exerciseMode}
-            showLevelIntro={vm.showLevelIntro}
-            question={vm.currentQuestion}
-            questionIndex={vm.questionIndex}
-            sessionCorrectCount={vm.sessionCorrectCount}
-            liveAnswerStreak={vm.liveAnswerStreak}
-            selectedNotes={vm.selectedNotes}
-            dictationNotes={vm.dictationNotes}
-            feedback={vm.feedback}
-            questionRetryNonce={vm.questionRetryNonce}
-            examSummary={vm.examSummary}
-            miyoMood={vm.miyoMood}
-            miyoSpeech={vm.miyoSpeech}
-            playingNotes={vm.playingNotes}
-            activeChordIndex={vm.activeChordIndex}
-            rhythmCountInBeat={vm.rhythmCountInBeat}
-            rhythmPatternBeat={vm.rhythmPatternBeat}
-            activeMeasureNoteIndex={vm.activeMeasureNoteIndex}
-            isPlayingAudio={vm.isPlayingAudio}
-            onBackToMap={() => vm.navigateTab('home')}
-            onStartMode={vm.startLevel}
-            onBeginFromIntro={vm.beginQuestionsFromIntro}
-            onPlayQuestion={vm.playQuestionAudio}
-            onStopAudio={vm.stopAudioPlayback}
-            onPlayReferencePitch={vm.playReferencePitch}
-            onSelectOption={vm.submitMultipleChoice}
-            onTogglePianoNote={vm.togglePianoSelectionNote}
-            onClearSelectedNotes={vm.clearSelectedNotes}
-            onSubmitMultiNote={vm.submitMultiNoteAnswer}
-            onPlaceDictationNote={vm.placeDictationNote}
-            onClearDictationNotes={vm.clearDictationNotes}
-            onPlayUserDictation={vm.playUserDictation}
-            onSubmitDictation={vm.submitDictationAnswer}
-            onEvaluateRhythm={vm.submitRhythmEvaluation}
-            onNextQuestion={vm.goToNextQuestion}
-            onSkipQuestion={vm.skipCurrentQuestion}
-            onRetryQuestion={vm.retryCurrentQuestion}
-          />
-        )}
+          {vm.activeTab === 'exercise' && (
+            <ExerciseScreen
+              level={vm.activeLevel}
+              mode={vm.exerciseMode}
+              showLevelIntro={vm.showLevelIntro}
+              question={vm.currentQuestion}
+              questionIndex={vm.questionIndex}
+              sessionCorrectCount={vm.sessionCorrectCount}
+              liveAnswerStreak={vm.liveAnswerStreak}
+              selectedNotes={vm.selectedNotes}
+              dictationNotes={vm.dictationNotes}
+              feedback={vm.feedback}
+              questionRetryNonce={vm.questionRetryNonce}
+              examSummary={vm.examSummary}
+              miyoMood={vm.miyoMood}
+              miyoSpeech={vm.miyoSpeech}
+              playingNotes={vm.playingNotes}
+              activeChordIndex={vm.activeChordIndex}
+              rhythmCountInBeat={vm.rhythmCountInBeat}
+              rhythmPatternBeat={vm.rhythmPatternBeat}
+              activeMeasureNoteIndex={vm.activeMeasureNoteIndex}
+              isPlayingAudio={vm.isPlayingAudio}
+              onBackToMap={() => vm.navigateTab('home')}
+              onStartMode={vm.startLevel}
+              onBeginFromIntro={vm.beginQuestionsFromIntro}
+              onPlayQuestion={vm.playQuestionAudio}
+              onStopAudio={vm.stopAudioPlayback}
+              onPlayReferencePitch={vm.playReferencePitch}
+              onSelectOption={vm.submitMultipleChoice}
+              onTogglePianoNote={vm.togglePianoSelectionNote}
+              onClearSelectedNotes={vm.clearSelectedNotes}
+              onSubmitMultiNote={vm.submitMultiNoteAnswer}
+              onPlaceDictationNote={vm.placeDictationNote}
+              onClearDictationNotes={vm.clearDictationNotes}
+              onPlayUserDictation={vm.playUserDictation}
+              onSubmitDictation={vm.submitDictationAnswer}
+              onEvaluateRhythm={vm.submitRhythmEvaluation}
+              onNextQuestion={vm.goToNextQuestion}
+              onSkipQuestion={vm.skipCurrentQuestion}
+              onRetryQuestion={vm.retryCurrentQuestion}
+            />
+          )}
 
-        {vm.activeTab === 'metronome' && (
-          <MetronomeScreen
-            isGlobalMuted={vm.isMuted}
-            onClose={() => vm.navigateTab('home')}
-          />
-        )}
+          {vm.activeTab === 'metronome' && (
+            <MetronomeScreen
+              isGlobalMuted={vm.isMuted}
+              onClose={() => vm.navigateTab('home')}
+            />
+          )}
 
-        {vm.activeTab === 'piano' && <FreePianoScreen />}
+          {vm.activeTab === 'piano' && <FreePianoScreen />}
 
-        {vm.activeTab === 'mr' && (
-          <MRStudioScreen
-            key={vm.activeProfileKey}
-            progress={vm.progress}
-            onRecordAttempt={vm.recordAttempt}
-            onRecordExamComplete={vm.recordExamCompletion}
-          />
-        )}
+          {vm.activeTab === 'mr' && (
+            <MRStudioScreen
+              key={vm.activeProfileKey}
+              progress={vm.progress}
+              onRecordAttempt={vm.recordAttempt}
+              onRecordExamComplete={vm.recordExamCompletion}
+            />
+          )}
 
-        {vm.activeTab === 'stats' && (
-          <StatsScreen
-            profileName={vm.profileName}
-            levels={vm.levels}
-            progress={vm.progress}
-            onResetProgress={vm.resetProgress}
-          />
-        )}
+          {vm.activeTab === 'stats' && (
+            <StatsScreen
+              profileName={vm.profileName}
+              levels={vm.levels}
+              progress={vm.progress}
+              onResetProgress={vm.resetProgress}
+            />
+          )}
+        </Suspense>
       </main>
 
-      <ProfileManagerModal
-        open={profileModalOpen}
-        onClose={() => setProfileModalOpen(false)}
-        profileName={vm.profileName}
-        isCloudSynced={vm.isCloudSynced}
-        progress={vm.progress}
-        localProfiles={vm.localProfiles}
-        activeLocalProfileId={vm.activeLocalProfileId}
-        authBusy={vm.authBusy}
-        authError={vm.authError}
-        onRenameProfile={vm.renameActiveProfile}
-        onCreateLocalProfile={vm.createAndActivateLocalProfile}
-        onSelectLocalProfile={vm.selectLocalProfile}
-        onGoogleSignIn={() => void vm.signInWithGoogle()}
-        onSwitchToOnboarding={() => void vm.switchToProfileSelection()}
-      />
+      {profileModalOpen && (
+        <Suspense fallback={null}>
+          <ProfileManagerModal
+            open={profileModalOpen}
+            onClose={() => setProfileModalOpen(false)}
+            profileName={vm.profileName}
+            isCloudSynced={vm.isCloudSynced}
+            progress={vm.progress}
+            localProfiles={vm.localProfiles}
+            activeLocalProfileId={vm.activeLocalProfileId}
+            authBusy={vm.authBusy}
+            authError={vm.authError}
+            onRenameProfile={vm.renameActiveProfile}
+            onCreateLocalProfile={vm.createAndActivateLocalProfile}
+            onSelectLocalProfile={vm.selectLocalProfile}
+            onGoogleSignIn={() => void vm.signInWithGoogle()}
+            onSwitchToOnboarding={() => void vm.switchToProfileSelection()}
+          />
+        </Suspense>
+      )}
 
       {/* Bottom Navigation Bar (shrink-0, always cleanly docked with zero content overlap) */}
       <nav

@@ -17,24 +17,12 @@ export default defineConfig(() => {
       VitePWA({
         registerType: 'autoUpdate',
         useCredentials: true,
-        includeAssets: [
-          'icon.svg',
-          'apple-touch-icon.png',
-          'pwa-192x192.png',
-          'pwa-512x512.png',
-          'pwa-maskable-512x512.png',
-          'sounds/miyo-meow-happy.mp3',
-          'sounds/miyo-meow-excited.mp3',
-          'sounds/miyo-meow-sad.mp3',
-          'sounds/miyo-purr.mp3',
-          'sounds/crowd-applause.mp3',
-          'sounds/crowd-aww.mp3',
-        ],
+        includeAssets: [],
         manifest: {
           id: basePath,
           name: 'MİYO — Müzikal İşitme, Yazma ve Okuma',
           short_name: 'MİYO',
-          description: '12 tonun tamamını kapsayan 8 kademeli konservatuvar kulak eğitimi, ezgi diktesi, ritim tekrarı, Quest 3S MR masası ve rehber kedin Miyo.',
+          description: '12 tonun tamamını kapsayan 18 kademeli konservatuvar kulak eğitimi, ezgi diktesi, ritim tekrarı, Quest 3S MR masası ve rehber kedin Miyo.',
           lang: 'tr',
           theme_color: '#0F172A',
           background_color: '#0F172A',
@@ -69,8 +57,37 @@ export default defineConfig(() => {
           skipWaiting: true,
           cleanupOutdatedCaches: true,
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-          globPatterns: ['**/*.{js,css,html,ico,png,jpg,svg,woff,woff2,mp3}'],
+          // Precache only core app shell files; audio and icon PNGs load & cache lazily on demand
+          globPatterns: ['index.html', 'assets/index-*.{js,css}', 'icon.svg', 'manifest.webmanifest'],
           runtimeCaching: [
+            {
+              urlPattern: /\/(sounds\/.*\.mp3|.*\.(?:png|ico|svg|woff2?))$/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'miyo-media-cache',
+                expiration: {
+                  maxEntries: 40,
+                  maxAgeSeconds: 60 * 60 * 24 * 30,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+            {
+              urlPattern: /\/assets\/.*\.js$/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'miyo-chunks-cache',
+                expiration: {
+                  maxEntries: 30,
+                  maxAgeSeconds: 60 * 60 * 24 * 30,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
               handler: 'CacheFirst',
@@ -102,10 +119,39 @@ export default defineConfig(() => {
           ],
         },
         devOptions: {
-          enabled: true,
-          type: 'module',
+          enabled: false,
         },
       }),
+      // Dev-only safety net: self-unregister any stale SW and allow browser caching of static media
+      {
+        name: 'clear-stale-dev-sw',
+        apply: 'serve',
+        configureServer(server) {
+          server.middlewares.use((req, res, next) => {
+            const urlPath = (req.url || '').split('?')[0];
+            if (urlPath === '/dev-sw.js' || urlPath === '/sw.js') {
+              res.statusCode = 200;
+              res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+              res.setHeader('Cache-Control', 'no-store');
+              res.end(
+                `self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (e) => {
+  e.waitUntil(
+    caches.keys()
+      .then((ks) => Promise.all(ks.map((k) => caches.delete(k))))
+      .then(() => self.registration.unregister())
+  );
+});`
+              );
+              return;
+            }
+            if (/\.(?:mp3|png|svg|ico|woff2?)$/i.test(urlPath)) {
+              res.setHeader('Cache-Control', 'public, max-age=3600');
+            }
+            next();
+          });
+        },
+      },
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.

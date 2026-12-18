@@ -36,7 +36,7 @@ export const PROFILE_NAME_MAX_LENGTH = 40;
 const LAST_ACTIVE_DATE_REGEX = /^$|^\d{4}-\d{2}-\d{2}$/;
 
 export const ALL_LEVEL_IDS: LevelId[] = [
-  1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
+  1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18,
 ];
 export const ALL_SKILL_CATEGORIES: SkillCategory[] = [
   'note_reading',
@@ -51,7 +51,8 @@ export const ALL_SKILL_CATEGORIES: SkillCategory[] = [
   'dictation',
   'rhythm',
   'key_signatures',
-  'scales_modes',
+  'scales',
+  'modes',
   'dynamics_articulation',
   'bass_dictation',
   'four_note_chords',
@@ -245,7 +246,9 @@ export function normalizeProgress(raw: unknown): UserProgress {
     data.categories && typeof data.categories === 'object' ? data.categories : {}
   ) as Record<string, Partial<CategoryStats>>;
   ALL_SKILL_CATEGORIES.forEach((cat) => {
-    const entry = rawCategories[cat];
+    const entry =
+      rawCategories[cat] ??
+      (cat === 'scales' ? rawCategories['scales_modes'] : undefined);
     if (entry && typeof entry === 'object') {
       const attempts = clampInt(entry.attempts, 0, 1000000);
       base.categories[cat] = {
@@ -284,9 +287,16 @@ export async function fetchCloudStudentProfile(uid: string): Promise<CloudStuden
     );
     if (!isValidProfileName(profileName)) return null;
     const normalized = normalizeProgress(data);
-    // Seamlessly upgrade legacy 11-level cloud documents to the 17-level schema
+    // Seamlessly upgrade legacy cloud documents to the 18-level / separate scales & modes schema
     const rawLevels = data.levels as Record<string, unknown> | undefined;
-    if (!rawLevels || !('17' in rawLevels)) {
+    const rawCategories = data.categories as Record<string, unknown> | undefined;
+    if (
+      !rawLevels ||
+      !('18' in rawLevels) ||
+      !rawCategories ||
+      !('modes' in rawCategories) ||
+      'scales_modes' in rawCategories
+    ) {
       void updateCloudStudentProgress(uid, normalized).catch(() => {});
     }
     return {

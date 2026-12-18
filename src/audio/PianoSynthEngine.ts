@@ -59,7 +59,6 @@ export class PianoSynthEngine {
       roomWet.connect(this.masterGain);
 
       this.masterGain.connect(this.ctx.destination);
-      this.preloadCatSounds();
     }
 
     if (this.ctx.state === 'suspended') {

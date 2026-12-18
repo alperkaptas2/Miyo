@@ -127,19 +127,19 @@ function getQuestionPromptBubble(q: EarQuestion, lang: Language = getLanguage())
       : `Donanımdaki diyez veya bemolleri sayıp ${modeHint} tonu bul! İstersen ‘Tonik Dinle’ ile tonun merkez akorunu duyabilirsin.`;
   }
   if (q.kind === 'scale') {
-    return en
-      ? 'Listen closely to the whole and half steps of the scale—especially the 3rd, 6th, and 7th degrees—then pick the scale or mode!'
-      : 'Gamın yarım ve tam seslerine—özellikle 3., 6. ve 7. derecelerin rengine—kulak ver ve doğru gam ya da modu seç!';
-  }
-  if (q.kind === 'dynamics_articulation') {
-    if (q.expressivePhrase?.visualOnly) {
+    if (q.category === 'modes') {
       return en
-        ? 'Read the musical marking above or below the notes on the staff, then choose the matching Italian term!'
-        : 'Dizekteki notaların üstündeki veya altındaki müzikal işarete bakıp doğru İtalyanca terimi seç!';
+        ? 'Listen for each church mode’s signature degree (♯4 in Lydian, ♭7 in Mixolydian, ♮6 in Dorian, ♭2 in Phrygian/Locrian) and pick the mode!'
+        : 'Her kilise modunun karakteristik derecesine (Lydian ♯4, Mixolydian ♭7, Dorian ♮6, Phrygian/Locrian ♭2) kulak ver ve doğru modu seç!';
     }
     return en
-      ? 'Listen closely to how the phrase is played—its volume, attack, connection, or hold—and pick the matching expression mark!'
-      : 'Cümlenin nasıl çalındığına—gürlük değişimine, kopuk/bağlı çalışa veya vurguya—kulak ver ve doğru ifadeyi seç!';
+      ? 'Listen closely to the whole and half steps of the scale—especially the 3rd, 6th, and 7th degrees—then pick the matching scale!'
+      : 'Gamın yarım ve tam seslerine—özellikle 3., 6. ve 7. derecelerin rengine—kulak ver ve doğru gamı seç!';
+  }
+  if (q.kind === 'dynamics_articulation') {
+    return en
+      ? 'Look at the musical marking on the staff and pick the right term! Tap “Hear Example” anytime to hear and see how it sounds.'
+      : 'Dizekteki dinamik veya artikülasyon işaretine bak ve doğru terimi seç! İstersen ‘Örneği Dinle’ ile nasıl çalındığını görerek duyabilirsin.';
   }
   if (q.kind === 'time_signature') {
     const diff = q.timeSignatureData?.difficultyLabel ?? (en ? 'Mixed' : 'Karışık');
@@ -997,12 +997,16 @@ export function useMiyoViewModel() {
         setMiyoMood('happy');
         setMiyoSpeech(
           en
-            ? currentQuestion.kind === 'note_reading' || currentQuestion.kind === 'key_signature'
+            ? currentQuestion.kind === 'note_reading' ||
+              currentQuestion.kind === 'key_signature' ||
+              currentQuestion.kind === 'dynamics_articulation'
               ? `Purrfect theory reading! ${currentQuestion.answerTitle} is spot on.`
               : currentQuestion.kind === 'time_signature'
                 ? `Spot-on rhythm math! ${currentQuestion.answerTitle} is right.`
                 : `Great ear! ${currentQuestion.answerTitle} is the right answer.`
-            : currentQuestion.kind === 'note_reading' || currentQuestion.kind === 'key_signature'
+            : currentQuestion.kind === 'note_reading' ||
+                currentQuestion.kind === 'key_signature' ||
+                currentQuestion.kind === 'dynamics_articulation'
               ? `Miyav! Harika okuma! ${currentQuestion.answerTitle} doğru cevap.`
               : currentQuestion.kind === 'time_signature'
                 ? `Miyav! Harika ritim hesabı! ${currentQuestion.answerTitle} doğru cevap.`

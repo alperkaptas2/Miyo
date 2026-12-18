@@ -1062,16 +1062,16 @@ export class MiyoMRScene {
     this.exerciseMenuGroup.rotation.x = -0.12;
     this.exerciseMenuGroup.visible = false;
 
-    // Sculpted frosted-glass & brushed-brass floating console backing (6 cols × 3 rows = 18 tiles)
+    // Sculpted frosted-glass & brushed-brass floating console backing (5 cols × 4 rows = 20 slots for 18 levels + Free Staff)
     const panelFrame = new THREE.Mesh(
-      this.trackGeo(new THREE.BoxGeometry(0.764, 0.434, 0.012)),
+      this.trackGeo(new THREE.BoxGeometry(0.764, 0.474, 0.012)),
       this.brassMat
     );
     panelFrame.position.z = -0.016;
     this.exerciseMenuGroup.add(panelFrame);
 
     const panelInner = new THREE.Mesh(
-      this.trackGeo(new THREE.BoxGeometry(0.742, 0.412, 0.012)),
+      this.trackGeo(new THREE.BoxGeometry(0.742, 0.452, 0.012)),
       this.frostedGlassMat
     );
     panelInner.position.z = -0.007;
@@ -1080,8 +1080,8 @@ export class MiyoMRScene {
     // Header title strip
     const titleTex = createBadgeCanvasTexture(
       isEn()
-        ? 'MİYO · ALL 17 LEVELS + FREE STAFF (TAP TO CHOOSE)'
-        : 'MİYO · TÜM 17 SEVİYE + SERBEST DİZEK (PARMAĞINLA SEÇ)',
+        ? 'MİYO · ALL 18 LEVELS + FREE STAFF (TAP TO CHOOSE)'
+        : 'MİYO · TÜM 18 SEVİYE + SERBEST DİZEK (PARMAĞINLA SEÇ)',
       '#15223D',
       '#FCD34D',
       '#F59E0B',
@@ -1096,22 +1096,22 @@ export class MiyoMRScene {
       this.trackGeo(new THREE.PlaneGeometry(0.68, 0.052)),
       this.menuTitleFaceMat
     );
-    titlePlane.position.set(0, 0.168, 0.005);
+    titlePlane.position.set(0, 0.19, 0.005);
     this.exerciseMenuGroup.add(titlePlane);
 
-    // 6 columns × 3 rows of 3D tactile hand-pokable exercise tiles (17 levels + Free Staff)
-    const cols = 6;
-    const tileW = 0.112;
-    const tileH = 0.084;
-    const gapX = 0.01;
-    const gapY = 0.014;
+    // 5 columns × 4 rows of 3D tactile hand-pokable exercise tiles (18 levels + Free Staff)
+    const cols = 5;
+    const tileW = 0.132;
+    const tileH = 0.072;
+    const gapX = 0.012;
+    const gapY = 0.012;
     const totalW = cols * tileW + (cols - 1) * gapX;
 
     getMRExerciseCatalog().forEach((entry, idx) => {
       const col = idx % cols;
       const row = Math.floor(idx / cols);
       const x = -totalW / 2 + tileW / 2 + col * (tileW + gapX);
-      const y = 0.082 - row * (tileH + gapY);
+      const y = 0.116 - row * (tileH + gapY);
 
       const tileGroup = new THREE.Group();
       tileGroup.position.set(x, y, 0.012);
@@ -1843,8 +1843,8 @@ export class MiyoMRScene {
       this.setMiyoFeedback(
         'talking',
         isEn()
-          ? 'All 17 levels and Free Staff are right in front of you! Tap any level with your finger.'
-          : 'Tüm 17 seviye ve Serbest Dizek önünde! İstediğin bölüme parmağınla dokun.'
+          ? 'All 18 levels and Free Staff are right in front of you! Tap any level with your finger.'
+          : 'Tüm 18 seviye ve Serbest Dizek önünde! İstediğin bölüme parmağınla dokun.'
       );
     }
     this.emitSnapshot();
@@ -2364,9 +2364,13 @@ export class MiyoMRScene {
       this.buildChoicePadsForQuestion(q);
       this.setMiyoFeedback(
         'talking',
-        en
-          ? 'Listen to the scale or mode and tap the matching answer pad!'
-          : 'Gamı ya da modu dinle ve doğru seçeneğe parmağınla dokun!'
+        q.category === 'modes'
+          ? en
+            ? 'Listen to the church mode and tap the matching answer pad!'
+            : 'Kilise modunu dinle ve doğru seçeneğe parmağınla dokun!'
+          : en
+            ? 'Listen to the scale and tap the matching answer pad!'
+            : 'Gamı dinle ve doğru seçeneğe parmağınla dokun!'
       );
       if (autoPlay) {
         window.setTimeout(() => {
@@ -2377,27 +2381,13 @@ export class MiyoMRScene {
       this.setClefVisual('treble');
       this.choiceDeckGroup.visible = true;
       this.buildChoicePadsForQuestion(q);
-      if (q.expressivePhrase.visualOnly) {
-        this.renderExpressionBadgeOnStaff(q.expressivePhrase.symbol, 0xfbbf24);
-        this.setMiyoFeedback(
-          'talking',
-          en
-            ? 'Look at the musical expression symbol on the easel and tap the matching term!'
-            : 'Dizekteki dinamik veya artikülasyon sembolüne bakıp doğru terime dokun!'
-        );
-      } else {
-        this.setMiyoFeedback(
-          'talking',
-          en
-            ? 'Listen closely to how the phrase is played (volume, legato/staccato, accent, hold) and pick the term!'
-            : 'Cümlenin nasıl çalındığına (gürlük, kopuk/bağlı, vurgu, bekletme) kulak ver ve doğru terime dokun!'
-        );
-        if (autoPlay) {
-          window.setTimeout(() => {
-            if (!this.disposed) this.playCurrentAudio('default');
-          }, 260);
-        }
-      }
+      this.renderExpressionBadgeOnStaff(q.expressivePhrase.symbol, 0xfbbf24);
+      this.setMiyoFeedback(
+        'talking',
+        en
+          ? 'Look at the musical expression symbol on the easel and tap the matching term! Tap Listen anytime to hear the example.'
+          : 'Dizekteki dinamik veya artikülasyon sembolüne bakıp doğru terime dokun! İstersen Dinle’ye basıp örneği duyabilirsin.'
+      );
     } else if (
       q.kind === 'interval' ||
       q.kind === 'chord' ||

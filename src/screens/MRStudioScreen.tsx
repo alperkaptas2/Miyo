@@ -361,7 +361,7 @@ export const MRStudioScreen: React.FC<MRStudioScreenProps> = ({
           {en ? (
             <>
               <p className="text-[#CBD5E1] leading-relaxed">
-                You can put your Quest 3S controllers aside! All 17 levels and 3D instruments work
+                You can put your Quest 3S controllers aside! All 18 levels and 3D instruments work
                 with <strong>bare-hand finger touch</strong>, and your progress stays synced with the main app:
               </p>
               <ul className="space-y-1.5 text-[#CBD5E1] list-disc pl-4">
@@ -382,7 +382,7 @@ export const MRStudioScreen: React.FC<MRStudioScreenProps> = ({
           ) : (
             <>
               <p className="text-[#CBD5E1] leading-relaxed">
-                Quest 3S kumandalarını kenara bırakabilirsin! Tüm 17 seviye ve 3D aletler doğrudan{' '}
+                Quest 3S kumandalarını kenara bırakabilirsin! Tüm 18 seviye ve 3D aletler doğrudan{' '}
                 <strong>çıplak el ve parmak dokunuşuyla</strong> çalışır ve ilerlemen ana uygulama ile ortak senkronize olur:
               </p>
               <ul className="space-y-1.5 text-[#CBD5E1] list-disc pl-4">

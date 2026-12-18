@@ -23,9 +23,10 @@ export type LevelId =
   | 14
   | 15
   | 16
-  | 17;
+  | 17
+  | 18;
 
-export const MAX_LEVEL_ID: LevelId = 17;
+export const MAX_LEVEL_ID: LevelId = 18;
 
 export type ClefType = 'treble' | 'alto' | 'tenor' | 'bass';
 
@@ -86,7 +87,8 @@ export type SkillCategory =
   | 'dictation'
   | 'rhythm'
   | 'key_signatures'
-  | 'scales_modes'
+  | 'scales'
+  | 'modes'
   | 'dynamics_articulation'
   | 'bass_dictation'
   | 'four_note_chords'

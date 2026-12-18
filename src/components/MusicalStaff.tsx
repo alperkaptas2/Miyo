@@ -342,19 +342,25 @@ export const MusicalStaff: React.FC<MusicalStaffProps> = ({
                     key={`stac-${idx}`}
                     cx={n.x}
                     cy={n.pos.diatonicStep < 4 ? n.y + 13 : n.y - 13}
-                    r="2.4"
+                    r="2.8"
                     fill="#FCD34D"
                   />
                 ))}
-              {expressionMark.id === 'legato' && renderedNotes.length >= 2 && (
-                <path
-                  d={`M ${renderedNotes[0].x} ${Math.min(...renderedNotes.map((n) => n.y)) - 18} Q ${(renderedNotes[0].x + renderedNotes[renderedNotes.length - 1].x) / 2} ${Math.min(...renderedNotes.map((n) => n.y)) - 38} ${renderedNotes[renderedNotes.length - 1].x} ${Math.min(...renderedNotes.map((n) => n.y)) - 18}`}
-                  fill="none"
-                  stroke="#FCD34D"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                />
-              )}
+              {expressionMark.id === 'legato' && renderedNotes.length >= 2 && (() => {
+                const startX = renderedNotes[0].x;
+                const endX = renderedNotes[renderedNotes.length - 1].x;
+                const anchorY = Math.max(24, Math.min(...renderedNotes.map((n) => n.y)) - 16);
+                const apexY = Math.max(8, anchorY - 22);
+                return (
+                  <path
+                    d={`M ${startX} ${anchorY} Q ${(startX + endX) / 2} ${apexY} ${endX} ${anchorY}`}
+                    fill="none"
+                    stroke="#FCD34D"
+                    strokeWidth="2.3"
+                    strokeLinecap="round"
+                  />
+                );
+              })()}
               {expressionMark.id === 'crescendo' && (
                 <path
                   d="M 118 134 L 266 126 M 118 134 L 266 142"

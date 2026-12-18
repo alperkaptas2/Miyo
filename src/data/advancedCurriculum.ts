@@ -246,26 +246,108 @@ export function generateKeySignatureQuestion(
   lang: Language = getLanguage()
 ): EarQuestion {
   const en = lang === 'en';
-  const mode: 'major' | 'minor' = questionIndex % 2 === 0 ? 'major' : 'minor';
-  const clef: ClefType = Math.random() < 0.65 ? 'treble' : 'bass';
 
-  const pool = previousAnswerId
-    ? KEY_SIGNATURE_LIBRARY.filter((k) => `${k.id}-${mode}` !== previousAnswerId)
-    : KEY_SIGNATURE_LIBRARY;
-  const spec = pickRandom(pool.length > 0 ? pool : KEY_SIGNATURE_LIBRARY);
+  // Progressive 4-tier difficulty (Kolay -> Orta -> İleri -> Usta)
+  // Designed for both the 20-question exam (0..19) and extended practice (20+)
+  let tier: 'easy' | 'medium' | 'advanced' | 'master';
+  let minCount: number;
+  let maxCount: number;
+  let mode: 'major' | 'minor';
+  let trebleProbability: number;
+  let distractorMinCount: number;
+  let distractorMaxCount: number;
 
-  // Pick 3 smart distractors from neighboring accidental counts and opposite accidental side
-  const sameSideNeighbors = KEY_SIGNATURE_LIBRARY.filter(
-    (k) => k.id !== spec.id && k.accidentals === spec.accidentals && Math.abs(k.count - spec.count) <= 2
+  if (questionIndex <= 4) {
+    tier = 'easy';
+    if (questionIndex === 0) {
+      minCount = 0;
+      maxCount = 1;
+      mode = 'major';
+    } else if (questionIndex === 1) {
+      minCount = 1;
+      maxCount = 2;
+      mode = 'major';
+    } else if (questionIndex === 2) {
+      minCount = 0;
+      maxCount = 2;
+      mode = 'major';
+    } else if (questionIndex === 3) {
+      minCount = 0;
+      maxCount = 1;
+      mode = 'minor';
+    } else {
+      minCount = 1;
+      maxCount = 2;
+      mode = 'minor';
+    }
+    trebleProbability = 1.0; // Start on Treble clef for easy reading
+    distractorMinCount = 0;
+    distractorMaxCount = 3;
+  } else if (questionIndex <= 9) {
+    tier = 'medium';
+    minCount = 2;
+    maxCount = questionIndex <= 7 ? 3 : 4;
+    mode = questionIndex % 2 === 1 ? 'major' : 'minor';
+    trebleProbability = 0.7; // Gently introduce Bass clef
+    distractorMinCount = 1;
+    distractorMaxCount = 5;
+  } else if (questionIndex <= 14) {
+    tier = 'advanced';
+    minCount = questionIndex <= 12 ? 3 : 4;
+    maxCount = 5;
+    mode = questionIndex % 2 === 0 ? 'major' : 'minor';
+    trebleProbability = 0.55;
+    distractorMinCount = 2;
+    distractorMaxCount = 6;
+  } else if (questionIndex <= 19) {
+    tier = 'master';
+    minCount = questionIndex <= 16 ? 5 : 6;
+    maxCount = questionIndex <= 16 ? 6 : 7;
+    mode = questionIndex % 2 === 1 ? 'major' : 'minor';
+    trebleProbability = 0.5;
+    distractorMinCount = 4;
+    distractorMaxCount = 7;
+  } else {
+    tier = 'master';
+    minCount = 3;
+    maxCount = 7;
+    mode = questionIndex % 2 === 0 ? 'major' : 'minor';
+    trebleProbability = 0.5;
+    distractorMinCount = 2;
+    distractorMaxCount = 7;
+  }
+
+  const clef: ClefType = Math.random() < trebleProbability ? 'treble' : 'bass';
+  const prevSpecId = previousAnswerId?.replace(/-(major|minor)$/, '');
+
+  const tierPool = KEY_SIGNATURE_LIBRARY.filter(
+    (k) => k.count >= minCount && k.count <= maxCount
   );
-  const oppositeSameCount = KEY_SIGNATURE_LIBRARY.filter(
-    (k) => k.id !== spec.id && k.count === spec.count
+  const nonRepeatingPool = prevSpecId
+    ? tierPool.filter((k) => k.id !== prevSpecId)
+    : tierPool;
+  const spec = pickRandom(
+    nonRepeatingPool.length > 0
+      ? nonRepeatingPool
+      : tierPool.length > 0
+        ? tierPool
+        : KEY_SIGNATURE_LIBRARY
   );
-  const distractorCandidates = shuffleArray([
-    ...oppositeSameCount,
-    ...sameSideNeighbors,
+
+  // Pick 3 smart, tier-appropriate distractors from neighboring accidental counts & opposite side
+  const distractorScope = KEY_SIGNATURE_LIBRARY.filter(
+    (k) => k.id !== spec.id && k.count >= distractorMinCount && k.count <= distractorMaxCount
+  );
+  const sameSideNeighbors = distractorScope.filter(
+    (k) => k.accidentals === spec.accidentals && Math.abs(k.count - spec.count) <= 2
+  );
+  const oppositeSameCount = distractorScope.filter((k) => k.count === spec.count);
+  const distractorCandidates = [
+    ...shuffleArray(oppositeSameCount),
+    ...shuffleArray(sameSideNeighbors),
+    ...shuffleArray(distractorScope),
     ...shuffleArray(KEY_SIGNATURE_LIBRARY.filter((k) => k.id !== spec.id)),
-  ]);
+  ];
 
   const distractors: KeySignatureSpec[] = [];
   for (const cand of distractorCandidates) {
@@ -313,10 +395,26 @@ export function generateKeySignatureQuestion(
           : 'Bemollü donanımlarda sondan bir önceki bemol Majör tonu verir (1 bemol = Fa Majör / Re Minör).';
 
   const clefName = getClefDisplayName(clef, lang);
+  const tierLabel =
+    tier === 'easy'
+      ? en
+        ? 'Easy'
+        : 'Kolay'
+      : tier === 'medium'
+        ? en
+          ? 'Medium'
+          : 'Orta'
+        : tier === 'advanced'
+          ? en
+            ? 'Advanced'
+            : 'İleri'
+          : en
+            ? 'Master'
+            : 'Usta';
 
   return {
-    id: `q-l12-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-    levelId: 12,
+    id: `q-l7-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    levelId: 7,
     kind: 'key_signature',
     category: 'key_signatures',
     prompt:
@@ -343,16 +441,17 @@ export function generateKeySignatureQuestion(
       ? `${accList} belongs to ${pairTitle}. ${ruleTip}`
       : `${accList} donanımı ${pairTitle} tonlarına aittir. ${ruleTip}`,
     rootLabel: answerTitle,
-    presentationBadge: `${clefName} · ${mode === 'major' ? (en ? 'Major Key' : 'Majör Ton') : en ? 'Minor Key' : 'Minör Ton'}`,
+    presentationBadge: `${tierLabel} · ${clefName} · ${mode === 'major' ? (en ? 'Major' : 'Majör') : en ? 'Minor' : 'Minör'}`,
   };
 }
 
 // ============================================================================
-// LEVEL 13: SCALES & MODES
+// LEVEL 8: SCALES (GAMLAR) & LEVEL 9: MODES (KİLİSE MODLARI)
 // ============================================================================
 
 export interface ScaleSpec {
   id: string;
+  group: 'scale' | 'mode';
   family: 'major' | 'minor' | 'modal';
   intervals: number[];
   labelTr: string;
@@ -362,39 +461,43 @@ export interface ScaleSpec {
   tipEn: string;
 }
 
-export const SCALE_LIBRARY: ScaleSpec[] = [
+export const PURE_SCALE_LIBRARY: ScaleSpec[] = [
   {
     id: 'major',
+    group: 'scale',
     family: 'major',
     intervals: [0, 2, 4, 5, 7, 9, 11, 12],
-    labelTr: 'Majör (İyonian)',
-    labelEn: 'Major (Ionian)',
+    labelTr: 'Majör Gam',
+    labelEn: 'Major Scale',
     formula: 'T–T–Y–T–T–T–Y',
-    tipTr: 'Parlak, dengeli ve doğal yeden sesli klasik Majör dizi.',
+    tipTr: 'Parlak, dengeli ve doğal yeden sesli (7→8) klasik Majör dizi.',
     tipEn: 'Bright, balanced major scale with a natural leading tone (7→8).',
   },
   {
     id: 'natural_minor',
+    group: 'scale',
     family: 'minor',
     intervals: [0, 2, 3, 5, 7, 8, 10, 12],
-    labelTr: 'Doğal Minör (Aeolian)',
-    labelEn: 'Natural Minor (Aeolian)',
+    labelTr: 'Doğal Minör Gamı',
+    labelEn: 'Natural Minor Scale',
     formula: '1 · 2 · ♭3 · 4 · 5 · ♭6 · ♭7',
     tipTr: 'Yumuşak, hüzünlü ve pesleşmiş 7. dereceyle (yeden sessiz) ilerler.',
     tipEn: 'Soft, reflective minor with lowered 6th and lowered 7th (no leading tone).',
   },
   {
     id: 'harmonic_minor',
+    group: 'scale',
     family: 'minor',
     intervals: [0, 2, 3, 5, 7, 8, 11, 12],
-    labelTr: 'Armonik Minör',
-    labelEn: 'Harmonic Minor',
+    labelTr: 'Armonik Minör Gamı',
+    labelEn: 'Harmonic Minor Scale',
     formula: '1 · 2 · ♭3 · 4 · 5 · ♭6 · ♮7',
     tipTr: '♭6 ile ♮7 arasındaki 1.5 tonluk (Artık 2’li) dramatik ve egzotik sıçramayı duy.',
     tipEn: 'Listen for the unmistakable augmented 2nd leap between ♭6 and raised ♮7.',
   },
   {
     id: 'melodic_minor',
+    group: 'scale',
     family: 'minor',
     intervals: [0, 2, 3, 5, 7, 9, 11, 12],
     labelTr: 'Melodik Minör (Çıkıcı)',
@@ -404,57 +507,30 @@ export const SCALE_LIBRARY: ScaleSpec[] = [
     tipEn: 'Starts minor (♭3) then rises smoothly like a Major scale on top (♮6, ♮7).',
   },
   {
-    id: 'dorian',
-    family: 'minor',
-    intervals: [0, 2, 3, 5, 7, 9, 10, 12],
-    labelTr: 'Dorian Modu',
-    labelEn: 'Dorian Mode',
-    formula: '1 · 2 · ♭3 · 4 · 5 · ♮6 · ♭7',
-    tipTr: 'Minör karakterli ama parlak Büyük 6’lı (♮6) rengiyle caz ve halk ezgilerini andırır.',
-    tipEn: 'A minor mode brightened by its signature raised natural 6th (♮6).',
-  },
-  {
-    id: 'phrygian',
-    family: 'minor',
-    intervals: [0, 1, 3, 5, 7, 8, 10, 12],
-    labelTr: 'Phrygian Modu',
-    labelEn: 'Phrygian Mode',
-    formula: '1 · ♭2 · ♭3 · 4 · 5 · ♭6 · ♭7',
-    tipTr: 'Hemen ilk adımda yarım ton (♭2) ile başlayan flamenko ve Akdeniz rengi taşır.',
-    tipEn: 'Opens immediately with a dramatic half step (♭2), evoking Spanish/Mediterranean color.',
-  },
-  {
-    id: 'lydian',
-    family: 'major',
-    intervals: [0, 2, 4, 6, 7, 9, 11, 12],
-    labelTr: 'Lydian Modu',
-    labelEn: 'Lydian Mode',
-    formula: '1 · 2 · 3 · ♯4 · 5 · 6 · 7',
-    tipTr: 'Majör diziye eklenen tizleşmiş 4. derece (♯4) rüyamsı ve sinematik bir parlaklık verir.',
-    tipEn: 'Like Major but with a dreamy, floating raised 4th (♯4) used in film scores.',
-  },
-  {
-    id: 'mixolydian',
-    family: 'major',
-    intervals: [0, 2, 4, 5, 7, 9, 10, 12],
-    labelTr: 'Mixolydian Modu',
-    labelEn: 'Mixolydian Mode',
-    formula: '1 · 2 · 3 · 4 · 5 · 6 · ♭7',
-    tipTr: 'Majör gibi başlar ama 7. derece pes (♭7) olduğu için blues ve dominant tınısı verir.',
-    tipEn: 'Major color with a relaxed lowered 7th (♭7) giving a warm dominant/blues feel.',
-  },
-  {
     id: 'pentatonic_maj',
+    group: 'scale',
     family: 'modal',
     intervals: [0, 2, 4, 7, 9, 12],
-    labelTr: 'Majör Pentatonik',
-    labelEn: 'Major Pentatonic',
+    labelTr: 'Majör Pentatonik Gam',
+    labelEn: 'Major Pentatonic Scale',
     formula: '1 · 2 · 3 · 5 · 6 · 8 (5 Ses)',
-    tipTr: 'Yarım ses barındırmayan 5 sesli açık, şarkısal ve ferah dizi.',
-    tipEn: 'Open 5-note scale with no half steps — airy, folklike, and lyrical.',
+    tipTr: 'Yarım ses barındırmayan 5 sesli açık, şarkısal ve ferah Majör dizi.',
+    tipEn: 'Open 5-note major scale with no half steps — airy, folklike, and lyrical.',
+  },
+  {
+    id: 'pentatonic_min',
+    group: 'scale',
+    family: 'modal',
+    intervals: [0, 3, 5, 7, 10, 12],
+    labelTr: 'Minör Pentatonik Gam',
+    labelEn: 'Minor Pentatonic Scale',
+    formula: '1 · ♭3 · 4 · 5 · ♭7 · 8 (5 Ses)',
+    tipTr: 'Başlangıçtaki Küçük 3’lü atlayışıyla blues, rock ve halk ezgilerinin 5 sesli minör rengini taşır.',
+    tipEn: 'Opens with a minor 3rd skip — the classic 5-note minor blues and folk scale.',
   },
   {
     id: 'whole_tone',
+    group: 'scale',
     family: 'modal',
     intervals: [0, 2, 4, 6, 8, 10, 12],
     labelTr: 'Tam Ton Gamı',
@@ -465,6 +541,88 @@ export const SCALE_LIBRARY: ScaleSpec[] = [
   },
 ];
 
+export const MODE_LIBRARY: ScaleSpec[] = [
+  {
+    id: 'ionian',
+    group: 'mode',
+    family: 'major',
+    intervals: [0, 2, 4, 5, 7, 9, 11, 12],
+    labelTr: 'İyonian Modu',
+    labelEn: 'Ionian Mode',
+    formula: '1 · 2 · 3 · 4 · 5 · 6 · 7',
+    tipTr: 'Majör gam ile aynı yapıdadır; 4. derece tam ve 7. derece yeden ses olarak parlak tınlar.',
+    tipEn: 'Identical to the Major scale — bright, stable, with a natural 4th and leading 7th.',
+  },
+  {
+    id: 'dorian',
+    group: 'mode',
+    family: 'minor',
+    intervals: [0, 2, 3, 5, 7, 9, 10, 12],
+    labelTr: 'Dorian Modu',
+    labelEn: 'Dorian Mode',
+    formula: '1 · 2 · ♭3 · 4 · 5 · ♮6 · ♭7',
+    tipTr: 'Minör karakterli ama parlak Büyük 6’lı (♮6) rengiyle caz ve halk ezgilerini andırır.',
+    tipEn: 'A minor mode brightened by its signature raised natural 6th (♮6).',
+  },
+  {
+    id: 'phrygian',
+    group: 'mode',
+    family: 'minor',
+    intervals: [0, 1, 3, 5, 7, 8, 10, 12],
+    labelTr: 'Phrygian Modu',
+    labelEn: 'Phrygian Mode',
+    formula: '1 · ♭2 · ♭3 · 4 · 5 · ♭6 · ♭7',
+    tipTr: 'Hemen ilk adımda yarım ton (♭2) ile başlayan flamenko ve Akdeniz rengi taşır.',
+    tipEn: 'Opens immediately with a dramatic half step (♭2), evoking Spanish/Mediterranean color.',
+  },
+  {
+    id: 'lydian',
+    group: 'mode',
+    family: 'major',
+    intervals: [0, 2, 4, 6, 7, 9, 11, 12],
+    labelTr: 'Lydian Modu',
+    labelEn: 'Lydian Mode',
+    formula: '1 · 2 · 3 · ♯4 · 5 · 6 · 7',
+    tipTr: 'Majör diziye eklenen tizleşmiş 4. derece (♯4) rüyamsı ve sinematik bir parlaklık verir.',
+    tipEn: 'Like Major but with a dreamy, floating raised 4th (♯4) used in film scores.',
+  },
+  {
+    id: 'mixolydian',
+    group: 'mode',
+    family: 'major',
+    intervals: [0, 2, 4, 5, 7, 9, 10, 12],
+    labelTr: 'Mixolydian Modu',
+    labelEn: 'Mixolydian Mode',
+    formula: '1 · 2 · 3 · 4 · 5 · 6 · ♭7',
+    tipTr: 'Majör gibi başlar ama 7. derece pes (♭7) olduğu için blues ve dominant tınısı verir.',
+    tipEn: 'Major color with a relaxed lowered 7th (♭7) giving a warm dominant/blues feel.',
+  },
+  {
+    id: 'aeolian',
+    group: 'mode',
+    family: 'minor',
+    intervals: [0, 2, 3, 5, 7, 8, 10, 12],
+    labelTr: 'Aeolian Modu',
+    labelEn: 'Aeolian Mode',
+    formula: '1 · 2 · ♭3 · 4 · 5 · ♭6 · ♭7',
+    tipTr: 'Doğal Minör ile aynıdır; ♭3, ♭6 ve ♭7 dereceleriyle dingin ve hüzünlü tınlar.',
+    tipEn: 'Identical to Natural Minor — warm, reflective, with lowered 3rd, 6th, and 7th.',
+  },
+  {
+    id: 'locrian',
+    group: 'mode',
+    family: 'minor',
+    intervals: [0, 1, 3, 5, 6, 8, 10, 12],
+    labelTr: 'Locrian Modu',
+    labelEn: 'Locrian Mode',
+    formula: '1 · ♭2 · ♭3 · 4 · ♭5 · ♭6 · ♭7',
+    tipTr: 'Hem ilk adımda yarım ton (♭2) hem de Eksik 5’li (♭5) taşıdığı için en karanlık ve gergin moddur.',
+    tipEn: 'The darkest, most unstable mode — combining both a lowered ♭2 and diminished ♭5.',
+  },
+];
+
+export const SCALE_LIBRARY: ScaleSpec[] = [...PURE_SCALE_LIBRARY, ...MODE_LIBRARY];
+
 export function getScaleLibrary(lang: Language = getLanguage()) {
   const en = lang === 'en';
   return SCALE_LIBRARY.map((s) => ({
@@ -474,16 +632,23 @@ export function getScaleLibrary(lang: Language = getLanguage()) {
   }));
 }
 
-export function generateScaleQuestion(
+function buildScaleOrModeQuestion(
+  group: 'scale' | 'mode',
   previousAnswerId?: string,
   lang: Language = getLanguage()
 ): EarQuestion {
   const en = lang === 'en';
-  const lib = getScaleLibrary(lang);
+  const rawLib = group === 'scale' ? PURE_SCALE_LIBRARY : MODE_LIBRARY;
+  const lib = rawLib.map((s) => ({
+    ...s,
+    label: en ? s.labelEn : s.labelTr,
+    tip: en ? s.tipEn : s.tipTr,
+  }));
+
   const filtered = previousAnswerId ? lib.filter((s) => s.id !== previousAnswerId) : lib;
   const spec = pickRandom(filtered.length > 0 ? filtered : lib);
 
-  // Keep scale inside C4..G5 so it sits cleanly on the treble staff
+  // Keep scale/mode inside C4..G5 so it sits cleanly on the treble staff
   const rootMidi = randomInt(60, 67);
   const notes = spec.intervals.map((iv) => rootMidi + iv);
   const rootName = midiToSolfege(rootMidi, false, lang);
@@ -503,13 +668,20 @@ export function generateScaleQuestion(
   }));
 
   const noteStr = notes.map((n) => midiToSolfege(n, false, lang)).join(' – ');
+  const isMode = group === 'mode';
 
   return {
-    id: `q-l13-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-    levelId: 13,
+    id: `q-l${isMode ? 9 : 8}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    levelId: isMode ? 9 : 8,
     kind: 'scale',
-    category: 'scales_modes',
-    prompt: en ? 'Identify the scale or mode you hear' : 'Duyduğun gam veya modu seç',
+    category: isMode ? 'modes' : 'scales',
+    prompt: isMode
+      ? en
+        ? 'Identify the church mode you hear'
+        : 'Duyduğun kilise modunu seç'
+      : en
+        ? 'Identify the scale you hear'
+        : 'Duyduğun gamı seç',
     notes,
     clef: 'treble',
     defaultPlayback: 'melodic',
@@ -517,12 +689,36 @@ export function generateScaleQuestion(
     correctOptionId: spec.id,
     answerTitle: `${rootName} ${spec.label}`,
     theoryDetail: `${spec.formula} · ${noteStr}`,
-    miyoHintText: en
-      ? `That was ${rootName} ${spec.label} (${spec.formula}). ${spec.tip}`
-      : `Bu dizi ${rootName} ${spec.label} (${spec.formula}) idi. ${spec.tip}`,
+    miyoHintText: isMode
+      ? en
+        ? `That was ${rootName} ${spec.label} (${spec.formula}). ${spec.tip}`
+        : `Bu mod ${rootName} ${spec.label} (${spec.formula}) idi. ${spec.tip}`
+      : en
+        ? `That was ${rootName} ${spec.label} (${spec.formula}). ${spec.tip}`
+        : `Bu gam ${rootName} ${spec.label} (${spec.formula}) idi. ${spec.tip}`,
     rootLabel: rootName,
-    presentationBadge: en ? `Root: ${rootName} · Ascending` : `Kök: ${rootName} · Çıkıcı Gam`,
+    presentationBadge: isMode
+      ? en
+        ? `Root: ${rootName} · Church Mode`
+        : `Kök: ${rootName} · Kilise Modu`
+      : en
+        ? `Root: ${rootName} · Ascending Scale`
+        : `Kök: ${rootName} · Çıkıcı Gam`,
   };
+}
+
+export function generateScaleQuestion(
+  previousAnswerId?: string,
+  lang: Language = getLanguage()
+): EarQuestion {
+  return buildScaleOrModeQuestion('scale', previousAnswerId, lang);
+}
+
+export function generateModeQuestion(
+  previousAnswerId?: string,
+  lang: Language = getLanguage()
+): EarQuestion {
+  return buildScaleOrModeQuestion('mode', previousAnswerId, lang);
 }
 
 // ============================================================================
@@ -641,8 +837,8 @@ export const DYNAMICS_ARTICULATION_LIBRARY: ExpressiveMarkingSpec[] = [
   {
     id: 'piano',
     symbol: 'p',
-    labelTr: 'Piano (p)',
-    labelEn: 'Piano (p)',
+    labelTr: 'Piano',
+    labelEn: 'Piano',
     sublabelTr: 'Hafif ve yumuşak',
     sublabelEn: 'Soft and gentle',
     tipTr: 'Tüm cümle baştan sona sakin, fısıltılı ve düşük şiddette (p) çalınır.',
@@ -658,8 +854,8 @@ export const DYNAMICS_ARTICULATION_LIBRARY: ExpressiveMarkingSpec[] = [
   {
     id: 'forte',
     symbol: 'f',
-    labelTr: 'Forte (f)',
-    labelEn: 'Forte (f)',
+    labelTr: 'Forte',
+    labelEn: 'Forte',
     sublabelTr: 'Güçlü ve gür',
     sublabelEn: 'Loud and powerful',
     tipTr: 'Tüm cümle baştan sona dolgun, güçlü ve kararlı bir hacimle (f) çalınır.',
@@ -702,13 +898,12 @@ export function getDynamicsLibrary(lang: Language = getLanguage()) {
 }
 
 export function generateDynamicsArticulationQuestion(
-  questionIndex = 0,
+  _questionIndex = 0,
   previousAnswerId?: string,
   lang: Language = getLanguage()
 ): EarQuestion {
   const en = lang === 'en';
   const lib = getDynamicsLibrary(lang);
-  const visualOnly = questionIndex % 3 === 2;
   const filtered = previousAnswerId ? lib.filter((d) => d.id !== previousAnswerId) : lib;
   const spec = pickRandom(filtered.length > 0 ? filtered : lib);
 
@@ -728,23 +923,19 @@ export function generateDynamicsArticulationQuestion(
   }));
 
   return {
-    id: `q-l14-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-    levelId: 14,
+    id: `q-l15-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    levelId: 15,
     kind: 'dynamics_articulation',
     category: 'dynamics_articulation',
-    prompt: visualOnly
-      ? en
-        ? 'Identify the musical expression marking shown on the staff'
-        : 'Dizekteki dinamik veya artikülasyon işaretini tanı'
-      : en
-        ? 'Listen carefully: which dynamic or articulation is played?'
-        : 'Dikkatle dinle: hangi dinamik veya artikülasyon çalınıyor?',
+    prompt: en
+      ? 'Identify the dynamic or articulation marking shown on the staff'
+      : 'Dizekteki dinamik veya artikülasyon işaretini tanı',
     notes,
     clef: 'treble',
     expressivePhrase: {
       markingId: spec.id,
       symbol: spec.symbol,
-      visualOnly,
+      visualOnly: true,
       events,
     },
     defaultPlayback: 'expressive',
@@ -756,13 +947,9 @@ export function generateDynamicsArticulationQuestion(
       ? `This was ${spec.label}. ${spec.tip}`
       : `Doğru cevap ${spec.label} idi. ${spec.tip}`,
     rootLabel: spec.label,
-    presentationBadge: visualOnly
-      ? en
-        ? 'Symbol Reading · Expression'
-        : 'İşaret Okuma · İfade'
-      : en
-        ? 'Ear Recognition · Expression'
-        : 'İşitsel İfade · Dinamik & Artikülasyon',
+    presentationBadge: en
+      ? 'Symbol Reading · Hear & See Example'
+      : 'İşaret Okuma · Görerek ve Dinleyerek',
   };
 }
 
@@ -813,8 +1000,8 @@ export function generateBassDictationQuestion(
   const firstLabel = midiToSolfege(notes[0], true, lang);
 
   return {
-    id: `q-l15-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-    levelId: 15,
+    id: `q-l16-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    levelId: 16,
     kind: 'dictation',
     category: 'bass_dictation',
     prompt: en
@@ -873,8 +1060,8 @@ export function generateFourNoteQuestion(lang: Language = getLanguage()): EarQue
   const voicingLabel = en ? spec.nameEn : spec.nameTr;
 
   return {
-    id: `q-l16-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-    levelId: 16,
+    id: `q-l17-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    levelId: 17,
     kind: 'multi_note',
     category: 'four_note_chords',
     prompt: en
@@ -1141,8 +1328,8 @@ export function generateProgressionQuestion(
   }`;
 
   return {
-    id: `q-l17-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-    levelId: 17,
+    id: `q-l18-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    levelId: 18,
     kind: 'progression',
     category: 'harmonic_progressions',
     prompt: en
