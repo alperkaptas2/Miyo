@@ -49,13 +49,14 @@ import {
   getMRStaffSteps,
   MR_MAX_STAFF_STEP,
   MR_MIN_STAFF_STEP,
+  MRBoardPlacementMode,
   MRExerciseId,
   MRExerciseMenuEntry,
   MRNotePaletteItem,
   MRSceneStateSnapshot,
 } from './mrMusicData';
 
-type SpatialButtonAction = 'menu' | 'mode' | 'listen' | 'slow' | 'check' | 'clear' | 'next';
+type SpatialButtonAction = 'menu' | 'mode' | 'board' | 'listen' | 'slow' | 'check' | 'clear' | 'next';
 
 export interface MRProgressionCallbacks {
   initialUnlockedLevel: LevelId;
@@ -132,9 +133,12 @@ interface ChoicePadVisual {
 const _vec3A = new THREE.Vector3();
 const _vec3B = new THREE.Vector3();
 const _vec3C = new THREE.Vector3();
+const _vec3D = new THREE.Vector3();
 const _localPos = new THREE.Vector3();
 const _mat4 = new THREE.Matrix4();
 const _quat = new THREE.Quaternion();
+const _quatB = new THREE.Quaternion();
+const _upVec = new THREE.Vector3(0, 1, 0);
 const _raycaster = new THREE.Raycaster();
 const _pointerNdc = new THREE.Vector2();
 const _dragPlane = new THREE.Plane();
@@ -144,11 +148,18 @@ const _hitPoint = new THREE.Vector3();
 const _box3 = new THREE.Box3();
 const _invMat4 = new THREE.Matrix4();
 
-// Staff geometry constants (comfortable Quest 3S tabletop scale in meters)
+// Staff geometry constants (scaled cleanly by staffBoardRoot for panoramic whiteboard legibility)
 const STAFF_WIDTH = 0.48;
 const STAFF_LINE_STEP_Y = 0.0128; // distance between adjacent diatonic steps
 const STAFF_BOTTOM_LINE_Y = -0.046; // Line 1 (Treble: E4=0, Bass: G2=0)
 const STAFF_SLOT_X = [-0.085, -0.015, 0.055, 0.125];
+
+// Giant whiteboard placement constants (desk stays compact under hands; whiteboard sits large & farther away)
+const BOARD_FLOAT_SCALE = 2.65; // ~1.47m wide × 0.80m tall ceramic conservatory whiteboard
+const BOARD_WALL_DEFAULT_SCALE = 2.95; // ~1.64m wide when mounted on the conservatory wall
+const BOARD_WALL_MIN_SCALE = 2.35;
+const BOARD_WALL_MAX_SCALE = 3.45;
+const BOARD_FLOAT_OFFSET = new THREE.Vector3(0.0, 0.56, -1.62); // 1.62m behind desk center, eye level
 
 function detectSoftwareWebGL(): boolean {
   try {
@@ -180,8 +191,9 @@ export class MiyoMRScene {
   // Virtual preview room elements (hidden during real Quest 3S passthrough AR)
   private readonly virtualEnvGroup = new THREE.Group();
   private virtualTableHitMesh!: THREE.Mesh;
+  private virtualWallHitMesh!: THREE.Mesh;
 
-  // Anchored Tabletop Stage (Miyo + Easel + Menu + Active Workbench + 3D Fireworks)
+  // Anchored Tabletop Stage (Desk under hands: Miyo + Menu + Action Bar + Active Workbench + 3D Fireworks)
   private readonly stageRoot = new THREE.Group();
   private readonly stageTargetPos = new THREE.Vector3(0, 0, 0);
   private readonly stageTargetQuat = new THREE.Quaternion();
@@ -191,7 +203,16 @@ export class MiyoMRScene {
   private hologramRhythm!: MRHologramRhythmPanel;
   private stageAtmosphere: 'concert' | 'passthrough' = 'concert';
 
-  // Staff Easel & Dual Clef
+  // Decoupled Giant Conservatory Whiteboard (Floats farther behind desk OR mounts flush to a room wall!)
+  private readonly staffBoardRoot = new THREE.Group();
+  private readonly boardTargetPos = new THREE.Vector3();
+  private readonly boardTargetQuat = new THREE.Quaternion();
+  private boardTargetScale = BOARD_FLOAT_SCALE;
+  private boardMode: MRBoardPlacementMode = 'floating';
+  private boardHoverGlowMesh!: THREE.Mesh;
+  private boardWallBracketsGroup!: THREE.Group;
+
+  // Staff Whiteboard Frame & Dual/Four Clef
   private readonly staffFrame = new THREE.Group();
   private readonly pitchStaffElementsGroup = new THREE.Group();
   private readonly placedNotesGroup = new THREE.Group();
@@ -277,9 +298,16 @@ export class MiyoMRScene {
   private staticPokables: PokableTarget[] = [];
   private dynamicPokables: PokableTarget[] = [];
 
-  // Table placement reticle
+  // Table & Wall placement reticles
   private readonly reticleGroup = new THREE.Group();
   private reticleHasHit = false;
+  private readonly wallReticleGroup = new THREE.Group();
+  private wallReticleHasHit = false;
+  private wallReticleTargetScale = BOARD_FLOAT_SCALE;
+
+  // Subtle golden aim ray when dragging a note from the desk tray onto a distant/wall-mounted board
+  private handAimRayLine!: THREE.Line;
+  private handAimRayPositions!: Float32Array;
 
   // WebXR & Bare-Hand Tracking state
   private xrSession: XRSession | null = null;
@@ -320,7 +348,7 @@ export class MiyoMRScene {
   private miyoMood: MiyoMood = 'talking';
   private miyoSpeech = '';
   private isAnchoredOnTable = true;
-  private isPlacementMode = false;
+  private placementTarget: 'none' | 'table' | 'board' = 'none';
   private solvedCount = 0;
   private streakCount = 0;
   private speechTimer: number | null = null;
@@ -339,6 +367,7 @@ export class MiyoMRScene {
   private walnutMat!: THREE.MeshStandardMaterial;
   private ebonyMat!: THREE.MeshPhysicalMaterial;
   private frostedGlassMat!: THREE.MeshPhysicalMaterial;
+  private staffInkMat!: THREE.MeshStandardMaterial;
 
   constructor(
     container: HTMLElement,
@@ -354,7 +383,7 @@ export class MiyoMRScene {
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x0b1221);
-    this.scene.fog = new THREE.FogExp2(0x0b1221, 0.22);
+    this.scene.fog = new THREE.FogExp2(0x0b1221, 0.095);
 
     const width = Math.max(1, container.clientWidth);
     const height = Math.max(1, container.clientHeight);
@@ -366,9 +395,9 @@ export class MiyoMRScene {
       25
     );
     if (aspect < 0.95) {
-      this.camera.position.set(0.02, 0.5, 0.96);
+      this.camera.position.set(0.0, 0.56, 1.12);
     } else {
-      this.camera.position.set(0.02, 0.46, 0.84);
+      this.camera.position.set(0.0, 0.52, 0.98);
     }
 
     this.renderer = new THREE.WebGLRenderer({
@@ -398,14 +427,14 @@ export class MiyoMRScene {
     this.scene.environment = this.envTexture;
     pmrem.dispose();
 
-    // OrbitControls for desktop/mobile 3D preview
+    // OrbitControls for desktop/mobile 3D preview (frames both close tabletop controls & giant far whiteboard)
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
-    this.controls.target.set(0.0, 0.16, 0.02);
+    this.controls.target.set(0.0, 0.27, -0.18);
     this.controls.enableDamping = !this.isSoftwareGl;
     this.controls.dampingFactor = 0.07;
     this.controls.minDistance = 0.42;
-    this.controls.maxDistance = 1.65;
-    this.controls.minPolarAngle = 0.22;
+    this.controls.maxDistance = 3.2;
+    this.controls.minPolarAngle = 0.2;
     this.controls.maxPolarAngle = Math.PI * 0.48;
     this.controls.update();
 
@@ -501,6 +530,14 @@ export class MiyoMRScene {
       })
     );
 
+    this.staffInkMat = this.trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0x1e293b,
+        roughness: 0.36,
+        metalness: 0.22,
+      })
+    );
+
     this.trebleClefTex = this.trackTex(createClefCanvasTexture('treble', this.maxAniso));
     this.altoClefTex = this.trackTex(createClefCanvasTexture('alto', this.maxAniso));
     this.tenorClefTex = this.trackTex(createClefCanvasTexture('tenor', this.maxAniso));
@@ -590,10 +627,21 @@ export class MiyoMRScene {
     this.virtualTableHitMesh.position.set(0, 0.001, 0.02);
     this.virtualEnvGroup.add(this.virtualTableHitMesh);
 
+    // Invisible curved wall collider matching the Conservatory Stage rear wall arc for desktop wall-mounting
+    this.virtualWallHitMesh = new THREE.Mesh(
+      this.trackGeo(
+        new THREE.CylinderGeometry(2.26, 2.26, 2.25, 36, 1, true, Math.PI * 0.72, Math.PI * 0.56)
+      ),
+      this.trackMat(new THREE.MeshBasicMaterial({ visible: false, side: THREE.BackSide }))
+    );
+    this.virtualWallHitMesh.position.set(0, 0.65, 0.15);
+    this.virtualEnvGroup.add(this.virtualWallHitMesh);
+
     this.scene.add(this.virtualEnvGroup);
   }
 
   private buildPlacementReticle(): void {
+    // 1. Horizontal golden table ring reticle
     const outerRing = new THREE.Mesh(
       this.trackGeo(new THREE.RingGeometry(0.11, 0.132, 48)),
       this.trackMat(
@@ -625,6 +673,61 @@ export class MiyoMRScene {
     this.reticleGroup.add(outerRing, innerDot);
     this.reticleGroup.visible = false;
     this.scene.add(this.reticleGroup);
+
+    // 2. Vertical rectangular golden wall-mount preview frame for placing the giant whiteboard
+    const rw = 0.556;
+    const rh = 0.302;
+    const frameFill = new THREE.Mesh(
+      this.trackGeo(new THREE.PlaneGeometry(rw, rh)),
+      this.trackMat(
+        new THREE.MeshBasicMaterial({
+          color: 0xfef3c7,
+          transparent: true,
+          opacity: 0.16,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        })
+      )
+    );
+    const borderThick = 0.011;
+    const borderMat = this.trackMat(
+      new THREE.MeshBasicMaterial({
+        color: 0xf59e0b,
+        transparent: true,
+        opacity: 0.94,
+        side: THREE.DoubleSide,
+      })
+    );
+    const topBar = new THREE.Mesh(this.trackGeo(new THREE.PlaneGeometry(rw + borderThick, borderThick)), borderMat);
+    topBar.position.y = rh * 0.5;
+    const botBar = new THREE.Mesh(this.trackGeo(new THREE.PlaneGeometry(rw + borderThick, borderThick)), borderMat);
+    botBar.position.y = -rh * 0.5;
+    const leftBar = new THREE.Mesh(this.trackGeo(new THREE.PlaneGeometry(borderThick, rh)), borderMat);
+    leftBar.position.x = -rw * 0.5;
+    const rightBar = new THREE.Mesh(this.trackGeo(new THREE.PlaneGeometry(borderThick, rh)), borderMat);
+    rightBar.position.x = rw * 0.5;
+
+    this.wallReticleGroup.add(frameFill, topBar, botBar, leftBar, rightBar);
+    this.wallReticleGroup.visible = false;
+    this.scene.add(this.wallReticleGroup);
+
+    // 3. Distant hand-pinch aim laser line (connects hand at desk to giant whiteboard during dictation drag)
+    this.handAimRayPositions = new Float32Array(6);
+    const aimGeo = this.trackGeo(new THREE.BufferGeometry());
+    aimGeo.setAttribute('position', new THREE.BufferAttribute(this.handAimRayPositions, 3));
+    this.handAimRayLine = new THREE.Line(
+      aimGeo,
+      this.trackMat(
+        new THREE.LineBasicMaterial({
+          color: 0xfbbf24,
+          transparent: true,
+          opacity: 0.78,
+        })
+      )
+    );
+    this.handAimRayLine.frustumCulled = false;
+    this.handAimRayLine.visible = false;
+    this.scene.add(this.handAimRayLine);
   }
 
   private buildTabletopStage(): void {
@@ -767,39 +870,15 @@ export class MiyoMRScene {
   }
 
   private buildStaffEasel(): void {
-    const easelGroup = new THREE.Group();
-    easelGroup.position.set(0.11, 0.01, -0.095);
+    // Decoupled panoramic conservatory whiteboard mounted in top-level staffBoardRoot
+    // so it floats large & farther away OR snaps flush onto any real room wall!
+    this.staffFrame.position.set(0, 0, 0);
+    this.staffFrame.rotation.set(0, 0, 0);
+    this.staffBoardRoot.add(this.staffFrame);
 
-    // Weighted walnut stand base
-    const baseFoot = new THREE.Mesh(
-      this.trackGeo(new THREE.BoxGeometry(0.54, 0.024, 0.15)),
-      this.walnutMat
-    );
-    baseFoot.position.set(0, 0.012, 0.01);
-    baseFoot.castShadow = true;
-    baseFoot.receiveShadow = true;
-    easelGroup.add(baseFoot);
-
-    // Rear angled brass support struts
-    for (const sx of [-0.18, 0.18]) {
-      const strut = new THREE.Mesh(
-        this.trackGeo(new THREE.CylinderGeometry(0.006, 0.007, 0.22, 14)),
-        this.brassMat
-      );
-      strut.position.set(sx, 0.115, -0.048);
-      strut.rotation.x = 0.34;
-      strut.castShadow = true;
-      easelGroup.add(strut);
-    }
-
-    // Slanted Staff Frame
-    this.staffFrame.position.set(0, 0.165, 0.015);
-    this.staffFrame.rotation.x = -0.16;
-    easelGroup.add(this.staffFrame);
-
-    // Walnut outer frame & midnight velvet backing board
+    // 1. Sculpted Walnut Architectural Outer Frame
     const outerFrame = new THREE.Mesh(
-      this.trackGeo(new THREE.BoxGeometry(0.54, 0.285, 0.018)),
+      this.trackGeo(new THREE.BoxGeometry(0.556, 0.302, 0.018)),
       this.walnutMat
     );
     outerFrame.position.z = -0.012;
@@ -807,13 +886,14 @@ export class MiyoMRScene {
     outerFrame.receiveShadow = true;
     this.staffFrame.add(outerFrame);
 
+    // 2. Warm Ceramic Matte-Ivory Conservatory Whiteboard Surface
     const innerBoard = new THREE.Mesh(
-      this.trackGeo(new THREE.BoxGeometry(0.506, 0.254, 0.012)),
+      this.trackGeo(new THREE.BoxGeometry(0.522, 0.268, 0.012)),
       this.trackMat(
         new THREE.MeshStandardMaterial({
-          color: 0x0f1a2e,
-          roughness: 0.84,
-          metalness: 0.06,
+          color: 0xf7f5ef,
+          roughness: 0.42,
+          metalness: 0.02,
         })
       )
     );
@@ -821,16 +901,69 @@ export class MiyoMRScene {
     innerBoard.receiveShadow = true;
     this.staffFrame.add(innerBoard);
 
-    for (const ty of [-0.132, 0.132]) {
+    // 3. Brushed-Brass Inner Bezel Rails (top, bottom, left, right)
+    for (const ty of [-0.138, 0.138]) {
       const bar = new THREE.Mesh(
-        this.trackGeo(new THREE.BoxGeometry(0.525, 0.009, 0.02)),
+        this.trackGeo(new THREE.BoxGeometry(0.54, 0.008, 0.021)),
         this.brassMat
       );
       bar.position.set(0, ty, -0.004);
       this.staffFrame.add(bar);
     }
+    for (const tx of [-0.266, 0.266]) {
+      const sideBar = new THREE.Mesh(
+        this.trackGeo(new THREE.BoxGeometry(0.008, 0.284, 0.021)),
+        this.brassMat
+      );
+      sideBar.position.set(tx, 0, -0.004);
+      this.staffFrame.add(sideBar);
+    }
 
-    // Floating 3D Easel Header Marquee right on top of the frame
+    // 4. Classic Whiteboard Marker / Chalk Tray Ledge at bottom edge
+    const ledge = new THREE.Mesh(
+      this.trackGeo(new THREE.BoxGeometry(0.42, 0.009, 0.024)),
+      this.walnutMat
+    );
+    ledge.position.set(0, -0.153, 0.008);
+    this.staffFrame.add(ledge);
+
+    const ledgeTrim = new THREE.Mesh(
+      this.trackGeo(new THREE.BoxGeometry(0.424, 0.003, 0.026)),
+      this.brassMat
+    );
+    ledgeTrim.position.set(0, -0.148, 0.008);
+    this.staffFrame.add(ledgeTrim);
+
+    // 5. Floating Hover-Aura Strip (shown when floating in mid-air; hidden when wall-mounted)
+    this.boardHoverGlowMesh = new THREE.Mesh(
+      this.trackGeo(new THREE.BoxGeometry(0.36, 0.0035, 0.006)),
+      this.trackMat(
+        new THREE.MeshBasicMaterial({
+          color: 0xfbbf24,
+          transparent: true,
+          opacity: 0.72,
+        })
+      )
+    );
+    this.boardHoverGlowMesh.position.set(0, -0.166, 0.004);
+    this.staffFrame.add(this.boardHoverGlowMesh);
+
+    // 6. Architectural Wall-Mount Brackets (shown when pinned flush to a wall)
+    this.boardWallBracketsGroup = new THREE.Group();
+    for (const bx of [-0.21, 0.21]) {
+      for (const by of [-0.115, 0.115]) {
+        const bracket = new THREE.Mesh(
+          this.trackGeo(new THREE.BoxGeometry(0.022, 0.022, 0.016)),
+          this.brassMat
+        );
+        bracket.position.set(bx, by, -0.022);
+        this.boardWallBracketsGroup.add(bracket);
+      }
+    }
+    this.boardWallBracketsGroup.visible = false;
+    this.staffFrame.add(this.boardWallBracketsGroup);
+
+    // 7. Floating 3D Conservatory Header Marquee Plaque crowning the top of the whiteboard
     this.headerBannerMat = this.trackMat(
       new THREE.MeshBasicMaterial({
         transparent: true,
@@ -841,22 +974,22 @@ export class MiyoMRScene {
       this.trackGeo(new THREE.PlaneGeometry(0.5, 0.082)),
       this.headerBannerMat
     );
-    headerMesh.position.set(0, 0.188, 0.006);
+    headerMesh.position.set(0, 0.204, 0.006);
     this.staffFrame.add(headerMesh);
 
-    // 5 Brushed-Gold Cylindrical Staff Lines + Clef grouped so Hologram Rhythm Board can swap cleanly
+    // 8. 5 Crisp Dark-Ink Cylindrical Staff Lines + Clef grouped so Level 02 Rhythm Board can swap cleanly
     this.staffFrame.add(this.pitchStaffElementsGroup);
 
-    const lineGeo = this.trackGeo(new THREE.CylinderGeometry(0.0017, 0.0017, STAFF_WIDTH - 0.02, 12));
+    const lineGeo = this.trackGeo(new THREE.CylinderGeometry(0.002, 0.002, STAFF_WIDTH - 0.016, 12));
     for (let i = 0; i < 5; i++) {
       const step = i * 2;
-      const lineMesh = new THREE.Mesh(lineGeo, this.brassMat);
+      const lineMesh = new THREE.Mesh(lineGeo, this.staffInkMat);
       lineMesh.rotation.z = Math.PI / 2;
-      lineMesh.position.set(0, this.stepToLocalY(step), 0.006);
+      lineMesh.position.set(0, this.stepToLocalY(step), 0.0055);
       this.pitchStaffElementsGroup.add(lineMesh);
     }
 
-    // Dynamic Treble / Bass Clef Plane
+    // Dynamic Treble / Alto / Tenor / Bass Clef Plane in dark conservatory ink
     this.clefPlaneMat = this.trackMat(
       new THREE.MeshBasicMaterial({
         map: this.trebleClefTex,
@@ -865,16 +998,16 @@ export class MiyoMRScene {
       })
     );
     // Exact height = 16 diatonic steps centered on Line 3 (step = 4)
-    const clefPlaneHeight = STAFF_LINE_STEP_Y * 16; // 0.2048m (steps -4 .. +12)
-    const clefPlaneWidth = clefPlaneHeight * 0.5; // matches 512x1024 aspect ratio (0.1024m)
+    const clefPlaneHeight = STAFF_LINE_STEP_Y * 16; // 0.2048m local (scales with staffBoardRoot!)
+    const clefPlaneWidth = clefPlaneHeight * 0.5;
     const clefPlane = new THREE.Mesh(
       this.trackGeo(new THREE.PlaneGeometry(clefPlaneWidth, clefPlaneHeight)),
       this.clefPlaneMat
     );
-    clefPlane.position.set(-0.18, this.stepToLocalY(4), 0.012);
+    clefPlane.position.set(-0.18, this.stepToLocalY(4), 0.011);
     this.pitchStaffElementsGroup.add(clefPlane);
 
-    // Holographic 3D Rhythm & Time-Signature Engraving Board (Level 02)
+    // Crisp Whiteboard Rhythm & Time-Signature Engraving Board (Level 02)
     this.hologramRhythm = new MRHologramRhythmPanel(this.maxAniso);
     this.staffFrame.add(this.hologramRhythm.mesh);
 
@@ -883,9 +1016,9 @@ export class MiyoMRScene {
     for (let s = 0; s < STAFF_SLOT_X.length; s++) {
       const guideMat = this.trackMat(
         new THREE.MeshBasicMaterial({
-          color: 0xf59e0b,
+          color: 0xd97706,
           transparent: true,
-          opacity: 0.07,
+          opacity: 0.13,
           depthWrite: false,
         })
       );
@@ -901,9 +1034,9 @@ export class MiyoMRScene {
       this.trackGeo(new THREE.SphereGeometry(0.0135, 18, 12)),
       this.trackMat(
         new THREE.MeshBasicMaterial({
-          color: 0xfbbf24,
+          color: 0xd97706,
           transparent: true,
-          opacity: 0.55,
+          opacity: 0.65,
         })
       )
     );
@@ -915,18 +1048,18 @@ export class MiyoMRScene {
       this.trackGeo(new THREE.RingGeometry(0.019, 0.025, 24)),
       this.trackMat(
         new THREE.MeshBasicMaterial({
-          color: 0xfef08a,
+          color: 0xb45309,
           side: THREE.DoubleSide,
           transparent: true,
-          opacity: 0.85,
+          opacity: 0.9,
         })
       )
     );
     this.ghostNoteGroup.add(ghostRing);
 
     this.ghostLedgerMesh = new THREE.Mesh(
-      this.trackGeo(new THREE.CylinderGeometry(0.0017, 0.0017, 0.05, 10)),
-      this.brassMat
+      this.trackGeo(new THREE.CylinderGeometry(0.0019, 0.0019, 0.05, 10)),
+      this.staffInkMat
     );
     this.ghostLedgerMesh.rotation.z = Math.PI / 2;
     this.ghostNoteGroup.add(this.ghostLedgerMesh);
@@ -949,7 +1082,13 @@ export class MiyoMRScene {
     this.staffFrame.add(this.placedNotesGroup);
     this.staffFrame.add(this.displayNotesGroup);
 
-    this.stageRoot.add(easelGroup);
+    // Initialize floating whiteboard pose behind the tabletop stage and attach to scene root
+    this.computeFloatingBoardPose(this.boardTargetPos, this.boardTargetQuat);
+    this.boardTargetScale = BOARD_FLOAT_SCALE;
+    this.staffBoardRoot.position.copy(this.boardTargetPos);
+    this.staffBoardRoot.quaternion.copy(this.boardTargetQuat);
+    this.staffBoardRoot.scale.setScalar(this.boardTargetScale);
+    this.scene.add(this.staffBoardRoot);
   }
 
   private getActionButtonLabel(action: SpatialButtonAction): string {
@@ -965,6 +1104,17 @@ export class MiyoMRScene {
           : en
             ? '🎓 Exam'
             : '🎓 Test';
+      case 'board':
+        if (this.placementTarget === 'board') {
+          return en ? '✕ Cancel' : '✕ İptal';
+        }
+        return this.boardMode === 'wall'
+          ? en
+            ? '☁ Float'
+            : '☁ Havada'
+          : en
+            ? '🪧 Wall'
+            : '🪧 Duvar';
       case 'listen':
         return en ? '▶ Listen' : '▶ Dinle';
       case 'slow':
@@ -982,6 +1132,7 @@ export class MiyoMRScene {
     const buttonConfigs: Array<{ action: SpatialButtonAction; bg: string; border: string }> = [
       { action: 'menu', bg: '#312E81', border: '#818CF8' },
       { action: 'mode', bg: '#1E293B', border: '#F59E0B' },
+      { action: 'board', bg: '#0F2942', border: '#38BDF8' },
       { action: 'listen', bg: '#78350F', border: '#F59E0B' },
       { action: 'slow', bg: '#152036', border: '#38BDF8' },
       { action: 'check', bg: '#064E3B', border: '#34D399' },
@@ -990,9 +1141,9 @@ export class MiyoMRScene {
     ];
 
     const strip = new THREE.Group();
-    strip.position.set(0.06, 0.036, 0.038);
+    strip.position.set(0.05, 0.036, 0.038);
 
-    const spacing = 0.098;
+    const spacing = 0.09;
     const startX = -((buttonConfigs.length - 1) * spacing) / 2;
 
     buttonConfigs.forEach((cfg, idx) => {
@@ -1001,7 +1152,7 @@ export class MiyoMRScene {
       btnGroup.position.set(x, 0, 0);
 
       const keyCap = new THREE.Mesh(
-        this.trackGeo(new THREE.BoxGeometry(0.09, 0.018, 0.044)),
+        this.trackGeo(new THREE.BoxGeometry(0.083, 0.018, 0.044)),
         this.ebonyMat
       );
       keyCap.castShadow = true;
@@ -1022,7 +1173,7 @@ export class MiyoMRScene {
         this.modeButtonFaceMat = topFaceMat;
       }
       const topFace = new THREE.Mesh(
-        this.trackGeo(new THREE.PlaneGeometry(0.084, 0.04)),
+        this.trackGeo(new THREE.PlaneGeometry(0.078, 0.04)),
         topFaceMat
       );
       topFace.rotation.x = -Math.PI / 2;
@@ -1031,7 +1182,7 @@ export class MiyoMRScene {
 
       // Generous collider for bare-hand fingertip poke & controller ray
       const hitMesh = new THREE.Mesh(
-        this.trackGeo(new THREE.BoxGeometry(0.094, 0.044, 0.052)),
+        this.trackGeo(new THREE.BoxGeometry(0.086, 0.044, 0.052)),
         this.trackMat(new THREE.MeshBasicMaterial({ visible: false }))
       );
       btnGroup.add(hitMesh);
@@ -1709,14 +1860,16 @@ export class MiyoMRScene {
 
       this.setStageAtmosphere('passthrough', false);
 
-      this.isPlacementMode = true;
+      this.placementTarget = 'table';
       this.isAnchoredOnTable = false;
       this.stageRoot.visible = false;
+      this.staffBoardRoot.visible = false;
+      this.wallReticleGroup.visible = false;
       this.setMiyoFeedback(
         'talking',
         isEn()
-          ? 'Look at your table; once the golden ring appears, pinch thumb and index finger to place the studio!'
-          : 'Masana bak; altın halka görününce başparmak ve işaret parmağını birleştir, stüdyoyu masana koyayım!'
+          ? 'Look at your table; once the golden ring appears, pinch thumb and index finger to place the desk!'
+          : 'Masana bak; altın halka görününce başparmak ve işaret parmağını birleştir, kumanda masasını yerleştireyim!'
       );
 
       session.addEventListener('end', () => {
@@ -1725,14 +1878,28 @@ export class MiyoMRScene {
         this.hitTestSourceRequested = false;
         this.handTrackingActive = false;
         this.reticleGroup.visible = false;
+        this.wallReticleGroup.visible = false;
+        this.handAimRayLine.visible = false;
         this.setStageAtmosphere('concert', false);
-        this.isPlacementMode = false;
+        this.placementTarget = 'none';
         this.isAnchoredOnTable = true;
         this.stageRoot.visible = true;
         this.stageRoot.position.set(0, 0, 0);
         this.stageRoot.quaternion.identity();
         this.stageTargetPos.set(0, 0, 0);
         this.stageTargetQuat.identity();
+
+        this.boardMode = 'floating';
+        this.boardHoverGlowMesh.visible = true;
+        this.boardWallBracketsGroup.visible = false;
+        this.computeFloatingBoardPose(this.boardTargetPos, this.boardTargetQuat);
+        this.boardTargetScale = BOARD_FLOAT_SCALE;
+        this.staffBoardRoot.position.copy(this.boardTargetPos);
+        this.staffBoardRoot.quaternion.copy(this.boardTargetQuat);
+        this.staffBoardRoot.scale.setScalar(this.boardTargetScale);
+        this.staffBoardRoot.visible = true;
+        this.refreshBoardButtonVisual();
+
         this.handTrackers.forEach((ht) => {
           ht.cursorMesh.visible = false;
           ht.humanHand.setVisible(false);
@@ -1780,13 +1947,13 @@ export class MiyoMRScene {
       this.virtualEnvGroup.visible = isConcert;
       this.conservatoryStage.setVisible(isConcert);
       this.scene.background = isConcert ? new THREE.Color(0x0b1221) : null;
-      this.scene.fog = isConcert ? new THREE.FogExp2(0x0b1221, 0.19) : null;
+      this.scene.fog = isConcert ? new THREE.FogExp2(0x0b1221, 0.085) : null;
       this.renderer.setClearColor(isConcert ? 0x0b1221 : 0x000000, isConcert ? 1 : 0);
     } else {
       this.virtualEnvGroup.visible = true;
       this.conservatoryStage.setVisible(isConcert);
       this.scene.background = new THREE.Color(isConcert ? 0x091020 : 0x0b1221);
-      this.scene.fog = new THREE.FogExp2(isConcert ? 0x091020 : 0x0b1221, isConcert ? 0.16 : 0.22);
+      this.scene.fog = new THREE.FogExp2(isConcert ? 0x091020 : 0x0b1221, isConcert ? 0.08 : 0.095);
       this.renderer.setClearColor(isConcert ? 0x091020 : 0x0b1221, 1);
     }
 
@@ -1809,9 +1976,131 @@ export class MiyoMRScene {
     this.setStageAtmosphere(this.stageAtmosphere === 'concert' ? 'passthrough' : 'concert', true);
   }
 
+  private computeFloatingBoardPose(outPos: THREE.Vector3, outQuat: THREE.Quaternion): void {
+    outPos.copy(BOARD_FLOAT_OFFSET).applyQuaternion(this.stageTargetQuat).add(this.stageTargetPos);
+    outQuat.copy(this.stageTargetQuat);
+  }
+
+  private refreshBoardButtonVisual(): void {
+    const info = this.actionButtonFaceMats.get('board');
+    if (!info) return;
+    const oldMap = info.mat.map;
+    const isPlacing = this.placementTarget === 'board';
+    const isWall = this.boardMode === 'wall';
+    const bg = isPlacing ? '#78350F' : isWall ? '#064E3B' : '#0F2942';
+    const border = isPlacing ? '#FBBF24' : isWall ? '#34D399' : '#38BDF8';
+    info.mat.map = createBadgeCanvasTexture(
+      this.getActionButtonLabel('board'),
+      bg,
+      '#F8F6F1',
+      border,
+      260,
+      96,
+      this.maxAniso
+    );
+    info.mat.needsUpdate = true;
+    if (oldMap) oldMap.dispose();
+  }
+
+  public setBoardFloating(): void {
+    this.placementTarget = 'none';
+    this.reticleGroup.visible = false;
+    this.wallReticleGroup.visible = false;
+    this.boardMode = 'floating';
+    this.boardHoverGlowMesh.visible = true;
+    this.boardWallBracketsGroup.visible = false;
+    this.computeFloatingBoardPose(this.boardTargetPos, this.boardTargetQuat);
+    this.boardTargetScale = BOARD_FLOAT_SCALE;
+    this.staffBoardRoot.visible = true;
+    this.refreshBoardButtonVisual();
+    pianoSynth.playSpatialPokeClick(740);
+    this.setMiyoFeedback(
+      'happy',
+      isEn()
+        ? 'The giant music whiteboard is now floating cleanly in mid-air ahead of your desk!'
+        : 'Büyük müzik tahtası artık masanın ilerisinde, havada genişçe duruyor!'
+    );
+    this.emitSnapshot();
+  }
+
+  public toggleBoardPlacementMode(): void {
+    if (this.placementTarget === 'board') {
+      this.placementTarget = 'none';
+      this.wallReticleGroup.visible = false;
+      this.refreshBoardButtonVisual();
+      this.setMiyoFeedback(
+        'idle',
+        isEn()
+          ? 'Board placement canceled. Your giant whiteboard stays right where it is.'
+          : 'Tahta yerleşimi iptal edildi. Büyük beyaz tahta olduğu yerde kaldı.'
+      );
+      this.emitSnapshot();
+      return;
+    }
+
+    this.placementTarget = 'board';
+    this.reticleGroup.visible = false;
+    this.wallReticleHasHit = false;
+    this.isMenuOpen = false;
+    this.exerciseMenuGroup.visible = false;
+    this.refreshBoardButtonVisual();
+
+    this.setMiyoFeedback(
+      'talking',
+      this.xrSession
+        ? isEn()
+          ? 'Look at any wall in your room (or open air); once the golden frame lines up, pinch to mount the giant whiteboard!'
+          : 'Odandaki bir duvara (veya istediğin boşluğa) bak; altın çerçeve yerleşince parmaklarını birleştir, büyük tahtayı oraya asayım!'
+        : isEn()
+          ? 'Click anywhere on the conservatory wall behind the desk to mount the giant whiteboard!'
+          : 'Masanın arkasındaki duvarda büyük beyaz tahtayı asmak istediğin noktaya tıkla!'
+    );
+    this.emitSnapshot();
+  }
+
+  private mountBoardAt(worldPos: THREE.Vector3, worldQuat: THREE.Quaternion, scale: number): void {
+    this.boardMode = 'wall';
+    this.placementTarget = 'none';
+    this.wallReticleGroup.visible = false;
+    this.reticleGroup.visible = false;
+    this.boardHoverGlowMesh.visible = false;
+    this.boardWallBracketsGroup.visible = true;
+    this.boardTargetPos.copy(worldPos);
+    this.boardTargetQuat.copy(worldQuat);
+    this.boardTargetScale = THREE.MathUtils.clamp(scale, BOARD_WALL_MIN_SCALE, BOARD_WALL_MAX_SCALE);
+    this.staffBoardRoot.visible = true;
+    this.refreshBoardButtonVisual();
+    pianoSynth.playMiyoMeow(0, 'happy');
+    this.setMiyoFeedback(
+      'happy',
+      isEn()
+        ? 'Mounted! Your giant whiteboard is locked on the wall while your controls stay right under your hands!'
+        : 'Harika! Büyük beyaz tahta duvara yerleşti, kumanda masası ise tam elinin altında kaldı!'
+    );
+    this.emitSnapshot();
+  }
+
+  private getStaffPointInStageLocal(
+    localX: number,
+    localY: number,
+    localZ: number,
+    out = new THREE.Vector3()
+  ): THREE.Vector3 {
+    out.set(localX, localY, localZ);
+    this.staffFrame.updateMatrixWorld(true);
+    this.stageRoot.updateMatrixWorld(true);
+    this.staffFrame.localToWorld(out);
+    this.stageRoot.worldToLocal(out);
+    return out;
+  }
+
   public togglePlacementMode(): void {
-    this.isPlacementMode = !this.isPlacementMode;
-    if (this.isPlacementMode) {
+    const entering = this.placementTarget !== 'table';
+    this.placementTarget = entering ? 'table' : 'none';
+    this.wallReticleGroup.visible = false;
+    this.refreshBoardButtonVisual();
+
+    if (entering) {
       this.setMiyoFeedback(
         'talking',
         this.xrSession
@@ -1819,12 +2108,13 @@ export class MiyoMRScene {
             ? 'Look at the new table surface and pinch your fingers when the golden ring appears.'
             : 'Yeni masa yüzeyine bak ve altın halka görününce parmağını birleştir.'
           : isEn()
-            ? 'Click the spot on the table where you want to place me and the staff!'
-            : 'Masada beni ve dizeği koymak istediğin noktaya tıkla!'
+            ? 'Click the spot on the table where you want to place the control desk!'
+            : 'Masada kumanda ünitesini koymak istediğin noktaya tıkla!'
       );
     } else {
       this.reticleGroup.visible = false;
       this.stageRoot.visible = true;
+      this.staffBoardRoot.visible = true;
       this.setMiyoFeedback(
         'idle',
         isEn()
@@ -1871,7 +2161,7 @@ export class MiyoMRScene {
     const en = isEn();
     // 1. Refresh all 3D spatial action bar buttons
     this.actionButtonFaceMats.forEach((info, action) => {
-      if (action === 'mode') return;
+      if (action === 'mode' || action === 'board') return;
       const oldMap = info.mat.map;
       info.mat.map = createBadgeCanvasTexture(
         this.getActionButtonLabel(action),
@@ -1886,6 +2176,7 @@ export class MiyoMRScene {
       if (oldMap) oldMap.dispose();
     });
     this.refreshModeButtonVisual();
+    this.refreshBoardButtonVisual();
 
     // 2. Refresh 3D exercise menu header & tiles
     if (this.menuTitleFaceMat) {
@@ -2653,33 +2944,49 @@ export class MiyoMRScene {
 
     const headMat = this.trackMat(
       new THREE.MeshPhysicalMaterial({
-        color: 0x111827,
+        color: 0x0f172a,
         emissive: emissiveHex,
-        emissiveIntensity: 0.42,
-        roughness: 0.2,
-        metalness: 0.14,
-        clearcoat: 0.9,
+        emissiveIntensity: 0.22,
+        roughness: 0.18,
+        metalness: 0.12,
+        clearcoat: 0.92,
       })
     );
-    const head = new THREE.Mesh(this.trackGeo(new THREE.SphereGeometry(0.0135, 20, 14)), headMat);
+    const head = new THREE.Mesh(this.trackGeo(new THREE.SphereGeometry(0.0138, 20, 14)), headMat);
     head.scale.set(1.26, 0.9, 0.62);
     head.rotation.z = 0.28;
     group.add(head);
 
+    // Subtle colored status halo around notehead so amber/emerald/sky/rose feedback pops on the whiteboard
+    const halo = new THREE.Mesh(
+      this.trackGeo(new THREE.TorusGeometry(0.0175, 0.0022, 10, 26)),
+      this.trackMat(
+        new THREE.MeshBasicMaterial({
+          color: emissiveHex,
+          transparent: true,
+          opacity: 0.85,
+        })
+      )
+    );
+    halo.scale.set(1.16, 0.86, 1);
+    halo.rotation.z = 0.28;
+    halo.position.z = -0.004;
+    group.add(halo);
+
     const stemDir = diatonicStep >= 4 ? -1 : 1;
     const stem = new THREE.Mesh(
-      this.trackGeo(new THREE.CylinderGeometry(0.0017, 0.0017, 0.054, 10)),
-      this.brassMat
+      this.trackGeo(new THREE.CylinderGeometry(0.0019, 0.0019, 0.056, 10)),
+      this.staffInkMat
     );
-    stem.position.set(stemDir * 0.014, stemDir * 0.027, 0);
+    stem.position.set(stemDir * 0.014, stemDir * 0.028, 0);
     group.add(stem);
 
     // Lower ledger lines (step <= -2) and Upper ledger lines (step >= 10)
     if (diatonicStep <= -2) {
       for (let ls = -2; ls >= diatonicStep; ls -= 2) {
         const ledger = new THREE.Mesh(
-          this.trackGeo(new THREE.CylinderGeometry(0.0017, 0.0017, 0.046, 10)),
-          this.brassMat
+          this.trackGeo(new THREE.CylinderGeometry(0.0019, 0.0019, 0.048, 10)),
+          this.staffInkMat
         );
         ledger.rotation.z = Math.PI / 2;
         ledger.position.set(0, (ls - diatonicStep) * STAFF_LINE_STEP_Y, -0.005);
@@ -2688,8 +2995,8 @@ export class MiyoMRScene {
     } else if (diatonicStep >= 10) {
       for (let ls = 10; ls <= diatonicStep; ls += 2) {
         const ledger = new THREE.Mesh(
-          this.trackGeo(new THREE.CylinderGeometry(0.0017, 0.0017, 0.046, 10)),
-          this.brassMat
+          this.trackGeo(new THREE.CylinderGeometry(0.0019, 0.0019, 0.048, 10)),
+          this.staffInkMat
         );
         ledger.rotation.z = Math.PI / 2;
         ledger.position.set(0, (ls - diatonicStep) * STAFF_LINE_STEP_Y, -0.005);
@@ -2889,7 +3196,7 @@ export class MiyoMRScene {
           this.acousticFX.triggerStaffWave(1.05, idx === 3 ? 0x34d399 : 0xfbbf24);
           this.acousticFX.triggerNoteBeam(
             new THREE.Vector3(-0.08 + idx * 0.1, 0.04, 0.14),
-            new THREE.Vector3(-0.02 + idx * 0.09, 0.18, -0.07),
+            this.getStaffPointInStageLocal(-0.12 + idx * 0.08, 0.02, 0.015),
             idx === 3 ? 0x34d399 : 0xfbbf24
           );
         },
@@ -2905,7 +3212,7 @@ export class MiyoMRScene {
           const norm = THREE.MathUtils.clamp((midis[0] - 60) / 24, 0, 1);
           this.acousticFX.triggerNoteBeam(
             new THREE.Vector3(-0.12 + norm * 0.32, 0.04, 0.15),
-            new THREE.Vector3(-0.04 + norm * 0.24, 0.16 + norm * 0.07, -0.07),
+            this.getStaffPointInStageLocal(-0.12 + norm * 0.24, -0.04 + norm * 0.08, 0.015),
             0xf472b6
           );
         },
@@ -2922,7 +3229,7 @@ export class MiyoMRScene {
           const norm = THREE.MathUtils.clamp((midis[0] - 58) / 24, 0, 1);
           this.acousticFX.triggerNoteBeam(
             new THREE.Vector3(-0.14 + norm * 0.36, 0.04, 0.15),
-            new THREE.Vector3(-0.06 + norm * 0.28, 0.16 + norm * 0.07, -0.07),
+            this.getStaffPointInStageLocal(-0.14 + norm * 0.28, -0.04 + norm * 0.08, 0.015),
             0x22d3ee
           );
         },
@@ -2955,7 +3262,7 @@ export class MiyoMRScene {
           const norm = THREE.MathUtils.clamp((midis[0] - 60) / 24, 0, 1);
           this.acousticFX.triggerNoteBeam(
             new THREE.Vector3(-0.14 + norm * 0.36, 0.04, 0.15),
-            new THREE.Vector3(-0.06 + norm * 0.28, 0.16 + norm * 0.07, -0.07),
+            this.getStaffPointInStageLocal(-0.14 + norm * 0.28, -0.04 + norm * 0.08, 0.015),
             0x38bdf8
           );
         },
@@ -2970,7 +3277,7 @@ export class MiyoMRScene {
             const norm = THREE.MathUtils.clamp((m - 60) / 24, 0, 1);
             this.acousticFX.triggerNoteBeam(
               new THREE.Vector3(-0.12 + norm * 0.32, 0.04, 0.16),
-              new THREE.Vector3(-0.04 + idx * 0.09, 0.16 + norm * 0.06, -0.07),
+              this.getStaffPointInStageLocal(-0.1 + idx * 0.1, -0.04 + norm * 0.08, 0.015),
               0xfbbf24
             );
           });
@@ -3090,8 +3397,12 @@ export class MiyoMRScene {
       this.updateEaselHeader(title, this.currentQuestion?.presentationBadge ?? (en ? 'Great!' : 'Harika!'));
     }
 
-    // Launch 3D Fireworks, 3D Pop-Up Stars, Confetti & Banner right above the easel!
-    this.celebrationFX.triggerFullCelebration(new THREE.Vector3(0.08, 0.2, -0.05), this.streakCount);
+    // Launch 3D Fireworks, 3D Pop-Up Stars, Confetti & Banner right above the desk & giant whiteboard!
+    const fireworkOrigin = this.getStaffPointInStageLocal(0, 0.14, 0.08).lerp(
+      new THREE.Vector3(0.04, 0.34, -0.35),
+      0.55
+    );
+    this.celebrationFX.triggerFullCelebration(fireworkOrigin, this.streakCount);
     this.emitSnapshot();
     return cancelApplause;
   }
@@ -3186,11 +3497,7 @@ export class MiyoMRScene {
         this.pianoDeckGroup.position.z + pressedKey.mesh.position.z
       );
       const norm = THREE.MathUtils.clamp((midi - 60) / 24, 0, 1);
-      const target = new THREE.Vector3(
-        -0.06 + norm * 0.34,
-        0.145 + norm * 0.085,
-        -0.075
-      );
+      const target = this.getStaffPointInStageLocal(-0.16 + norm * 0.32, -0.05 + norm * 0.1, 0.015);
       this.acousticFX.triggerNoteBeam(origin, target, pressedKey.isBlack ? 0x38bdf8 : 0xfbbf24);
     }
     if (this.currentQuestion?.kind !== 'multi_note' || this.answeredCurrent) return;
@@ -3511,11 +3818,11 @@ export class MiyoMRScene {
     this.camera.aspect = aspect;
     this.camera.updateProjectionMatrix();
     if (aspect < 0.95) {
-      this.camera.position.set(0.02, 0.5, 0.96);
+      this.camera.position.set(0.0, 0.56, 1.12);
     } else {
-      this.camera.position.set(0.02, 0.46, 0.84);
+      this.camera.position.set(0.0, 0.52, 0.98);
     }
-    this.controls.target.set(0, 0.16, 0.02);
+    this.controls.target.set(0.0, 0.27, -0.18);
     this.controls.update();
   }
 
@@ -3554,31 +3861,31 @@ export class MiyoMRScene {
 
     const headMat = this.trackMat(
       new THREE.MeshPhysicalMaterial({
-        color: locked ? 0x263248 : 0x111827,
-        emissive: locked ? 0xf59e0b : 0x38bdf8,
-        emissiveIntensity: locked ? 0.38 : 0.28,
-        roughness: 0.2,
-        metalness: 0.15,
-        clearcoat: 0.9,
+        color: 0x0f172a,
+        emissive: locked ? 0xf59e0b : 0x0284c7,
+        emissiveIntensity: locked ? 0.34 : 0.26,
+        roughness: 0.18,
+        metalness: 0.14,
+        clearcoat: 0.92,
       })
     );
-    const head = new THREE.Mesh(this.trackGeo(new THREE.SphereGeometry(0.0135, 20, 14)), headMat);
+    const head = new THREE.Mesh(this.trackGeo(new THREE.SphereGeometry(0.0138, 20, 14)), headMat);
     head.scale.set(1.26, 0.9, 0.62);
     head.rotation.z = 0.28;
     group.add(head);
 
     const stemDir = diatonicStep >= 4 ? -1 : 1;
     const stem = new THREE.Mesh(
-      this.trackGeo(new THREE.CylinderGeometry(0.0017, 0.0017, 0.054, 10)),
-      this.brassMat
+      this.trackGeo(new THREE.CylinderGeometry(0.0019, 0.0019, 0.056, 10)),
+      this.staffInkMat
     );
-    stem.position.set(stemDir * 0.014, stemDir * 0.027, 0);
+    stem.position.set(stemDir * 0.014, stemDir * 0.028, 0);
     group.add(stem);
 
     if (diatonicStep <= -2) {
       const ledger = new THREE.Mesh(
-        this.trackGeo(new THREE.CylinderGeometry(0.0017, 0.0017, 0.046, 10)),
-        this.brassMat
+        this.trackGeo(new THREE.CylinderGeometry(0.0019, 0.0019, 0.048, 10)),
+        this.staffInkMat
       );
       ledger.rotation.z = Math.PI / 2;
       ledger.position.z = -0.004;
@@ -3589,7 +3896,7 @@ export class MiyoMRScene {
       group.scale.setScalar(1.36);
       pianoSynth.playNote(midi, 0.85, 0, 0.75);
       this.celebrationFX.triggerMiniSpark(
-        new THREE.Vector3(0.11 + STAFF_SLOT_X[slotIndex], 0.165 + this.stepToLocalY(diatonicStep), -0.08),
+        this.getStaffPointInStageLocal(STAFF_SLOT_X[slotIndex], this.stepToLocalY(diatonicStep), 0.02),
         0x38bdf8
       );
     }
@@ -3686,7 +3993,15 @@ export class MiyoMRScene {
         const action = target.payload as SpatialButtonAction;
         if (action === 'menu') this.toggleExerciseMenu();
         else if (action === 'mode') this.toggleMode();
-        else if (action === 'listen') this.playCurrentAudio('default');
+        else if (action === 'board') {
+          if (this.placementTarget === 'board') {
+            this.toggleBoardPlacementMode();
+          } else if (this.boardMode === 'wall') {
+            this.setBoardFloating();
+          } else {
+            this.toggleBoardPlacementMode();
+          }
+        } else if (action === 'listen') this.playCurrentAudio('default');
         else if (action === 'slow') {
           if (this.currentQuestion?.kind === 'dictation' || this.exerciseId === 'free') {
             this.playUserPlacedNotes();
@@ -3778,13 +4093,14 @@ export class MiyoMRScene {
     this.staffFrame.worldToLocal(_localPos);
 
     const nearStaff =
-      Math.abs(_localPos.z) < 0.2 &&
-      _localPos.x > -0.17 &&
-      _localPos.x < 0.21 &&
-      _localPos.y > -0.14 &&
-      _localPos.y < 0.16;
+      Math.abs(_localPos.z) < 0.26 &&
+      _localPos.x > -0.18 &&
+      _localPos.x < 0.22 &&
+      _localPos.y > -0.15 &&
+      _localPos.y < 0.17;
 
     if (nearStaff) {
+      drag.mesh.scale.setScalar(this.staffBoardRoot.scale.x * 0.92);
       let bestSlot = 0;
       let bestDist = Infinity;
       const isDictation = this.currentQuestion?.kind === 'dictation';
@@ -3828,6 +4144,7 @@ export class MiyoMRScene {
         pianoSynth.playNote(previewMidi, 0.34, 0, 0.45);
       }
     } else {
+      drag.mesh.scale.setScalar(1.18);
       drag.snappedSlot = null;
       drag.snappedStep = null;
       this.ghostNoteGroup.visible = false;
@@ -3837,6 +4154,7 @@ export class MiyoMRScene {
   private finishNoteDrag(drag: DraggedNoteState): void {
     this.scene.remove(drag.mesh);
     this.ghostNoteGroup.visible = false;
+    this.handAimRayLine.visible = false;
 
     if (drag.snappedSlot !== null && drag.snappedStep !== null) {
       this.placeNoteOnStaff(drag.snappedSlot, drag.snappedStep, false, true);
@@ -3844,8 +4162,8 @@ export class MiyoMRScene {
       this.setMiyoFeedback(
         'idle',
         isEn()
-          ? 'Bring the note a little closer to the staff and it will snap magnetically onto the golden lines!'
-          : 'Notayı dizeğin biraz daha yakınına bırakırsan altın çizgiye mıknatıs gibi oturur!'
+          ? 'Point or bring the note onto the giant whiteboard and it will snap magnetically onto the staff!'
+          : 'Notayı büyük beyaz tahtadaki dizeğe doğru tutup bırakırsan çizgiye mıknatıs gibi oturur!'
       );
     }
   }
@@ -3857,26 +4175,41 @@ export class MiyoMRScene {
       const dx = _vec3B.x - worldPos.x;
       const dz = _vec3B.z - worldPos.z;
       const yaw = Math.atan2(dx, dz);
-      this.stageTargetQuat.setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+      this.stageTargetQuat.setFromAxisAngle(_upVec, yaw);
     } else {
       this.stageTargetQuat.identity();
     }
 
-    if (!this.stageRoot.visible) {
+    const firstAnchor = !this.stageRoot.visible;
+    if (firstAnchor) {
       this.stageRoot.position.copy(this.stageTargetPos);
       this.stageRoot.quaternion.copy(this.stageTargetQuat);
     }
 
+    // If the giant whiteboard is in floating mode, smoothly position it farther behind the desk
+    if (this.boardMode === 'floating') {
+      this.computeFloatingBoardPose(this.boardTargetPos, this.boardTargetQuat);
+      this.boardTargetScale = BOARD_FLOAT_SCALE;
+      if (firstAnchor || !this.staffBoardRoot.visible) {
+        this.staffBoardRoot.position.copy(this.boardTargetPos);
+        this.staffBoardRoot.quaternion.copy(this.boardTargetQuat);
+        this.staffBoardRoot.scale.setScalar(this.boardTargetScale);
+      }
+    }
+
     this.stageRoot.visible = true;
+    this.staffBoardRoot.visible = true;
     this.isAnchoredOnTable = true;
-    this.isPlacementMode = false;
+    this.placementTarget = 'none';
     this.reticleGroup.visible = false;
+    this.wallReticleGroup.visible = false;
+    this.refreshBoardButtonVisual();
     pianoSynth.playMiyoMeow(0, 'happy');
     this.setMiyoFeedback(
       'happy',
       isEn()
-        ? 'Meow! We’re set on your table! Tap ☰ Levels with your finger to choose any exercise!'
-        : 'Miyav! Masana yerleştik! Parmağınla ☰ Seviyeler tuşuna dokunup tüm egzersizleri seçebilirsin!'
+        ? 'Meow! Desk is under your hands and the giant whiteboard floats ahead! Tap 🪧 Wall anytime to mount it on a wall.'
+        : 'Miyav! Kumanda masası elinin altında, büyük beyaz tahta ise karşında! İstersen 🪧 Duvar tuşuyla tahtayı odanın duvarına asabilirsin.'
     );
     this.emitSnapshot();
   }
@@ -3885,10 +4218,11 @@ export class MiyoMRScene {
    * Hand-First WebXR Tracking:
    * - Renders glowing articulated 25-joint bare hand meshes
    * - Supports direct index-finger POKE on all 3D buttons, menu tiles, A/B/C/D pads, 3D piano keys, 3D drum pad, and Miyo!
-   * - Supports thumb-index PINCH to grab 3D notes onto the staff or confirm table placement!
+   * - Supports thumb-index PINCH to grab 3D notes onto the giant whiteboard (including distant ray-aim!) or confirm table/wall placement!
    */
   private updateXRHandTracking(): void {
     let anyHandVisible = false;
+    let anyDistantDrag = false;
     const pokables = this.getActivePokables();
 
     for (let i = 0; i < this.handTrackers.length; i++) {
@@ -3926,8 +4260,8 @@ export class MiyoMRScene {
         tracker.cursorMat.opacity = isActiveTouch ? 0.88 : 0.34;
       }
 
-      // 1. Direct Index-Finger POKE detection when not dragging a note & not in table placement
-      if (!this.isPlacementMode && !tracker.heldNote) {
+      // 1. Direct Index-Finger POKE detection when not dragging a note & not in placement mode
+      if (this.placementTarget === 'none' && !tracker.heldNote) {
         let pokedTarget: PokableTarget | null = null;
         for (const target of pokables) {
           // Convert fingertip world position into the button's local bounding box!
@@ -3957,7 +4291,7 @@ export class MiyoMRScene {
         }
       }
 
-      // 2. Thumb-Index PINCH detection (table placement + note tray grab-and-drop)
+      // 2. Thumb-Index PINCH detection (table/wall placement + distant note tray grab-and-drop)
       const wasPinching = tracker.pinching;
       if (!wasPinching && pinchDist < 0.026) {
         tracker.pinching = true;
@@ -3969,9 +4303,35 @@ export class MiyoMRScene {
           tracker.heldNote = null;
         }
       } else if (tracker.pinching && tracker.heldNote) {
-        this.updateDraggedNotePosition(tracker.heldNote, _vec3C);
+        // If giant whiteboard is across the room/wall, cast eye-through-hand ray onto the board plane
+        this.staffFrame.getWorldPosition(_vec3D);
+        const distToBoard = _vec3C.distanceTo(_vec3D);
+        if (distToBoard > 0.52) {
+          this.camera.getWorldPosition(_vec3A);
+          _vec3B.subVectors(_vec3C, _vec3A).normalize();
+          _raycaster.ray.origin.copy(_vec3A);
+          _raycaster.ray.direction.copy(_vec3B);
+          this.computeStaffDragPlane();
+          if (_raycaster.ray.intersectPlane(_dragPlane, _hitPoint)) {
+            this.updateDraggedNotePosition(tracker.heldNote, _hitPoint);
+            this.handAimRayPositions[0] = _vec3C.x;
+            this.handAimRayPositions[1] = _vec3C.y;
+            this.handAimRayPositions[2] = _vec3C.z;
+            this.handAimRayPositions[3] = _hitPoint.x;
+            this.handAimRayPositions[4] = _hitPoint.y;
+            this.handAimRayPositions[5] = _hitPoint.z;
+            (this.handAimRayLine.geometry.attributes.position as THREE.BufferAttribute).needsUpdate = true;
+            anyDistantDrag = true;
+          } else {
+            this.updateDraggedNotePosition(tracker.heldNote, _vec3C);
+          }
+        } else {
+          this.updateDraggedNotePosition(tracker.heldNote, _vec3C);
+        }
       }
     }
+
+    this.handAimRayLine.visible = anyDistantDrag;
 
     if (anyHandVisible !== this.handTrackingActive) {
       this.handTrackingActive = anyHandVisible;
@@ -3980,9 +4340,16 @@ export class MiyoMRScene {
   }
 
   private onHandPinchStart(handIdx: number, tracker: HandTrackerState, pinchWorldPos: THREE.Vector3): void {
-    if (this.isPlacementMode && this.reticleHasHit) {
+    if (this.placementTarget === 'table' && this.reticleHasHit) {
       this.reticleGroup.getWorldPosition(_vec3A);
       this.anchorStageAt(_vec3A, true);
+      return;
+    }
+
+    if (this.placementTarget === 'board' && this.wallReticleHasHit) {
+      this.wallReticleGroup.getWorldPosition(_vec3A);
+      this.wallReticleGroup.getWorldQuaternion(_quat);
+      this.mountBoardAt(_vec3A, _quat, this.wallReticleTargetScale);
       return;
     }
 
@@ -4009,9 +4376,16 @@ export class MiyoMRScene {
   }
 
   private onXRControllerSelectStart(idx: number): void {
-    if (this.isPlacementMode && this.reticleHasHit) {
+    if (this.placementTarget === 'table' && this.reticleHasHit) {
       this.reticleGroup.getWorldPosition(_vec3A);
       this.anchorStageAt(_vec3A, true);
+      return;
+    }
+
+    if (this.placementTarget === 'board' && this.wallReticleHasHit) {
+      this.wallReticleGroup.getWorldPosition(_vec3A);
+      this.wallReticleGroup.getWorldQuaternion(_quat);
+      this.mountBoardAt(_vec3A, _quat, this.wallReticleTargetScale);
       return;
     }
 
@@ -4083,12 +4457,30 @@ export class MiyoMRScene {
     _pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
   }
 
+  private computeDesktopWallHitPose(
+    hitPoint: THREE.Vector3,
+    outPos: THREE.Vector3,
+    outQuat: THREE.Quaternion
+  ): number {
+    // Curved conservatory rear wall is centered at (0, y, 0.15); face inward toward desk center
+    const clampedY = THREE.MathUtils.clamp(hitPoint.y, 0.42, 1.08);
+    const nx = -hitPoint.x;
+    const nz = 0.15 - hitPoint.z;
+    const len = Math.max(0.001, Math.hypot(nx, nz));
+    const ux = nx / len;
+    const uz = nz / len;
+    outPos.set(hitPoint.x + ux * 0.04, clampedY, hitPoint.z + uz * 0.04);
+    const yaw = Math.atan2(ux, uz);
+    outQuat.setFromAxisAngle(_upVec, yaw);
+    return BOARD_WALL_DEFAULT_SCALE;
+  }
+
   private readonly handlePointerDown = (e: PointerEvent): void => {
     if (this.xrSession) return;
     this.updatePointerNdc(e);
     _raycaster.setFromCamera(_pointerNdc, this.camera);
 
-    if (this.isPlacementMode) {
+    if (this.placementTarget === 'table') {
       const tableHits = _raycaster.intersectObject(this.virtualTableHitMesh, false);
       if (tableHits.length > 0) {
         _vec3A.copy(tableHits[0].point);
@@ -4096,6 +4488,20 @@ export class MiyoMRScene {
         _vec3A.z = THREE.MathUtils.clamp(_vec3A.z, -0.24, 0.24);
         _vec3A.y = 0;
         this.anchorStageAt(_vec3A, false);
+      }
+      return;
+    }
+
+    if (this.placementTarget === 'board') {
+      const wallHits = _raycaster.intersectObject(this.virtualWallHitMesh, false);
+      if (wallHits.length > 0) {
+        const scale = this.computeDesktopWallHitPose(wallHits[0].point, _vec3A, _quat);
+        this.mountBoardAt(_vec3A, _quat, scale);
+      } else {
+        // Fallback: mount centered on the conservatory back wall
+        _vec3A.set(0, 0.72, -2.14);
+        _quat.identity();
+        this.mountBoardAt(_vec3A, _quat, BOARD_WALL_DEFAULT_SCALE);
       }
       return;
     }
@@ -4138,7 +4544,7 @@ export class MiyoMRScene {
     this.updatePointerNdc(e);
     _raycaster.setFromCamera(_pointerNdc, this.camera);
 
-    if (this.isPlacementMode) {
+    if (this.placementTarget === 'table') {
       const tableHits = _raycaster.intersectObject(this.virtualTableHitMesh, false);
       if (tableHits.length > 0) {
         this.reticleGroup.visible = true;
@@ -4148,6 +4554,21 @@ export class MiyoMRScene {
           THREE.MathUtils.clamp(tableHits[0].point.z, -0.24, 0.24)
         );
         this.reticleHasHit = true;
+      }
+      return;
+    }
+
+    if (this.placementTarget === 'board') {
+      const wallHits = _raycaster.intersectObject(this.virtualWallHitMesh, false);
+      if (wallHits.length > 0) {
+        const scale = this.computeDesktopWallHitPose(wallHits[0].point, _vec3A, _quat);
+        this.wallReticleGroup.visible = true;
+        this.wallReticleGroup.position.copy(_vec3A);
+        this.wallReticleGroup.quaternion.copy(_quat);
+        this.wallReticleGroup.scale.setScalar(scale);
+        this.wallReticleTargetScale = scale;
+        this.wallReticleHasHit = true;
+        this.renderer.domElement.style.cursor = 'crosshair';
       }
       return;
     }
@@ -4236,7 +4657,7 @@ export class MiyoMRScene {
         }).catch(() => {});
       }
 
-      if (this.isPlacementMode && this.hitTestSource && refSpace) {
+      if (this.placementTarget === 'table' && this.hitTestSource && refSpace) {
         const hitResults = xrFrame.getHitTestResults(this.hitTestSource);
         if (hitResults.length > 0) {
           const pose = hitResults[0].getPose(refSpace);
@@ -4253,6 +4674,64 @@ export class MiyoMRScene {
           this.reticleGroup.visible = false;
           this.reticleHasHit = false;
         }
+      } else if (this.placementTarget === 'board') {
+        // Scan for real vertical room walls via WebXR hit-test; fall back to crisp mid-air floating placement
+        let matchedWall = false;
+        if (this.hitTestSource && refSpace) {
+          const hitResults = xrFrame.getHitTestResults(this.hitTestSource);
+          for (let h = 0; h < hitResults.length; h++) {
+            const pose = hitResults[h].getPose(refSpace);
+            if (!pose) continue;
+            _quat.set(
+              pose.transform.orientation.x,
+              pose.transform.orientation.y,
+              pose.transform.orientation.z,
+              pose.transform.orientation.w
+            );
+            // WebXR hit-test surface normal is local +Y; vertical wall => |normal.y| < 0.45
+            _vec3A.set(0, 1, 0).applyQuaternion(_quat);
+            if (Math.abs(_vec3A.y) < 0.45) {
+              _vec3B.set(_vec3A.x, 0, _vec3A.z).normalize();
+              _vec3C.set(pose.transform.position.x, pose.transform.position.y, pose.transform.position.z);
+              this.camera.getWorldPosition(_vec3D);
+              if (_vec3D.sub(_vec3C).dot(_vec3B) < 0) {
+                _vec3B.negate();
+              }
+              const yaw = Math.atan2(_vec3B.x, _vec3B.z);
+              _quatB.setFromAxisAngle(_upVec, yaw);
+
+              this.wallReticleGroup.visible = true;
+              this.wallReticleGroup.position.copy(_vec3C).addScaledVector(_vec3B, 0.025);
+              this.wallReticleGroup.quaternion.copy(_quatB);
+              const distFromDesk = this.stageRoot.position.distanceTo(_vec3C);
+              this.wallReticleTargetScale = THREE.MathUtils.clamp(
+                distFromDesk * 1.45,
+                BOARD_WALL_MIN_SCALE,
+                BOARD_WALL_MAX_SCALE
+              );
+              this.wallReticleGroup.scale.setScalar(this.wallReticleTargetScale);
+              this.wallReticleHasHit = true;
+              matchedWall = true;
+              break;
+            }
+          }
+        }
+
+        if (!matchedWall) {
+          // Smooth mid-air room preview 1.9m ahead of the user's gaze so they can pin it anywhere in the room
+          this.camera.getWorldPosition(_vec3A);
+          this.camera.getWorldDirection(_vec3B);
+          _vec3C.copy(_vec3A).addScaledVector(_vec3B, 1.9);
+          _vec3C.y = Math.max(this.stageRoot.position.y + 0.42, _vec3C.y);
+          const yaw = Math.atan2(_vec3A.x - _vec3C.x, _vec3A.z - _vec3C.z);
+          _quatB.setFromAxisAngle(_upVec, yaw);
+          this.wallReticleGroup.visible = true;
+          this.wallReticleGroup.position.copy(_vec3C);
+          this.wallReticleGroup.quaternion.copy(_quatB);
+          this.wallReticleTargetScale = BOARD_FLOAT_SCALE;
+          this.wallReticleGroup.scale.setScalar(this.wallReticleTargetScale);
+          this.wallReticleHasHit = true;
+        }
       }
 
       this.updateXRHandTracking();
@@ -4261,11 +4740,22 @@ export class MiyoMRScene {
       this.controls.update();
     }
 
-    // 2. Smoothly glide stageRoot to anchored table pose
+    // 2. Smoothly glide stageRoot (desk under hands) & decoupled staffBoardRoot (giant wall/floating whiteboard)
+    const glideK = 1 - Math.exp(-8 * dt);
     if (this.stageRoot.visible) {
-      const k = 1 - Math.exp(-8 * dt);
-      this.stageRoot.position.lerp(this.stageTargetPos, k);
-      this.stageRoot.quaternion.slerp(this.stageTargetQuat, k);
+      this.stageRoot.position.lerp(this.stageTargetPos, glideK);
+      this.stageRoot.quaternion.slerp(this.stageTargetQuat, glideK);
+    }
+    if (this.staffBoardRoot.visible) {
+      this.staffBoardRoot.position.lerp(this.boardTargetPos, glideK);
+      this.staffBoardRoot.quaternion.slerp(this.boardTargetQuat, glideK);
+      const nextScale = THREE.MathUtils.damp(this.staffBoardRoot.scale.x, this.boardTargetScale, 8, dt);
+      this.staffBoardRoot.scale.setScalar(nextScale);
+      if (this.boardMode === 'floating') {
+        this.staffFrame.position.y = Math.sin(elapsed * 1.4) * 0.004;
+      } else {
+        this.staffFrame.position.y = THREE.MathUtils.damp(this.staffFrame.position.y, 0, 10, dt);
+      }
     }
 
     // 3. Animate 3D Scottish Fold Miyo Sculpture, Conservatory Dust Motes & Acoustic FX
@@ -4376,7 +4866,9 @@ export class MiyoMRScene {
       miyoMood: this.miyoMood,
       miyoSpeech: this.miyoSpeech,
       isAnchoredOnTable: this.isAnchoredOnTable,
-      isPlacementMode: this.isPlacementMode,
+      isPlacementMode: this.placementTarget === 'table',
+      isBoardPlacementMode: this.placementTarget === 'board',
+      boardMode: this.boardMode,
       isMenuOpen: this.isMenuOpen,
       isXRSessionActive: Boolean(this.xrSession),
       isXRSupported: this.isXRSupported,

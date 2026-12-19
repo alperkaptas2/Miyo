@@ -117,24 +117,18 @@ export class MRHologramRhythmPanel {
     const H = 560;
     ctx.clearRect(0, 0, W, H);
 
-    // Translucent holographic midnight-sapphire glass backdrop
+    // Warm ceramic conservatory whiteboard surface
     const bgGrad = ctx.createLinearGradient(0, 0, W, H);
-    bgGrad.addColorStop(0, 'rgba(12, 24, 48, 0.94)');
-    bgGrad.addColorStop(0.5, 'rgba(15, 29, 56, 0.92)');
-    bgGrad.addColorStop(1, 'rgba(10, 20, 42, 0.95)');
+    bgGrad.addColorStop(0, '#FAF8F3');
+    bgGrad.addColorStop(0.5, '#F5F2EA');
+    bgGrad.addColorStop(1, '#EFECE3');
     ctx.fillStyle = bgGrad;
-    ctx.strokeStyle = this.revealed ? 'rgba(52, 211, 153, 0.72)' : 'rgba(56, 189, 248, 0.52)';
-    ctx.lineWidth = 4;
+    ctx.strokeStyle = this.revealed ? '#059669' : '#CBD5E1';
+    ctx.lineWidth = 5;
     ctx.beginPath();
-    ctx.roundRect(10, 10, W - 20, H - 20, 28);
+    ctx.roundRect(10, 10, W - 20, H - 20, 22);
     ctx.fill();
     ctx.stroke();
-
-    // Subtle holographic scanline sheen
-    ctx.fillStyle = 'rgba(56, 189, 248, 0.045)';
-    for (let sy = 28; sy < H - 28; sy += 16) {
-      ctx.fillRect(16, sy, W - 32, 2);
-    }
 
     if (this.activeMeasure) {
       this.drawTimeSignatureMeasure(ctx, W, H, this.activeMeasure);
@@ -155,30 +149,30 @@ export class MRHologramRhythmPanel {
     const leftX = 76;
     const rightX = W - 72;
 
-    // Header badge inside hologram
-    ctx.fillStyle = '#38BDF8';
+    // Header badge inside whiteboard
+    ctx.fillStyle = '#1E3A8A';
     ctx.font = '700 28px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     ctx.fillText(
       isEn()
-        ? `HOLOGRAPHIC METER ANALYSIS · ${data.difficultyLabel.toUpperCase()}`
-        : `HOLOGRAFİK ÖLÇÜ ANALİZİ · ${data.difficultyLabel.toUpperCase()}`,
+        ? `METER ANALYSIS · ${data.difficultyLabel.toUpperCase()}`
+        : `ÖLÇÜ ANALİZİ · ${data.difficultyLabel.toUpperCase()}`,
       48,
       34
     );
 
     if (this.revealed) {
-      ctx.fillStyle = '#34D399';
+      ctx.fillStyle = '#047857';
       ctx.textAlign = 'right';
       ctx.fillText(`✓ ${data.timeSignature} (${data.mathProof})`, W - 48, 34);
     }
 
-    // Five-line conservatory musical staff
+    // Five-line conservatory musical staff in crisp charcoal ink
     const lineSpacing = 26;
     const midLineY = staffY; // Line 3 (middle line)
-    ctx.strokeStyle = 'rgba(251, 191, 36, 0.42)';
-    ctx.lineWidth = 2.6;
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 2.8;
     for (let i = -2; i <= 2; i++) {
       const ly = midLineY + i * lineSpacing;
       ctx.beginPath();
@@ -187,26 +181,26 @@ export class MRHologramRhythmPanel {
       ctx.stroke();
     }
     // Left single barline spanning all 5 staff lines
-    ctx.fillStyle = '#FCD34D';
+    ctx.fillStyle = '#0F172A';
     ctx.fillRect(leftX, midLineY - 2 * lineSpacing, 4, 4 * lineSpacing);
 
     // Left neutral percussion clef (twin vertical bars centered on 5-line staff)
-    ctx.fillStyle = '#FCD34D';
+    ctx.fillStyle = '#0F172A';
     ctx.fillRect(leftX + 18, staffY - 28, 11, 56);
     ctx.fillRect(leftX + 36, staffY - 28, 11, 56);
 
     // Mystery "?" or Revealed Time Signature Box
     const tsX = leftX + 122;
     ctx.save();
-    ctx.fillStyle = this.revealed ? 'rgba(16, 185, 129, 0.2)' : 'rgba(245, 158, 11, 0.16)';
-    ctx.strokeStyle = this.revealed ? '#34D399' : '#FBBF24';
+    ctx.fillStyle = this.revealed ? 'rgba(16, 185, 129, 0.14)' : 'rgba(217, 119, 6, 0.12)';
+    ctx.strokeStyle = this.revealed ? '#059669' : '#D97706';
     ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.roundRect(tsX - 42, staffY - 72, 84, 144, 18);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = this.revealed ? '#6EE7B7' : '#FEF08A';
+    ctx.fillStyle = this.revealed ? '#065F46' : '#B45309';
     ctx.font = '800 58px Georgia, serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -216,14 +210,14 @@ export class MRHologramRhythmPanel {
       ctx.fillText(den, tsX, staffY + 32);
     } else {
       ctx.fillText('?', tsX, staffY - 28);
-      ctx.fillStyle = '#94A3B8';
+      ctx.fillStyle = '#334155';
       ctx.font = '700 48px Georgia, serif';
       ctx.fillText('4', tsX, staffY + 32);
     }
     ctx.restore();
 
     // Closing conservatory double barline spanning all 5 staff lines
-    ctx.fillStyle = '#FCD34D';
+    ctx.fillStyle = '#0F172A';
     ctx.fillRect(rightX - 24, midLineY - 2 * lineSpacing, 5, 4 * lineSpacing);
     ctx.fillRect(rightX - 12, midLineY - 2 * lineSpacing, 12, 4 * lineSpacing);
 
@@ -259,11 +253,11 @@ export class MRHologramRhythmPanel {
       group.items.forEach((item, idx) => {
         const x = itemXs[idx];
         const isCurrent = itemIndices[idx] === this.activeNoteIndex;
-        const noteColor = isCurrent ? '#34D399' : '#F8F6F1';
+        const noteColor = isCurrent ? '#059669' : '#0F172A';
 
         if (item.value === 'quarter_rest') {
           ctx.save();
-          ctx.strokeStyle = '#94A3B8';
+          ctx.strokeStyle = '#334155';
           ctx.lineWidth = 5.5;
           ctx.lineCap = 'round';
           ctx.lineJoin = 'round';
@@ -281,12 +275,12 @@ export class MRHologramRhythmPanel {
         const hollow = isHollow(item.value);
         const dotted = isDotted(item.value);
 
-        // Vertical holographic playhead beam behind active note
+        // Vertical playhead highlight behind active note
         if (isCurrent) {
           const glowGrad = ctx.createLinearGradient(x, staffY - 175, x, staffY + 85);
-          glowGrad.addColorStop(0, 'rgba(52, 211, 153, 0)');
-          glowGrad.addColorStop(0.5, 'rgba(52, 211, 153, 0.34)');
-          glowGrad.addColorStop(1, 'rgba(52, 211, 153, 0)');
+          glowGrad.addColorStop(0, 'rgba(16, 185, 129, 0)');
+          glowGrad.addColorStop(0.5, 'rgba(16, 185, 129, 0.24)');
+          glowGrad.addColorStop(1, 'rgba(16, 185, 129, 0)');
           ctx.fillStyle = glowGrad;
           ctx.fillRect(x - 26, staffY - 175, 52, 260);
         }
@@ -298,7 +292,7 @@ export class MRHologramRhythmPanel {
         ctx.beginPath();
         ctx.ellipse(0, 0, hollow ? 20 : 18, 13.5, 0, 0, Math.PI * 2);
         if (hollow) {
-          ctx.fillStyle = 'rgba(15, 29, 56, 0.95)';
+          ctx.fillStyle = '#FAF8F3';
           ctx.fill();
           ctx.strokeStyle = noteColor;
           ctx.lineWidth = 5.5;
@@ -311,7 +305,7 @@ export class MRHologramRhythmPanel {
 
         // Augmentation dot
         if (dotted) {
-          ctx.fillStyle = isCurrent ? '#34D399' : '#FBBF24';
+          ctx.fillStyle = isCurrent ? '#059669' : '#B45309';
           ctx.beginPath();
           ctx.arc(x + 31, staffY - 12, 6, 0, Math.PI * 2);
           ctx.fill();
@@ -343,7 +337,7 @@ export class MRHologramRhythmPanel {
       if (beamable) {
         const firstStemX = itemXs[0] + 16;
         const lastStemX = itemXs[itemXs.length - 1] + 16;
-        ctx.fillStyle = groupActive ? '#34D399' : '#F8F6F1';
+        ctx.fillStyle = groupActive ? '#059669' : '#0F172A';
         ctx.fillRect(firstStemX - 2, stemTopY, lastStemX - firstStemX + 4, 12);
 
         // Secondary 16th beams
@@ -370,7 +364,7 @@ export class MRHologramRhythmPanel {
         const midX = (bx1 + bx2) * 0.5;
         const by = stemTopY - 34;
 
-        ctx.strokeStyle = '#38BDF8';
+        ctx.strokeStyle = '#0284C7';
         ctx.lineWidth = 3.5;
         ctx.beginPath();
         ctx.moveTo(bx1, by + 16);
@@ -381,7 +375,7 @@ export class MRHologramRhythmPanel {
         ctx.lineTo(bx2, by + 16);
         ctx.stroke();
 
-        ctx.fillStyle = '#7DD3FC';
+        ctx.fillStyle = '#0369A1';
         ctx.font = '800 32px Georgia, serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -391,15 +385,15 @@ export class MRHologramRhythmPanel {
       // Post-answer beat value breakdown pill beneath each group
       if (this.revealed) {
         const midX = (itemXs[0] + itemXs[itemXs.length - 1]) * 0.5;
-        ctx.fillStyle = 'rgba(16, 185, 129, 0.22)';
-        ctx.strokeStyle = 'rgba(52, 211, 153, 0.7)';
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.14)';
+        ctx.strokeStyle = '#059669';
         ctx.lineWidth = 2.5;
         ctx.beginPath();
         ctx.roundRect(midX - 52, staffY + 62, 104, 42, 12);
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = '#6EE7B7';
+        ctx.fillStyle = '#065F46';
         ctx.font = '700 24px monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -410,7 +404,7 @@ export class MRHologramRhythmPanel {
     }
 
     // Bottom hint line
-    ctx.fillStyle = '#94A3B8';
+    ctx.fillStyle = '#475569';
     ctx.font = '600 24px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
@@ -455,7 +449,7 @@ export class MRHologramRhythmPanel {
     const leftX = 96;
     const rightX = W - 96;
 
-    ctx.fillStyle = '#2DD4BF';
+    ctx.fillStyle = '#0F766E';
     ctx.font = '700 28px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
@@ -468,7 +462,7 @@ export class MRHologramRhythmPanel {
     );
 
     // Beat Timeline Grid
-    ctx.strokeStyle = 'rgba(45, 212, 191, 0.55)';
+    ctx.strokeStyle = '#0F766E';
     ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.moveTo(leftX, staffY);
@@ -478,7 +472,7 @@ export class MRHologramRhythmPanel {
     const span = rightX - leftX;
     for (let b = 0; b <= pattern.beatsPerMeasure; b++) {
       const bx = leftX + (b / pattern.beatsPerMeasure) * span;
-      ctx.strokeStyle = b === 0 || b === pattern.beatsPerMeasure ? '#FCD34D' : 'rgba(148, 163, 184, 0.45)';
+      ctx.strokeStyle = b === 0 || b === pattern.beatsPerMeasure ? '#0F172A' : '#94A3B8';
       ctx.lineWidth = b === 0 || b === pattern.beatsPerMeasure ? 5 : 2.5;
       ctx.beginPath();
       ctx.moveTo(bx, staffY - 56);
@@ -486,7 +480,7 @@ export class MRHologramRhythmPanel {
       ctx.stroke();
 
       if (b < pattern.beatsPerMeasure) {
-        ctx.fillStyle = '#94A3B8';
+        ctx.fillStyle = '#475569';
         ctx.font = '700 28px monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'top';
@@ -494,7 +488,7 @@ export class MRHologramRhythmPanel {
       }
     }
 
-    // Draw glowing pulse nodes for each rhythm hit beat
+    // Draw pulse nodes for each rhythm hit beat
     pattern.hitBeats.forEach((beat, idx) => {
       const hx = leftX + (beat / pattern.beatsPerMeasure) * span;
       const isCurrent = idx === this.activeNoteIndex;
@@ -502,16 +496,16 @@ export class MRHologramRhythmPanel {
 
       if (isCurrent) {
         const grad = ctx.createRadialGradient(hx, staffY, 6, hx, staffY, 68);
-        grad.addColorStop(0, 'rgba(52, 211, 153, 0.85)');
-        grad.addColorStop(1, 'rgba(52, 211, 153, 0)');
+        grad.addColorStop(0, 'rgba(16, 185, 129, 0.52)');
+        grad.addColorStop(1, 'rgba(16, 185, 129, 0)');
         ctx.fillStyle = grad;
         ctx.beginPath();
         ctx.arc(hx, staffY, 68, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      ctx.fillStyle = isCurrent ? '#34D399' : '#F59E0B';
-      ctx.strokeStyle = '#FEF3C7';
+      ctx.fillStyle = isCurrent ? '#059669' : '#D97706';
+      ctx.strokeStyle = '#0F172A';
       ctx.lineWidth = 4;
       ctx.beginPath();
       ctx.arc(hx, staffY, radius, 0, Math.PI * 2);
@@ -520,7 +514,7 @@ export class MRHologramRhythmPanel {
     });
 
     // Bottom syllable / guide caption
-    ctx.fillStyle = this.revealed ? '#6EE7B7' : '#CBD5E1';
+    ctx.fillStyle = this.revealed ? '#065F46' : '#334155';
     ctx.font = '700 30px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';

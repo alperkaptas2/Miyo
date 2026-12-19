@@ -4,7 +4,9 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
+  Cloud,
   Crosshair,
+  Frame,
   Glasses,
   GraduationCap,
   Hand,
@@ -326,16 +328,24 @@ export const MRStudioScreen: React.FC<MRStudioScreenProps> = ({
         </div>
       )}
 
-      {/* Placement Mode Instruction */}
-      {snapshot?.isPlacementMode && (
+      {/* Placement Mode Instruction (Table Desk OR Giant Wall Whiteboard) */}
+      {(snapshot?.isPlacementMode || snapshot?.isBoardPlacementMode) && (
         <div className="pointer-events-none absolute top-14 sm:top-16 left-1/2 -translate-x-1/2 z-20 max-w-[92%] px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-[#78350F]/95 border border-[#F59E0B] text-[11px] sm:text-xs font-medium text-[#FEF3C7] text-center">
-          {snapshot.isXRSessionActive
-            ? en
-              ? 'Look at your table · Pinch thumb and index finger once the golden ring appears'
-              : 'Masana bak · Altın halka görününce başparmak ve işaret parmağını birleştir'
-            : en
-              ? 'Tap the spot on the table where you want to anchor the studio'
-              : 'Masanın üstünde sabitlemek istediğin noktaya dokun'}
+          {snapshot.isBoardPlacementMode
+            ? snapshot.isXRSessionActive
+              ? en
+                ? 'Look at a room wall (or open air) · Pinch thumb and index finger once the golden whiteboard frame aligns'
+                : 'Odandaki duvara (veya boşluğa) bak · Altın tahta çerçevesi yerleşince başparmak ve işaret parmağını birleştir'
+              : en
+                ? 'Click the spot on the rear wall where you want to mount the giant music whiteboard'
+                : 'Arkadaki duvarda büyük müzik tahtasını asmak istediğin noktaya tıkla'
+            : snapshot.isXRSessionActive
+              ? en
+                ? 'Look at your table · Pinch thumb and index finger once the golden ring appears'
+                : 'Masana bak · Altın halka görününce başparmak ve işaret parmağını birleştir'
+              : en
+                ? 'Tap the spot on the table where you want to anchor the control desk'
+                : 'Masanın üstünde kumanda ünitesini sabitlemek istediğin noktaya dokun'}
         </div>
       )}
 
@@ -375,6 +385,9 @@ export const MRStudioScreen: React.FC<MRStudioScreenProps> = ({
                   <strong>Pinch &amp; Drop:</strong> In Melodic Dictation and Free Staff, pinch notes with your thumb and index finger and drop them onto the 3D staff.
                 </li>
                 <li>
+                  <strong>Wall or Floating Whiteboard:</strong> Keep the button desk right under your hands while the giant music whiteboard floats across the room—or tap <em>🪧 Wall</em> to mount it flush on any wall!
+                </li>
+                <li>
                   <strong>Celebration FX:</strong> Correct answers light up the stage with applause, 3D fireworks, and golden stars!
                 </li>
               </ul>
@@ -395,7 +408,10 @@ export const MRStudioScreen: React.FC<MRStudioScreenProps> = ({
                 </li>
                 <li>
                   <strong>Tut ve Bırak (Pinch):</strong> Ezgi Diktesi ve Serbest Dizek&apos;te notaları
-                  başparmak-işaret parmağınla tutup 3D dizeğe bırak.
+                  başparmak-işaret parmağınla tutup karşıdaki büyük beyaz tahtaya doğrultup bırak.
+                </li>
+                <li>
+                  <strong>Duvar veya Havada Tahta:</strong> Kumanda masası elinin altında kalırken büyük beyaz dizek tahtası karşıda havada durur; <em>🪧 Duvar</em> tuşuyla odanın duvarına asabilirsin.
                 </li>
                 <li>
                   <strong>Kutlama Efektleri:</strong> Doğru bildiğinde alkışlar, 3D havai fişekler ve
@@ -666,6 +682,44 @@ export const MRStudioScreen: React.FC<MRStudioScreenProps> = ({
 
                 <button
                   type="button"
+                  onClick={() => sceneRef.current?.toggleBoardPlacementMode()}
+                  className={`min-h-[36px] px-2.5 rounded-xl border text-xs font-medium flex items-center gap-1 whitespace-nowrap ${
+                    snapshot?.isBoardPlacementMode
+                      ? 'bg-[#78350F] border-[#F59E0B] text-[#FEF3C7]'
+                      : snapshot?.boardMode === 'wall'
+                        ? 'bg-[#064E3B] border-[#34D399]/55 text-[#ECFDF5]'
+                        : 'bg-[#152036] border-[#38BDF8]/35 text-[#BAE6FD]'
+                  }`}
+                >
+                  <Frame className="w-3.5 h-3.5" />
+                  <span>
+                    {snapshot?.isBoardPlacementMode
+                      ? en
+                        ? 'Cancel Wall'
+                        : 'İptal'
+                      : snapshot?.boardMode === 'wall'
+                        ? en
+                          ? 'Move Wall'
+                          : 'Duvarı Değiştir'
+                        : en
+                          ? 'Mount on Wall'
+                          : 'Duvara As'}
+                  </span>
+                </button>
+
+                {snapshot?.boardMode === 'wall' && (
+                  <button
+                    type="button"
+                    onClick={() => sceneRef.current?.setBoardFloating()}
+                    className="min-h-[36px] px-2.5 rounded-xl border bg-[#152036] border-[#38BDF8]/35 text-[#E0F2FE] text-xs font-medium flex items-center gap-1 whitespace-nowrap"
+                  >
+                    <Cloud className="w-3.5 h-3.5 text-[#38BDF8]" />
+                    <span>{en ? 'Float Board' : 'Havada Tut'}</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
                   onClick={() => sceneRef.current?.togglePlacementMode()}
                   className={`min-h-[36px] px-2.5 rounded-xl border text-xs font-medium flex items-center gap-1 whitespace-nowrap ${
                     snapshot?.isPlacementMode
@@ -674,7 +728,7 @@ export const MRStudioScreen: React.FC<MRStudioScreenProps> = ({
                   }`}
                 >
                   <Crosshair className="w-3.5 h-3.5" />
-                  <span>{en ? 'Place Table' : 'Masa Seç'}</span>
+                  <span>{en ? 'Place Desk' : 'Masa Seç'}</span>
                 </button>
 
                 {!snapshot?.isXRSessionActive && (

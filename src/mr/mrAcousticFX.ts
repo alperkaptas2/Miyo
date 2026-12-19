@@ -92,10 +92,9 @@ export class MRAcousticFX {
       this.geometries.push(geo);
 
       const mat = new THREE.LineBasicMaterial({
-        color: 0xfde68a,
+        color: 0xd97706,
         transparent: true,
         opacity: 0,
-        blending: THREE.AdditiveBlending,
         depthWrite: false,
       });
 
@@ -116,11 +115,13 @@ export class MRAcousticFX {
   /**
    * Pulses the 5 staff wires with harmonic standing-wave ripples when any sound plays.
    */
-  public triggerStaffWave(intensity = 1.0, colorHex = 0xfbbf24): void {
+  public triggerStaffWave(intensity = 1.0, colorHex = 0xd97706): void {
     this.waveEnergy = Math.min(1.4, Math.max(this.waveEnergy, intensity));
     this.waveHueHex = colorHex;
+    const darkened =
+      colorHex === 0xfbbf24 ? 0xd97706 : colorHex === 0x34d399 ? 0x059669 : colorHex === 0x38bdf8 ? 0x0284c7 : colorHex;
     for (const w of this.staffWaves) {
-      w.mat.color.setHex(colorHex);
+      w.mat.color.setHex(darkened);
     }
   }
 

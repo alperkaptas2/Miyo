@@ -590,13 +590,13 @@ export function createClefCanvasTexture(
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    const goldGrad = ctx.createLinearGradient(0, 80, 0, 940);
-    goldGrad.addColorStop(0, '#FEF08A');
-    goldGrad.addColorStop(0.5, '#FCD34D');
-    goldGrad.addColorStop(1, '#F59E0B');
+    const inkGrad = ctx.createLinearGradient(0, 80, 0, 940);
+    inkGrad.addColorStop(0, '#0F172A');
+    inkGrad.addColorStop(0.5, '#1E293B');
+    inkGrad.addColorStop(1, '#090F1D');
 
-    ctx.strokeStyle = goldGrad;
-    ctx.fillStyle = goldGrad;
+    ctx.strokeStyle = inkGrad;
+    ctx.fillStyle = inkGrad;
 
     if (clef === 'treble') {
       // Exact calligraphic Sol Anahtarı vector from TrebleClefStaffGlyph (64×128 space):
@@ -611,9 +611,9 @@ export function createClefCanvasTexture(
       ctx.translate(ox, oy);
       ctx.scale(s, s);
 
-      // Subtle warm glow behind the brass clef
-      ctx.shadowColor = 'rgba(245, 158, 11, 0.35)';
-      ctx.shadowBlur = 10;
+      // Subtle engraved ink depth shadow on the ceramic whiteboard
+      ctx.shadowColor = 'rgba(15, 23, 42, 0.16)';
+      ctx.shadowBlur = 4;
 
       // Primary continuous calligraphic G-clef spine, upper teardrop & Sol spiral
       ctx.lineWidth = 4.3;
@@ -659,8 +659,8 @@ export function createClefCanvasTexture(
       ctx.translate(ox, oy);
       ctx.scale(s, s);
 
-      ctx.shadowColor = 'rgba(245, 158, 11, 0.35)';
-      ctx.shadowBlur = 10;
+      ctx.shadowColor = 'rgba(15, 23, 42, 0.16)';
+      ctx.shadowBlur = 4;
 
       // Thick outer pillar & thin inner bar
       ctx.fillRect(26, 56, 5.2, 48);
@@ -734,8 +734,8 @@ export function createClefCanvasTexture(
       ctx.translate(ox, oy);
       ctx.scale(s, s);
 
-      ctx.shadowColor = 'rgba(245, 158, 11, 0.35)';
-      ctx.shadowBlur = 10;
+      ctx.shadowColor = 'rgba(15, 23, 42, 0.16)';
+      ctx.shadowBlur = 4;
 
       // 1. Solid anchor comma-dot centered squarely on Line 4 (y = 68 -> 384px = Fa3)
       ctx.beginPath();
@@ -790,11 +790,14 @@ export function createAccidentalCanvasTexture(
   if (ctx) {
     ctx.scale(2, 2);
     ctx.clearRect(0, 0, 128, 160);
-    ctx.fillStyle = '#FEF08A';
+    ctx.fillStyle = '#0F172A';
+    ctx.strokeStyle = 'rgba(247, 245, 239, 0.9)';
+    ctx.lineWidth = 4;
     ctx.font = '700 108px Georgia, "Times New Roman", serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const symbol = acc === 'sharp' ? '♯' : acc === 'flat' ? '♭' : '♮';
+    ctx.strokeText(symbol, 64, 84);
     ctx.fillText(symbol, 64, 84);
   }
   const tex = new THREE.CanvasTexture(canvas);

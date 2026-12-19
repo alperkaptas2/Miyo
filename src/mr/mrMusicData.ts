@@ -109,6 +109,8 @@ export const MR_STAFF_STEPS: MRNotePaletteItem[] = MR_STAFF_STEPS_TR;
 export const MR_MIN_STAFF_STEP = -2; // C4 / Do4 (ledger line below)
 export const MR_MAX_STAFF_STEP = 10; // A5 / La5 (ledger line above)
 
+export type MRBoardPlacementMode = 'floating' | 'wall';
+
 export interface MRSceneStateSnapshot {
   exerciseId: MRExerciseId;
   mode: ExerciseMode;
@@ -121,6 +123,8 @@ export interface MRSceneStateSnapshot {
   miyoSpeech: string;
   isAnchoredOnTable: boolean;
   isPlacementMode: boolean;
+  isBoardPlacementMode: boolean;
+  boardMode: MRBoardPlacementMode;
   isMenuOpen: boolean;
   isXRSessionActive: boolean;
   isXRSupported: boolean;
