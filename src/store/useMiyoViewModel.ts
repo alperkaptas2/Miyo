@@ -217,6 +217,25 @@ export function useMiyoViewModel() {
   const [feedback, setFeedback] = useState<AnswerFeedback | null>(null);
   const [questionRetryNonce, setQuestionRetryNonce] = useState<number>(0);
   const [examSummary, setExamSummary] = useState<ExamResultSummary | null>(null);
+  const [celebrationEvent, setCelebrationEvent] = useState<{
+    nonce: number;
+    streak: number;
+    grand?: boolean;
+  } | null>(null);
+  const celebrationNonceRef = useRef<number>(0);
+
+  const triggerCorrectCelebration = useCallback(
+    (grand = false) => {
+      celebrationNonceRef.current += 1;
+      setCelebrationEvent({
+        nonce: celebrationNonceRef.current,
+        streak: grand ? Math.max(liveAnswerStreak + 1, 3) : liveAnswerStreak + 1,
+        grand,
+      });
+      pianoSynth.playFireworkCelebration();
+    },
+    [liveAnswerStreak]
+  );
 
   const levels = useMemo(() => curriculumRepository.getLevels(lang), [lang]);
   const activeLevel = useMemo(
@@ -1029,6 +1048,7 @@ export function useMiyoViewModel() {
         } else {
           pianoSynth.playCrowdApplause(0.02);
         }
+        triggerCorrectCelebration(false);
       } else {
         setMiyoMood('hint');
         setMiyoSpeech(buildWrongChoiceExplanation(currentQuestion, optionId));
@@ -1053,7 +1073,7 @@ export function useMiyoViewModel() {
         });
       }
     },
-    [currentQuestion, exerciseMode, feedback, playQuestionAudio, recordAttempt]
+    [currentQuestion, exerciseMode, feedback, playQuestionAudio, recordAttempt, triggerCorrectCelebration]
   );
 
   const togglePianoSelectionNote = useCallback(
@@ -1107,6 +1127,7 @@ export function useMiyoViewModel() {
         detail: currentQuestion.theoryDetail,
       });
       pianoSynth.playCrowdApplause(0.02);
+      triggerCorrectCelebration(false);
     } else {
       setMiyoMood('hint');
       setMiyoSpeech(buildWrongMultiNoteExplanation(userSorted, targetSorted, true));
@@ -1123,7 +1144,7 @@ export function useMiyoViewModel() {
         playQuestionAudio(replayQuestion, 'slow_melodic');
       });
     }
-  }, [currentQuestion, exerciseMode, feedback, playQuestionAudio, recordAttempt, selectedNotes]);
+  }, [currentQuestion, exerciseMode, feedback, playQuestionAudio, recordAttempt, selectedNotes, triggerCorrectCelebration]);
 
   // Level 6: Interactive Dictation Handlers
   const placeDictationNote = useCallback(
@@ -1186,6 +1207,7 @@ export function useMiyoViewModel() {
         detail: currentQuestion.theoryDetail,
       });
       pianoSynth.playCrowdApplause(0.02);
+      triggerCorrectCelebration(false);
     } else {
       setMiyoMood('hint');
       setMiyoSpeech(buildWrongDictationExplanation(userSeq, currentQuestion.notes, true));
@@ -1202,7 +1224,7 @@ export function useMiyoViewModel() {
         playQuestionAudio(replayQuestion, 'slow_melodic');
       });
     }
-  }, [currentQuestion, dictationNotes, exerciseMode, feedback, playQuestionAudio, recordAttempt]);
+  }, [currentQuestion, dictationNotes, exerciseMode, feedback, playQuestionAudio, recordAttempt, triggerCorrectCelebration]);
 
   // Level 7: Rhythm Repetition Evaluation Handler
   const submitRhythmEvaluation = useCallback(
@@ -1228,6 +1250,7 @@ export function useMiyoViewModel() {
           detail: currentQuestion.theoryDetail,
         });
         pianoSynth.playCrowdApplause(0.02);
+        triggerCorrectCelebration(false);
       } else {
         setMiyoMood('hint');
         setMiyoSpeech(
@@ -1254,7 +1277,7 @@ export function useMiyoViewModel() {
         });
       }
     },
-    [currentQuestion, exerciseMode, feedback, playQuestionAudio, recordAttempt]
+    [currentQuestion, exerciseMode, feedback, playQuestionAudio, recordAttempt, triggerCorrectCelebration]
   );
 
   const advanceToNextQuestionInternal = useCallback(() => {
@@ -1317,6 +1340,7 @@ export function useMiyoViewModel() {
               : `Harika! %${percentage} başarıyla bölümü ustalıkla tamamladın.`
         );
         pianoSynth.playCrowdApplause(0.02);
+        triggerCorrectCelebration(true);
       } else {
         setMiyoMood('hint');
         setMiyoSpeech(
@@ -1340,6 +1364,7 @@ export function useMiyoViewModel() {
     progress.unlockedLevel,
     questionIndex,
     sessionCorrectCount,
+    triggerCorrectCelebration,
   ]);
 
   useEffect(() => {
@@ -1487,6 +1512,7 @@ export function useMiyoViewModel() {
     feedback,
     questionRetryNonce,
     examSummary,
+    celebrationEvent,
     startLevel,
     beginQuestionsFromIntro,
     playQuestionAudio,

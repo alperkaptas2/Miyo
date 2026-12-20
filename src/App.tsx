@@ -12,6 +12,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { pianoSynth } from './audio/PianoSynthEngine';
+import { FireworkCelebrationOverlay } from './components/FireworkCelebrationOverlay';
 import { MetronomeNavIcon } from './components/MetronomeNoteIcons';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
 import { TrebleClefIcon } from './components/TrebleClefIcon';
@@ -455,6 +456,8 @@ export default function App() {
           })}
         </div>
       </nav>
+
+      {vm.activeTab !== 'mr' && <FireworkCelebrationOverlay event={vm.celebrationEvent} />}
     </div>
   );
 }
