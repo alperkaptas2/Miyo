@@ -1036,7 +1036,7 @@ const EN_LEVEL_OVERRIDES: Record<
     topics: ['Treble & Bass Clefs', 'Multiple Octaves', 'Sharp · Flat · Natural', 'Ledger Lines', 'A–D Choices'],
     miyoIntroTitle: 'Sight-Reading with Miyo: Treble & Bass Clefs',
     miyoIntroLines: [
-      'Hi! I’m Miyo. Let’s start with the cornerstone of music literacy: reading notes cleanly on the staff!',
+      'Hi! I’m Miyo. Let’s start with the cornerstone of music literacy: reading notes cleanly on the stave!',
       'In this level, you’ll read notes across multiple octaves in both Treble Clef and Bass Clef.',
       'Watch closely for sharp (♯), flat (♭), and natural (♮) accidentals as well as upper and lower ledger lines, then choose A, B, C, or D.',
     ],
@@ -1045,36 +1045,36 @@ const EN_LEVEL_OVERRIDES: Record<
   },
   2: {
     numberLabel: 'Level 02',
-    title: 'Rhythm & Time Signatures',
-    subtitle: 'Identify 2/4, 3/4, 4/4 bars (whole to 16th notes, dotted rhythms, triplets) and tap live rhythms back',
-    topics: ['Time Signatures (2/4 · 3/4 · 4/4)', 'Whole – 16th & Dotted Notes', 'Triplets', 'Live Rhythm Pad'],
-    miyoIntroTitle: 'Rhythm Foundations: Meter & Pulse',
+    title: 'Rhythm & Bar Reading',
+    subtitle: 'Identify 2/4, 3/4, 4/4 bars (semibreves to semiquavers, dotted rhythms, triplets) and tap live rhythms back',
+    topics: ['Time Signatures (2/4 · 3/4 · 4/4)', 'Semibreve – Semiquaver & Dotted', 'Triplets', 'Live Rhythm Pad'],
+    miyoIntroTitle: 'Rhythm Foundations: Bars & Time Signatures',
     miyoIntroLines: [
-      'Welcome to your second core conservatory pillar: reading time signatures and clapping back live rhythms!',
-      'Meter bars build from simple to advanced — starting with whole, half, and quarter notes, then eighths, sixteenths, dotted values, and triplets.',
-      'A dot extends a note by half its duration; an eighth-note triplet equals 1 beat, while a quarter-note triplet spans 2 beats.',
+      'Welcome to your second core conservatory pillar: reading time signatures in a bar and clapping back live rhythms!',
+      'Bars build from simple to advanced — starting with semibreves, minims, and crotchets, then quavers, semiquavers, dotted values, and triplets.',
+      'A dot extends a note by half its value; a quaver triplet equals 1 crotchet beat, while a crotchet triplet spans 2 beats.',
     ],
     miyoFocusTip:
-      'Add each group in quarter-note beats (whole=4, half=2, quarter=1, eighth=0.5, sixteenth=0.25), and lock into a steady internal pulse when tapping back.',
+      'Add each group in crotchet beats (semibreve=4, minim=2, crotchet=1, quaver=0.5, semiquaver=0.25), and lock into a steady internal pulse when tapping back.',
   },
   3: {
     numberLabel: 'Level 03',
     title: 'Consonance & Dissonance',
-    subtitle: 'See and hear two notes on the staff to distinguish stable consonance from tense dissonance',
-    topics: ['Consonance (Stable)', 'Dissonance (Tense)', '3rds · 5ths · 6ths · 8ve', '2nds · Tritone · 7ths', 'Live Staff Display'],
+    subtitle: 'See and hear two notes on the stave to distinguish stable consonance from tense dissonance',
+    topics: ['Consonance (Stable)', 'Dissonance (Tense)', '3rds · 5ths · 6ths · 8ve', '2nds · Tritone · 7ths', 'Live Stave Display'],
     miyoIntroTitle: 'Harmonic Balance: Consonance vs. Dissonance',
     miyoIntroLines: [
-      'Let’s step into ear training with a musical superpower: hearing whether two tones blend smoothly (Consonance) or create tension (Dissonance)!',
-      'Every question also displays both notes on the Treble staff so your ear and eyes connect interval distance together.',
+      'Let’s step into ear training with a musical superpower: hearing whether two notes blend smoothly (Consonance) or create tension (Dissonance)!',
+      'Every question also displays both notes on the Treble stave so your ear and eyes connect interval distance together.',
       '3rds, Perfect 5ths, 6ths, and Octaves ring calmly together (Consonance), while 2nds, Tritones, and 7ths pull for resolution (Dissonance).',
     ],
     miyoFocusTip:
-      'If the two tones melt into one smooth, restful color, pick Consonance; if you feel crunch, shimmer, or tension wanting to move, pick Dissonance.',
+      'If the two notes melt into one smooth, restful colour, pick Consonance; if you feel crunch, shimmer, or tension wanting to move, pick Dissonance.',
   },
   4: {
     numberLabel: 'Level 04',
     title: 'Basic Intervals',
-    subtitle: 'Recognize Minor/Major 2nds and 3rds melodically and harmonically across all 12 keys',
+    subtitle: 'Recognise Minor/Major 2nds and 3rds melodically and harmonically across all 12 keys',
     topics: ['Minor 2nd', 'Major 2nd', 'Minor 3rd', 'Major 3rd', 'All 12 Roots'],
     miyoIntroTitle: 'Ear Training with Miyo: 2nds & 3rds',
     miyoIntroLines: [
@@ -1111,7 +1111,7 @@ const EN_LEVEL_OVERRIDES: Record<
       'The Octave (P8) fuses the exact same pitch class an octave higher into a pure, seamless blend.',
     ],
     miyoFocusTip:
-      'A Major 7th sits just one half step below the Octave — listen for that shimmering edge right beneath the top note.',
+      'A Major 7th sits just one semitone below the Octave — listen for that shimmering edge right beneath the top note.',
   },
   7: {
     numberLabel: 'Level 07',
@@ -1122,7 +1122,7 @@ const EN_LEVEL_OVERRIDES: Record<
     miyoIntroLines: [
       'Now that you’ve mastered intervals, let’s read any score’s tonality at a glance from 0 to 7 sharps and flats!',
       'Questions progress from Easy to Master — starting on Treble clef with 0–2 accidentals and building up to Bass clef and full 7-accidental keys.',
-      'For sharp keys, step up a half step from the last sharp; for flat keys, look at the second-to-last flat!'
+      'For sharp keys, go up a semitone from the last sharp; for flat keys, look at the second-to-last flat!',
     ],
     miyoFocusTip:
       'Sharp order: F–C–G–D–A–E–B. Flat order: B–E–A–D–G–C–F. Drop a minor 3rd from the Major key to find the relative Minor.',
@@ -1134,9 +1134,9 @@ const EN_LEVEL_OVERRIDES: Record<
     topics: ['Major & Natural Minor', 'Harmonic & Melodic Minor', 'Major/Minor Pentatonic', 'Whole-Tone Scale'],
     miyoIntroTitle: 'Foundational Scales: Ear Recognition',
     miyoIntroLines: [
-      'Right after tonality, let’s train your ear to recognize the core conservatory scales instantly!',
+      'Right after tonality, let’s train your ear to recognise the core conservatory scales instantly!',
       'Compare the bright Major scale, soft Natural Minor, exotic Harmonic Minor (♭6–♮7), and smooth ascending Melodic Minor.',
-      'You’ll also identify open 5-note Pentatonic scales and the floating Whole-Tone scale.'
+      'You’ll also identify open 5-note Pentatonic scales and the floating Whole-Tone scale.',
     ],
     miyoFocusTip:
       'Listen first to the 3rd degree (Major vs. Minor), then focus on the 6th and 7th degrees to separate the minor varieties.',
@@ -1148,9 +1148,9 @@ const EN_LEVEL_OVERRIDES: Record<
     topics: ['Ionian · Lydian · Mixolydian', 'Dorian · Aeolian', 'Phrygian · Locrian', 'All 7 Church Modes'],
     miyoIntroTitle: 'Modal Palette: The 7 Church Modes',
     miyoIntroLines: [
-      'Now let’s step into modal colors and recognize all 7 classic church modes by their signature scale degrees!',
+      'Now let’s step into modal colours and recognise all 7 classic church modes by their signature scale degrees!',
       'Spot the dreamy ♯4 in Lydian, warm ♭7 in Mixolydian, bright ♮6 in Dorian, Spanish ♭2 in Phrygian, and dark ♭2 + ♭5 in Locrian.',
-      'Tap “Slow / Melodic” anytime to inspect each scale step clearly.'
+      'Tap “Slow / Melodic” anytime to inspect each scale degree clearly.',
     ],
     miyoFocusTip:
       'Key modal fingerprints: Lydian = ♯4, Mixolydian = ♭7, Dorian = ♮6, Phrygian = ♭2, Locrian = ♭2 + ♭5.',
@@ -1158,12 +1158,12 @@ const EN_LEVEL_OVERRIDES: Record<
   10: {
     numberLabel: 'Level 10',
     title: 'Multi-Note Ear Training',
-    subtitle: 'Conservatory prep: identify 2 and 3 simultaneous pitches on the piano and staff',
-    topics: ['2-Note Dyads', '3-Note Structures', 'Treble Staff Sync', 'A4 440 Hz Reference'],
+    subtitle: 'Conservatory prep: identify 2 and 3 simultaneous pitches on the piano and stave',
+    topics: ['2-Note Dyads', '3-Note Structures', 'Treble Stave Sync', 'A4 440 Hz Reference'],
     miyoIntroTitle: 'Conservatory Stage: Multi-Note Hearing',
     miyoIntroLines: [
       'You’re ready for real conservatory entrance-exam training! We’ll untangle 2 and 3 pitches struck at the same time.',
-      'Lock onto the highest (soprano) and lowest (bass) notes first; in 3-note chords, the inner voice shapes the harmonic color.',
+      'Lock onto the highest (soprano) and lowest (bass) notes first; in 3-note chords, the inner voice shapes the harmonic colour.',
       'Use the C4 or A4 reference pitches whenever you need, and tap the keys you hear on the piano.',
     ],
     miyoFocusTip:
@@ -1171,28 +1171,28 @@ const EN_LEVEL_OVERRIDES: Record<
   },
   11: {
     numberLabel: 'Level 11',
-    title: 'Melodic Dictation (Staff Writing)',
-    subtitle: 'Notate short melodies directly onto the interactive Treble staff note by note',
-    topics: ['Interactive Staff', '3–4 Note Melodies', 'Sharps & Flats', 'Playback Comparison'],
+    title: 'Melodic Dictation (Stave Writing)',
+    subtitle: 'Notate short melodies directly onto the interactive Treble stave note by note',
+    topics: ['Interactive Stave', '3–4 Note Melodies', 'Sharps & Flats', 'Playback Comparison'],
     miyoIntroTitle: 'Writing Workshop: Notate What You Hear',
     miyoIntroLines: [
-      'Welcome to the Writing heart of MİYO! Listen to short musical phrases and place each note right onto the Treble staff.',
-      'Anchor yourself with the starting pitch, then trace whether each next note steps or leaps up or down.',
+      'Welcome to the Writing heart of MİYO! Listen to short musical phrases and place each note right onto the Treble stave.',
+      'Anchor yourself with the starting pitch, then trace whether each next note moves by step or leap up or down.',
       'Press “Play My Melody” before checking your answer to compare your notation against the original.',
     ],
     miyoFocusTip:
-      'As you write each note, ask yourself whether it moves by a close step or a wider skip from the previous pitch.',
+      'As you write each note, ask yourself whether it moves by a close step or a wider leap from the previous pitch.',
   },
   12: {
     numberLabel: 'Level 12',
     title: 'Four Clefs: Reading & Mastery',
-    subtitle: 'Recognize Treble, Alto (3rd line C), Tenor (4th line C), and Bass clefs and read notes in all four',
+    subtitle: 'Recognise Treble, Alto (3rd line C), Tenor (4th line C), and Bass clefs and read notes in all four',
     topics: ['Treble Clef', 'Alto Clef (Line 3 C)', 'Tenor Clef (Line 4 C)', 'Bass Clef', 'Clef & Note Mastery'],
     miyoIntroTitle: 'Mastery Stage: Four-Clef Sight-Reading',
     miyoIntroLines: [
       'Step into full orchestral score reading! Here you’ll master Treble, Alto, Tenor, and Bass clefs side by side.',
       'Some questions ask you to identify the clef symbol itself, while others ask you to sight-read notes in any of the four clefs.',
-      'The center notch of the C-clef always marks Middle C (C4): on line 3 for Alto Clef, and on line 4 for Tenor Clef!',
+      'The centre notch of the C-clef always marks Middle C (C4): on line 3 for Alto Clef, and on line 4 for Tenor Clef!',
     ],
     miyoFocusTip:
       'Alto Clef puts Middle C (C4) on line 3, Tenor Clef puts C4 on line 4, Treble puts G4 on line 2, and Bass puts F3 on line 4.',
@@ -1202,25 +1202,25 @@ const EN_LEVEL_OVERRIDES: Record<
     title: 'Chords & Inversions',
     subtitle: 'Major, Minor, Diminished, Augmented, and 7th chords in root position and inversions',
     topics: ['Major & Minor', 'Diminished & Augmented', 'Maj7 · Min7 · Dom7', 'Root & Inversions'],
-    miyoIntroTitle: 'Harmonic Colors: Chords & Inversions',
+    miyoIntroTitle: 'Harmonic Colours: Chords & Inversions',
     miyoIntroLines: [
-      'Now let’s identify full harmonic qualities by their unmistakable emotional color.',
-      'You’ll hear chords in root position as well as 1st and 2nd inversions — notice how each chord keeps its personality.',
+      'Now let’s identify full harmonic qualities by their unmistakable emotional colour.',
+      'You’ll hear chords in root position as well as 1st and 2nd inversions — notice how each chord keeps its character.',
       'Diminished feels tight and dramatic, Augmented feels floating and dreamlike, and Dominant 7th pulls strongly to resolve.',
     ],
     miyoFocusTip:
-      'Listen to the chord as a whole color first; if unsure, press “Slow / Melodic” to inspect its arpeggio.',
+      'Listen to the chord as a whole colour first; if unsure, press “Slow / Melodic” to inspect its arpeggio.',
   },
   14: {
     numberLabel: 'Level 14',
     title: 'Cadences & Advanced Harmony',
-    subtitle: 'Identify Authentic, Half, Plagal, and Deceptive cadences in full 4-chord progressions',
-    topics: ['Authentic (V–I)', 'Half (x–V)', 'Plagal (IV–I)', 'Deceptive (V–vi)'],
+    subtitle: 'Identify Perfect, Imperfect, Plagal, and Interrupted cadences in full 4-chord progressions',
+    topics: ['Perfect (V–I)', 'Imperfect (x–V)', 'Plagal (IV–I)', 'Interrupted (V–vi)'],
     miyoIntroTitle: 'Harmonic Punctuation: Cadences',
     miyoIntroLines: [
       'Cadences are the punctuation marks at the end of musical phrases.',
-      'Authentic Cadence feels like a firm period, Half Cadence pauses like a comma, and Plagal Cadence gives a gentle “Amen” close.',
-      'Deceptive Cadence sets up a home resolution — then surprises you by landing on the relative minor (vi)!',
+      'A Perfect Cadence feels like a firm full stop, an Imperfect Cadence pauses like a comma, and a Plagal Cadence gives a gentle “Amen” close.',
+      'An Interrupted Cadence sets up a home resolution — then surprises you by landing on the relative minor (vi)!',
     ],
     miyoFocusTip:
       'Focus on the last two chords and the bass line movement — the sense of closure reveals the cadence.',
@@ -1228,27 +1228,27 @@ const EN_LEVEL_OVERRIDES: Record<
   15: {
     numberLabel: 'Level 15',
     title: 'Dynamics & Articulation',
-    subtitle: 'Recognize Staccato, Legato, Crescendo, Diminuendo, Accent, Piano (p), Forte (f) & Fermata markings on the staff',
-    topics: ['Staccato & Legato', 'Crescendo & Diminuendo', 'Piano (p) · Forte (f)', 'Accent & Fermata (𝄐)'],
+    subtitle: 'Recognise Staccato, Legato, Crescendo, Diminuendo, Accent, Piano (p), Forte (f) & Pause (Fermata) markings on the stave',
+    topics: ['Staccato & Legato', 'Crescendo & Diminuendo', 'Piano (p) · Forte (f)', 'Accent & Pause (𝄐)'],
     miyoIntroTitle: 'Musical Expression: Reading Dynamics & Articulation',
     miyoIntroLines: [
-      'Great musicianship lives in phrasing and nuance! In this level you’ll recognize engraved dynamic and articulation markings directly on the staff.',
-      'Spot Staccato dots, Legato slurs, Crescendo & Diminuendo hairpins, sharp Accents, Piano/Forte signs, and Fermatas.',
-      'Tap “Hear Example” anytime to see and listen to how each marking sounds on the piano!'
+      'Great musicianship lives in phrasing and nuance! In this level you’ll recognise engraved dynamic and articulation markings directly on the stave.',
+      'Spot Staccato dots, Legato slurs, Crescendo & Diminuendo hairpins, sharp Accents, Piano/Forte signs, and Pause (Fermata) signs.',
+      'Tap “Hear Example” anytime to see and listen to how each marking sounds on the piano!',
     ],
     miyoFocusTip:
-      'Match each visual sign to its musical effect: dots (Staccato), slur (Legato), < (Crescendo), > (Diminuendo/Accent), p/f, and 𝄐 (Fermata).',
+      'Match each visual sign to its musical effect: dots (Staccato), slur (Legato), < (Crescendo), > (Diminuendo/Accent), p/f, and 𝄐 (Pause / Fermata).',
   },
   16: {
     numberLabel: 'Level 16',
     title: 'Bass Clef & Extended Dictation',
-    subtitle: 'Notate longer 5–6 note bass melodies directly onto the interactive Bass Clef staff',
-    topics: ['Bass Clef Staff', '5–6 Note Phrases', 'Low-Register Ear', 'Playback Comparison'],
+    subtitle: 'Notate longer 5–6 note bass melodies directly onto the interactive Bass Clef stave',
+    topics: ['Bass Clef Stave', '5–6 Note Phrases', 'Low-Register Ear', 'Playback Comparison'],
     miyoIntroTitle: 'Advanced Writing: Bass Clef Melodic Dictation',
     miyoIntroLines: [
       'Ready to level up your musical dictation? Now you’ll notate longer 5- and 6-note melodies in the rich Bass Clef register!',
-      'Anchor yourself on the opening bass pitch, trace steps and leaps carefully, and place each note onto the Bass Clef staff.',
-      'Always press “Play My Melody” before checking so your ear verifies every bar.'
+      'Anchor yourself on the opening bass pitch, trace steps and leaps carefully, and place each note onto the Bass Clef stave.',
+      'Always press “Play My Melody” before checking so your ear verifies every bar.',
     ],
     miyoFocusTip:
       'In Bass Clef, line 4 is F3, line 1 is G2, and the first ledger line above is Middle C (C4). Track melodic contour from the opening pitch.',
@@ -1261,8 +1261,8 @@ const EN_LEVEL_OVERRIDES: Record<
     miyoIntroTitle: 'Conservatory Mastery: 4-Voice Ear Training',
     miyoIntroLines: [
       'Welcome to upper-conservatory multi-voice dictation! You’ll unpack 4 simultaneous piano pitches including 7ths, 6ths, and inversions.',
-      'Start by locking in the outer voices (lowest bass + highest soprano), then separate the two inner tones by their harmonic color.',
-      'Use “Slow / Melodic” whenever you want to inspect the arpeggio one pitch at a time.'
+      'Start by locking in the outer voices (lowest bass + highest soprano), then separate the two inner notes by their harmonic colour.',
+      'Use “Slow / Melodic” whenever you want to inspect the arpeggio one pitch at a time.',
     ],
     miyoFocusTip:
       'Always secure the bass and top note first — once the outer shell is on the keyboard, the two inner notes snap into focus.',
@@ -1276,7 +1276,7 @@ const EN_LEVEL_OVERRIDES: Record<
     miyoIntroLines: [
       'Welcome to the pinnacle of MİYO harmony training! You’ll identify complete 4-chord Roman numeral progressions across Major and Minor keys.',
       'Follow the bass line motion and listen for where chords turn bright (Major) or dark (Minor) across all four steps.',
-      'For example, i–VII–VI–V walks steadily downward in the bass, while I–vi–ii–V chains two consecutive minor chords into V!'
+      'For example, i–VII–VI–V walks steadily downward in the bass, while I–vi–ii–V chains two consecutive minor chords into V!',
     ],
     miyoFocusTip:
       'First hear whether the opening tonic is Major or Minor, then trace the bass line direction and major/minor chord qualities step by step.',
@@ -1287,12 +1287,12 @@ const EN_INTERVAL_MAP: Record<string, { label: string; shortLabel: string; chara
   m2: {
     label: 'Minor 2nd',
     shortLabel: 'm2 (1 st)',
-    characterTip: 'Very tight half-step tension with sharp chromatic friction.',
+    characterTip: 'Very tight semitone tension with sharp chromatic friction.',
   },
   M2: {
     label: 'Major 2nd',
     shortLabel: 'M2 (2 st)',
-    characterTip: 'A natural whole-step motion — the opening step of a major scale.',
+    characterTip: 'A natural tone step — the opening interval of a major scale.',
   },
   m3: {
     label: 'Minor 3rd',
@@ -1337,7 +1337,7 @@ const EN_INTERVAL_MAP: Record<string, { label: string; shortLabel: string; chara
   M7: {
     label: 'Major 7th',
     shortLabel: 'M7 (11 st)',
-    characterTip: 'Crystalline tension hovering just a half step below the octave.',
+    characterTip: 'Crystalline tension hovering just a semitone below the octave.',
   },
   P8: {
     label: 'Octave (P8)',
@@ -1350,19 +1350,19 @@ const EN_CHORD_MAP: Record<string, { label: string; characterTip: string }> = {
   maj: { label: 'Major', characterTip: 'Bright, balanced, and stable (Major 3rd + Minor 3rd).' },
   min: { label: 'Minor', characterTip: 'Warm, reflective, and expressive (Minor 3rd + Major 3rd).' },
   dim: { label: 'Diminished (Dim)', characterTip: 'Compact, tense, and dramatic with an inner tritone.' },
-  aug: { label: 'Augmented (Aug)', characterTip: 'Symmetrical, expanded, and floating dreamlike color.' },
+  aug: { label: 'Augmented (Aug)', characterTip: 'Symmetrical, expanded, and floating dreamlike colour.' },
   maj7: { label: 'Major 7th', characterTip: 'Lush, velvety, and nostalgic evening resonance.' },
-  min7: { label: 'Minor 7th', characterTip: 'Smooth, mellow, and flowing minor four-note color.' },
+  min7: { label: 'Minor 7th', characterTip: 'Smooth, mellow, and flowing minor four-note colour.' },
   dom7: { label: 'Dominant 7th', characterTip: 'Strong harmonic pull between its major 3rd and minor 7th.' },
 };
 
 const EN_CADENCE_MAP: Record<string, { label: string; characterTip: string }> = {
   authentic: {
-    label: 'Authentic Cadence',
+    label: 'Perfect Cadence',
     characterTip: 'Decisive, complete resolution from Dominant (V) home to Tonic (I).',
   },
   half: {
-    label: 'Half Cadence',
+    label: 'Imperfect Cadence',
     characterTip: 'Pauses open-ended on the Dominant (V), leaving the phrase suspended.',
   },
   plagal: {
@@ -1370,7 +1370,7 @@ const EN_CADENCE_MAP: Record<string, { label: string; characterTip: string }> = 
     characterTip: 'Soft, serene “Amen” closure moving from Subdominant (IV) to Tonic (I).',
   },
   deceptive: {
-    label: 'Deceptive Cadence',
+    label: 'Interrupted Cadence',
     characterTip: 'Builds expectation on V, then surprises by resolving to the relative minor (vi).',
   },
 };
@@ -1412,12 +1412,12 @@ const EN_CONSONANCE_MAP: Record<
   'cd-m2': {
     intervalLabel: 'Minor 2nd',
     subclassLabel: 'Sharp Dissonance',
-    tip: 'A Minor 2nd sits only a half step apart, creating unmistakable friction.',
+    tip: 'A Minor 2nd sits only a semitone apart, creating unmistakable friction.',
   },
   'cd-M2': {
     intervalLabel: 'Major 2nd',
     subclassLabel: 'Mild Dissonance',
-    tip: 'A Major 2nd rubs two adjacent tones together, wanting to resolve.',
+    tip: 'A Major 2nd rubs two adjacent notes together, wanting to resolve.',
   },
   'cd-TT': {
     intervalLabel: 'Tritone (Aug 4th / Dim 5th)',
@@ -1432,7 +1432,7 @@ const EN_CONSONANCE_MAP: Record<
   'cd-M7': {
     intervalLabel: 'Major 7th',
     subclassLabel: 'Sharp Dissonance',
-    tip: 'Just a half step shy of the octave, a Major 7th rings with sharp tension.',
+    tip: 'Just a semitone shy of the octave, a Major 7th rings with sharp tension.',
   },
 };
 
@@ -1441,49 +1441,49 @@ const EN_RHYTHM_MAP: Record<
   { name: string; syllableGuide: string; characterTip: string; groupLabels: string[] }
 > = {
   r_basic_44: {
-    name: 'Quarter & Half Pulse',
+    name: 'Crotchet & Minim Pulse',
     syllableGuide: 'Ta – Ta – Taa',
-    characterTip: 'Two steady quarter notes followed by a sustained two-beat half note.',
+    characterTip: 'Two steady crotchets followed by a sustained two-beat minim.',
     groupLabels: ['Ta (1)', 'Ta (1)', 'Taa (2)'],
   },
   r_izmir_24: {
-    name: 'Eighths & Quarter (2/4)',
+    name: 'Quavers & Crotchet (2/4)',
     syllableGuide: 'Ti-ti – Ta',
-    characterTip: 'Two even eighth notes on beat 1, landing on a solid quarter note on beat 2.',
+    characterTip: 'Two even quavers on beat 1, landing on a solid crotchet on beat 2.',
     groupLabels: ['Ti-ti (1)', 'Ta (1)'],
   },
   r_van_izmir_44: {
-    name: 'Quarter & Eighth Balance',
+    name: 'Crotchet & Quaver Balance',
     syllableGuide: 'Ta – Ti-ti – Ta – Ta',
-    characterTip: 'Beat 2 splits into two even eighths while beats 1, 3, and 4 hold steady quarters.',
+    characterTip: 'Beat 2 splits into two even quavers while beats 1, 3, and 4 hold steady crotchets.',
     groupLabels: ['Ta', 'Ti-ti', 'Ta', 'Ta'],
   },
   r_ankara_24: {
-    name: 'Eighth & Two Sixteenths',
+    name: 'Quaver & Two Semiquavers',
     syllableGuide: 'Ti-ti-ka – Ta',
-    characterTip: 'Starts with an eighth note followed by two quick sixteenths into beat 2.',
+    characterTip: 'Starts with a quaver followed by two quick semiquavers into beat 2.',
     groupLabels: ['Ti-tika (1)', 'Ta (1)'],
   },
   r_karaman_24: {
-    name: 'Two Sixteenths & Eighth',
+    name: 'Two Semiquavers & Quaver',
     syllableGuide: 'Ti-ka-ti – Ta',
-    characterTip: 'Opens with two quick sixteenths settling onto an eighth on the upbeat.',
+    characterTip: 'Opens with two quick semiquavers settling onto a quaver on the off-beat.',
     groupLabels: ['Tika-ti (1)', 'Ta (1)'],
   },
   r_gelibolu_44: {
-    name: 'Four-Sixteenth Run',
+    name: 'Four-Semiquaver Run',
     syllableGuide: 'Ta – Ti-ka-ti-ka – Ta – Ta',
-    characterTip: 'Beat 2 divides cleanly into four even sixteenth notes for a crisp run.',
+    characterTip: 'Beat 2 divides cleanly into four even semiquavers for a crisp run.',
     groupLabels: ['Ta', 'Ti-ka-ti-ka', 'Ta', 'Ta'],
   },
   r_dotted_44: {
-    name: 'Dotted Quarter Figure',
+    name: 'Dotted Crotchet Figure',
     syllableGuide: 'Taa-a – ti – Ta – Ta',
-    characterTip: 'Hold beat 1 for 1.5 beats, then catch the upbeat eighth on the “and” of 2.',
+    characterTip: 'Hold beat 1 for 1.5 beats, then catch the off-beat quaver on the “and” of 2.',
     groupLabels: ['Taa-a (1.5)', 'ti (0.5)', 'Ta', 'Ta'],
   },
   r_syncopation_44: {
-    name: 'Syncopated Groove',
+    name: 'Syncopated Rhythm',
     syllableGuide: 'Ti – Taa – ti – Ta – Ta',
     characterTip: 'The second attack anticipates beat 2 on the weak half-beat, creating syncopation.',
     groupLabels: ['Ti', 'Taa', 'ti', 'Ta', 'Ta'],
@@ -1491,13 +1491,13 @@ const EN_RHYTHM_MAP: Record<
   r_waltz_34: {
     name: '3/4 Waltz Rhythm',
     syllableGuide: 'One – Two – Three-and',
-    characterTip: 'In triple meter, beat 3 splits into two eighths leading smoothly forward.',
+    characterTip: 'In triple time, beat 3 splits into two quavers leading smoothly into the next bar.',
     groupLabels: ['One', 'Two', 'Three-and'],
   },
   r_rest_44: {
-    name: 'Quarter Rest on Beat 2',
+    name: 'Crotchet Rest on Beat 2',
     syllableGuide: 'Ta – (Rest) – Ti-ti – Ta',
-    characterTip: 'Stay silent across beat 2 (quarter rest), then enter cleanly with eighths on beat 3.',
+    characterTip: 'Stay silent across beat 2 (crotchet rest), then enter cleanly with quavers on beat 3.',
     groupLabels: ['Ta', '(Rest)', 'Ti-ti', 'Ta'],
   },
 };
@@ -1760,7 +1760,7 @@ export class CurriculumRepository {
             ? 'Upper Ledger'
             : 'Üst Ek Çizgi'
           : en
-            ? 'Inside Staff'
+            ? 'Inside Stave'
             : 'Dizek İçi';
     const accLabel =
       target.accidental === 'sharp'
@@ -1792,7 +1792,7 @@ export class CurriculumRepository {
       kind: 'note_reading',
       category: 'note_reading',
       prompt: en
-        ? 'Choose the correct note name on the staff (A, B, C, D)'
+        ? 'Choose the correct note name on the stave (A, B, C, D)'
         : 'Dizekteki notanın doğru adını seç (A, B, C, D)',
       notes: [target.midi],
       clef,
@@ -1843,7 +1843,7 @@ export class CurriculumRepository {
               label: 'Alto Clef',
               sublabel: 'Viola · C Clef',
               anchorMidi: 60,
-              anchorRule: 'Its center notch points to the 3rd line (Middle C).',
+              anchorRule: 'Its centre notch points to the 3rd line (Middle C).',
             },
             {
               clef: 'tenor',
@@ -1851,7 +1851,7 @@ export class CurriculumRepository {
               label: 'Tenor Clef',
               sublabel: 'Cello / Bassoon · C Clef',
               anchorMidi: 60,
-              anchorRule: 'Its center notch points to the 4th line (Middle C).',
+              anchorRule: 'Its centre notch points to the 4th line (Middle C).',
             },
             {
               clef: 'bass',
@@ -1921,7 +1921,7 @@ export class CurriculumRepository {
         kind: 'note_reading',
         category: 'multi_clef_reading',
         prompt: en
-          ? 'Identify the musical clef shown on the staff (A, B, C, D)'
+          ? 'Identify the musical clef shown on the stave (A, B, C, D)'
           : 'Dizekteki müzik anahtarını tanı ve seç (A, B, C, D)',
         notes: [],
         clef: spec.clef,
@@ -2047,7 +2047,7 @@ export class CurriculumRepository {
             ? 'Upper Ledger'
             : 'Üst Ek Çizgi'
           : en
-            ? 'Inside Staff'
+            ? 'Inside Stave'
             : 'Dizek İçi';
     const accLabel =
       target.accidental === 'sharp'
@@ -2423,6 +2423,8 @@ export class CurriculumRepository {
 
     const tonalityName = `${midiToSolfege(tonicMidi, false, lang)} ${en ? 'Major' : 'Majör'}`;
 
+    const cadenceArticle = /^[aeiou]/i.test(spec.label) ? 'an' : 'a';
+
     return {
       id: `q-l14-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       levelId: 14,
@@ -2442,7 +2444,7 @@ export class CurriculumRepository {
         ? `${tonalityName} · Progression: ${spec.shortLabel}`
         : `${tonalityName} · Yürüyüş: ${spec.shortLabel}`,
       miyoHintText: en
-        ? `This progression ended with a ${spec.label} (${spec.shortLabel}). ${spec.characterTip}`
+        ? `This progression ended with ${cadenceArticle} ${spec.label} (${spec.shortLabel}). ${spec.characterTip}`
         : `Bu yürüyüş ${spec.label} (${spec.shortLabel}) ile bitti. ${spec.characterTip}`,
       rootLabel: tonalityName,
       presentationBadge: tonalityName,
@@ -2494,7 +2496,7 @@ export class CurriculumRepository {
       kind: 'dictation',
       category: 'dictation',
       prompt: en
-        ? `Notate the ${noteCount}-note melody onto the staff in order`
+        ? `Notate the ${noteCount}-note melody onto the stave in order`
         : `Duyduğun ${noteCount} notalık ezgiyi dizek üzerine sırayla işaretle`,
       notes,
       defaultPlayback: 'melodic',
@@ -2538,9 +2540,9 @@ export class CurriculumRepository {
 
     const options: AnswerOption[] = en
       ? [
-          { id: '2/4', label: '2/4', sublabel: '2 quarter beats', letter: 'A' },
-          { id: '3/4', label: '3/4', sublabel: '3 quarter beats', letter: 'B' },
-          { id: '4/4', label: '4/4', sublabel: '4 quarter beats', letter: 'C' },
+          { id: '2/4', label: '2/4', sublabel: '2 crotchet beats', letter: 'A' },
+          { id: '3/4', label: '3/4', sublabel: '3 crotchet beats', letter: 'B' },
+          { id: '4/4', label: '4/4', sublabel: '4 crotchet beats', letter: 'C' },
         ]
       : [
           { id: '2/4', label: '2/4', sublabel: '2 dörtlük vuruş', letter: 'A' },
@@ -2561,7 +2563,7 @@ export class CurriculumRepository {
       defaultPlayback: 'rhythm',
       options,
       correctOptionId: spec.timeSignature,
-      answerTitle: en ? `${spec.timeSignature} Meter` : `${spec.timeSignature} Ölçü`,
+      answerTitle: en ? `${spec.timeSignature} Time` : `${spec.timeSignature} Ölçü`,
       theoryDetail: `${spec.formulaText} · ${spec.mathProof}`,
       miyoHintText: en
         ? `This bar is in ${spec.timeSignature} (${spec.mathProof}). ${spec.tip}`

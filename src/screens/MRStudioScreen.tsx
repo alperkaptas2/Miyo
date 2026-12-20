@@ -383,7 +383,7 @@ export const MRStudioScreen: React.FC<MRStudioScreenProps> = ({
                   <strong>Finger Poke:</strong> Poke the 3D <em>☰ Levels</em> board, A/B/C/D answer pads, 3D piano keys, and 3D drum pad with your index finger.
                 </li>
                 <li>
-                  <strong>Pinch &amp; Drop:</strong> In Melodic Dictation and Free Staff, pinch notes with your thumb and index finger and drop them onto the 3D staff.
+                  <strong>Pinch &amp; Drop:</strong> In Melodic Dictation and Free Stave, pinch notes with your thumb and index finger and drop them onto the 3D stave.
                 </li>
                 <li>
                   <strong>Wall or Floating Whiteboard:</strong> Keep the button desk right under your hands while the giant music whiteboard floats across the room—or tap <em>🪧 Wall</em> to mount it flush on any wall!

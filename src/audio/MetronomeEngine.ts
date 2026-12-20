@@ -54,10 +54,10 @@ export const SUBDIVISION_OPTIONS: Array<{
 export function getSubdivisionOptions(lang: Language = getLanguage()) {
   if (lang === 'tr') return SUBDIVISION_OPTIONS;
   const labels: Record<MetronomeSubdivision, string> = {
-    quarter: 'Quarter Note (1x)',
-    eighth: 'Eighth Notes (2x)',
+    quarter: 'Crotchet (1x)',
+    eighth: 'Quavers (2x)',
     triplet: 'Triplets (3x)',
-    sixteenth: 'Sixteenths (4x)',
+    sixteenth: 'Semiquavers (4x)',
     swing: 'Swing (2:1)',
   };
   return SUBDIVISION_OPTIONS.map((o) => ({ ...o, label: labels[o.id] }));

@@ -40,7 +40,7 @@ const MR_EXERCISE_CATALOG_TR: MRExerciseMenuEntry[] = [
 
 const MR_EXERCISE_CATALOG_EN: MRExerciseMenuEntry[] = [
   { id: 1, shortCode: '01', label: 'Note Reading', subtitle: 'Treble & Bass', accentHex: '#F59E0B' },
-  { id: 2, shortCode: '02', label: 'Rhythm & Meter', subtitle: 'Meter & Tap', accentHex: '#2DD4BF' },
+  { id: 2, shortCode: '02', label: 'Rhythm & Bar', subtitle: 'Bars & Tap', accentHex: '#2DD4BF' },
   { id: 3, shortCode: '03', label: 'Consonance', subtitle: 'Stable / Tense', accentHex: '#F472B6' },
   { id: 4, shortCode: '04', label: 'Core Intervals', subtitle: '2nds & 3rds', accentHex: '#FBBF24' },
   { id: 5, shortCode: '05', label: '4ths & 5ths', subtitle: 'P4 · TT · P5', accentHex: '#34D399' },
@@ -49,15 +49,15 @@ const MR_EXERCISE_CATALOG_EN: MRExerciseMenuEntry[] = [
   { id: 8, shortCode: '08', label: 'Scales', subtitle: 'Maj · Min · Pent', accentHex: '#22D3EE' },
   { id: 9, shortCode: '09', label: 'Modes', subtitle: '7 Church Modes', accentHex: '#06B6D4' },
   { id: 10, shortCode: '10', label: 'Multi-Note', subtitle: '3D Piano', accentHex: '#818CF8' },
-  { id: 11, shortCode: '11', label: 'Dictation', subtitle: 'Drop on Staff', accentHex: '#FB923C' },
+  { id: 11, shortCode: '11', label: 'Dictation', subtitle: 'Drop on Stave', accentHex: '#FB923C' },
   { id: 12, shortCode: '12', label: 'Four Clefs', subtitle: 'G · Alto · Ten · F', accentHex: '#A78BFA' },
   { id: 13, shortCode: '13', label: 'Chords', subtitle: 'Root & Inv.', accentHex: '#C084FC' },
   { id: 14, shortCode: '14', label: 'Cadences', subtitle: 'I-IV-V-I', accentHex: '#F43F5E' },
   { id: 15, shortCode: '15', label: 'Dynamics', subtitle: 'p · f · Staccato', accentHex: '#F472B6' },
-  { id: 16, shortCode: '16', label: 'Bass Dictation', subtitle: 'Bass Staff', accentHex: '#FB923C' },
+  { id: 16, shortCode: '16', label: 'Bass Dictation', subtitle: 'Bass Stave', accentHex: '#FB923C' },
   { id: 17, shortCode: '17', label: '4-Voice Ear', subtitle: '3D Piano · 4 Notes', accentHex: '#818CF8' },
   { id: 18, shortCode: '18', label: 'Progressions', subtitle: 'I-vi-IV-V', accentHex: '#F43F5E' },
-  { id: 'free', shortCode: '♪', label: 'Free Staff', subtitle: 'Open Compose', accentHex: '#EAB308' },
+  { id: 'free', shortCode: '♪', label: 'Free Stave', subtitle: 'Open Compose', accentHex: '#EAB308' },
 ];
 
 export function getMRExerciseCatalog(lang: Language = getLanguage()): MRExerciseMenuEntry[] {

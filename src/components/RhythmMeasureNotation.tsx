@@ -173,7 +173,7 @@ export const RhythmMeasureNotation: React.FC<RhythmMeasureNotationProps> = ({
                 : 'text-[#E2C07D]'
             }`}
           >
-            {headerTitle ?? (en ? 'Meter Reading' : 'Ölçü Okuma')}
+            {headerTitle ?? (en ? 'Bar Reading' : 'Ölçü Okuma')}
           </span>
           <span aria-hidden="true" className="text-[#475569]">·</span>
           <span className={`font-semibold truncate ${headerBadge ? 'text-[#CBD5E1]' : difficultyTone}`}>
@@ -191,7 +191,7 @@ export const RhythmMeasureNotation: React.FC<RhythmMeasureNotationProps> = ({
           viewBox={`8 14 ${SVG_W - 16} ${SVG_H - 22}`}
           className="w-full min-w-[280px] h-[clamp(124px,21vh,190px)] landscape:h-[clamp(132px,31vh,206px)] select-none"
           role="img"
-          aria-label={en ? 'Rhythm measure notation' : 'Ritim ölçüsü nota gösterimi'}
+          aria-label={en ? 'Rhythm bar notation' : 'Ritim ölçüsü nota gösterimi'}
         >
           {/* 5 Crisp Luminous Ivory Staff Lines */}
           {LINE_YS.map((ly) => (
@@ -434,7 +434,7 @@ export const RhythmMeasureNotation: React.FC<RhythmMeasureNotationProps> = ({
                   if (n.value === 'quarter_rest') {
                     // Classic calligraphic quarter rest (Dörtlük Es) centered vertically on staff lines 2..4
                     return (
-                      <g key={`n-${n.flatIndex}`} aria-label={en ? 'Quarter rest' : 'Dörtlük es'}>
+                      <g key={`n-${n.flatIndex}`} aria-label={en ? 'Crotchet rest' : 'Dörtlük es'}>
                         <path
                           d={`M ${n.x - 3} 59
                               L ${n.x + 5.5} 69.5
@@ -602,7 +602,7 @@ export const RhythmMeasureNotation: React.FC<RhythmMeasureNotationProps> = ({
             (revealed
               ? measure.formulaText
               : en
-                ? 'Hint: Whole = 4 · Half = 2 · Quarter = 1 · 8th = ½ · 16th = ¼ · Dot adds +½'
+                ? 'Hint: Semibreve = 4 · Minim = 2 · Crotchet = 1 · Quaver = ½ · Semiquaver = ¼ · Dot adds +½'
                 : 'İpucu: 1’lik = 4 · 2’lik = 2 · 4’lük = 1 · 8’lik = ½ · 16’lık = ¼ · Nokta +½ ekler')}
         </span>
       </div>

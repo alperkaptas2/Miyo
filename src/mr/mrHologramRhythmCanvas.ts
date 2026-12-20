@@ -156,7 +156,7 @@ export class MRHologramRhythmPanel {
     ctx.textBaseline = 'top';
     ctx.fillText(
       isEn()
-        ? `METER ANALYSIS · ${data.difficultyLabel.toUpperCase()}`
+        ? `BAR ANALYSIS · ${data.difficultyLabel.toUpperCase()}`
         : `ÖLÇÜ ANALİZİ · ${data.difficultyLabel.toUpperCase()}`,
       48,
       34

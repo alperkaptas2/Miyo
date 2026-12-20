@@ -388,7 +388,7 @@ export function generateKeySignatureQuestion(
         : 'Hiç diyez veya bemol yoksa ton Do Majör / La Minör’dür.'
       : spec.accidentals === 'sharp'
         ? en
-          ? 'For sharps, go up a half step from the last sharp to find the Major tonic (and down a minor 3rd for the relative minor).'
+          ? 'For sharps, go up a semitone from the last sharp to find the Major tonic (and down a minor 3rd for the relative minor).'
           : 'Diyezli donanımlarda son diyezin yarım ses üstü Majör tonu, onun 1.5 ses altı ise ilgili Minör tonu verir.'
         : en
           ? 'For flats, the second-to-last flat is the Major tonic (1 flat = F Major / D Minor).'
@@ -471,7 +471,7 @@ export const PURE_SCALE_LIBRARY: ScaleSpec[] = [
     labelEn: 'Major Scale',
     formula: 'T–T–Y–T–T–T–Y',
     tipTr: 'Parlak, dengeli ve doğal yeden sesli (7→8) klasik Majör dizi.',
-    tipEn: 'Bright, balanced major scale with a natural leading tone (7→8).',
+    tipEn: 'Bright, balanced major scale with a natural leading note (7→8).',
   },
   {
     id: 'natural_minor',
@@ -482,7 +482,7 @@ export const PURE_SCALE_LIBRARY: ScaleSpec[] = [
     labelEn: 'Natural Minor Scale',
     formula: '1 · 2 · ♭3 · 4 · 5 · ♭6 · ♭7',
     tipTr: 'Yumuşak, hüzünlü ve pesleşmiş 7. dereceyle (yeden sessiz) ilerler.',
-    tipEn: 'Soft, reflective minor with lowered 6th and lowered 7th (no leading tone).',
+    tipEn: 'Soft, reflective minor with a lowered 6th and lowered 7th (no raised leading note).',
   },
   {
     id: 'harmonic_minor',
@@ -515,7 +515,7 @@ export const PURE_SCALE_LIBRARY: ScaleSpec[] = [
     labelEn: 'Major Pentatonic Scale',
     formula: '1 · 2 · 3 · 5 · 6 · 8 (5 Ses)',
     tipTr: 'Yarım ses barındırmayan 5 sesli açık, şarkısal ve ferah Majör dizi.',
-    tipEn: 'Open 5-note major scale with no half steps — airy, folklike, and lyrical.',
+    tipEn: 'Open 5-note major scale with no semitones — airy, folklike, and lyrical.',
   },
   {
     id: 'pentatonic_min',
@@ -526,7 +526,7 @@ export const PURE_SCALE_LIBRARY: ScaleSpec[] = [
     labelEn: 'Minor Pentatonic Scale',
     formula: '1 · ♭3 · 4 · 5 · ♭7 · 8 (5 Ses)',
     tipTr: 'Başlangıçtaki Küçük 3’lü atlayışıyla blues, rock ve halk ezgilerinin 5 sesli minör rengini taşır.',
-    tipEn: 'Opens with a minor 3rd skip — the classic 5-note minor blues and folk scale.',
+    tipEn: 'Opens with a minor 3rd leap — the classic 5-note minor blues and folk scale.',
   },
   {
     id: 'whole_tone',
@@ -537,7 +537,7 @@ export const PURE_SCALE_LIBRARY: ScaleSpec[] = [
     labelEn: 'Whole-Tone Scale',
     formula: 'T–T–T–T–T–T (6 Eşit Adım)',
     tipTr: 'Her adım tam sestir; empresyonist, puslu ve yerçekimsiz bir his yaratır.',
-    tipEn: 'Built purely of whole steps — dreamy, floating, and impressionistic.',
+    tipEn: 'Built purely of tones — dreamy, floating, and impressionistic.',
   },
 ];
 
@@ -573,7 +573,7 @@ export const MODE_LIBRARY: ScaleSpec[] = [
     labelEn: 'Phrygian Mode',
     formula: '1 · ♭2 · ♭3 · 4 · 5 · ♭6 · ♭7',
     tipTr: 'Hemen ilk adımda yarım ton (♭2) ile başlayan flamenko ve Akdeniz rengi taşır.',
-    tipEn: 'Opens immediately with a dramatic half step (♭2), evoking Spanish/Mediterranean color.',
+    tipEn: 'Opens immediately with a dramatic semitone (♭2), evoking Spanish/Mediterranean colour.',
   },
   {
     id: 'lydian',
@@ -595,7 +595,7 @@ export const MODE_LIBRARY: ScaleSpec[] = [
     labelEn: 'Mixolydian Mode',
     formula: '1 · 2 · 3 · 4 · 5 · 6 · ♭7',
     tipTr: 'Majör gibi başlar ama 7. derece pes (♭7) olduğu için blues ve dominant tınısı verir.',
-    tipEn: 'Major color with a relaxed lowered 7th (♭7) giving a warm dominant/blues feel.',
+    tipEn: 'Major colour with a relaxed lowered 7th (♭7) giving a warm dominant/blues feel.',
   },
   {
     id: 'aeolian',
@@ -623,10 +623,20 @@ export const MODE_LIBRARY: ScaleSpec[] = [
 
 export const SCALE_LIBRARY: ScaleSpec[] = [...PURE_SCALE_LIBRARY, ...MODE_LIBRARY];
 
+function localizeScaleFormula(spec: ScaleSpec, lang: Language): string {
+  if (lang !== 'en') return spec.formula;
+  if (spec.id === 'major') return 'T–T–S–T–T–T–S';
+  if (spec.id === 'pentatonic_maj') return '1 · 2 · 3 · 5 · 6 · 8 (5 Notes)';
+  if (spec.id === 'pentatonic_min') return '1 · ♭3 · 4 · 5 · ♭7 · 8 (5 Notes)';
+  if (spec.id === 'whole_tone') return 'T–T–T–T–T–T (6 Tones)';
+  return spec.formula;
+}
+
 export function getScaleLibrary(lang: Language = getLanguage()) {
   const en = lang === 'en';
   return SCALE_LIBRARY.map((s) => ({
     ...s,
+    formula: localizeScaleFormula(s, lang),
     label: en ? s.labelEn : s.labelTr,
     tip: en ? s.tipEn : s.tipTr,
   }));
@@ -641,6 +651,7 @@ function buildScaleOrModeQuestion(
   const rawLib = group === 'scale' ? PURE_SCALE_LIBRARY : MODE_LIBRARY;
   const lib = rawLib.map((s) => ({
     ...s,
+    formula: localizeScaleFormula(s, lang),
     label: en ? s.labelEn : s.labelTr,
     tip: en ? s.tipEn : s.tipTr,
   }));
@@ -872,11 +883,11 @@ export const DYNAMICS_ARTICULATION_LIBRARY: ExpressiveMarkingSpec[] = [
     id: 'fermata',
     symbol: '𝄐',
     labelTr: 'Fermata (Puandorg)',
-    labelEn: 'Fermata (Hold)',
+    labelEn: 'Pause (Fermata)',
     sublabelTr: 'Notayı uzatarak duraklama',
-    sublabelEn: 'Dramatic sustained hold',
+    sublabelEn: 'Pause / hold the note',
     tipTr: 'Düzenli giden ezginin sonunda nota normal süresinden çok daha uzun tutulur (𝄐 işareti).',
-    tipEn: 'After steady pulses, the final note is held noticeably longer than its written value (𝄐).',
+    tipEn: 'After steady beats, the final note is held noticeably longer than its written value (𝄐).',
     buildEvents: (root) =>
       [0, 2, 4, 5, 7].map((iv, i) => ({
         midi: root + iv,
@@ -928,7 +939,7 @@ export function generateDynamicsArticulationQuestion(
     kind: 'dynamics_articulation',
     category: 'dynamics_articulation',
     prompt: en
-      ? 'Identify the dynamic or articulation marking shown on the staff'
+      ? 'Identify the dynamic or articulation marking shown on the stave'
       : 'Dizekteki dinamik veya artikülasyon işaretini tanı',
     notes,
     clef: 'treble',
@@ -1005,7 +1016,7 @@ export function generateBassDictationQuestion(
     kind: 'dictation',
     category: 'bass_dictation',
     prompt: en
-      ? `Notate the ${noteCount}-note bass melody onto the Bass Clef staff`
+      ? `Notate the ${noteCount}-note bass melody onto the Bass Clef stave`
       : `Duyduğun ${noteCount} notalık bas ezgisini Fa Anahtarlı dizeğe sırayla işaretle`,
     notes,
     clef: 'bass',

@@ -236,7 +236,7 @@ export const FreePianoScreen: React.FC = () => {
             </div>
             <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed mland:hidden lg:block">
               {en
-                ? 'Play the piano keys to explore frequencies and staff notation across all 12 pitches, or audition any interval, chord, and cadence below in melodic or harmonic form.'
+                ? 'Play the piano keys to explore frequencies and stave notation across all 12 pitches, or audition any interval, chord, and cadence below in melodic or harmonic form.'
                 : 'Piyano tuşlarına basarak 12 tonun frekans ve dizek karşılıklarını inceleyebilir veya aşağıdaki kütüphaneden dilediğin aralığı, akoru ve kadansı melodik ya da armonik olarak dinleyebilirsin.'}
             </p>
           </div>
@@ -317,7 +317,7 @@ export const FreePianoScreen: React.FC = () => {
         {/* 12 Chromatic Root Selector */}
         <div className="space-y-2">
           <div className="text-xs text-[#94A3B8]">
-            {en ? 'Root Pitch (12 Chromatic Tones):' : 'Kök Ses (12 Kromatik Ton):'}{' '}
+            {en ? 'Root Note (12 Chromatic Pitches):' : 'Kök Ses (12 Kromatik Ton):'}{' '}
             <span className="text-[#F8F6F1] font-semibold">
               {noteNames[rootPitchClass]}
             </span>

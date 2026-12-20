@@ -352,7 +352,7 @@ export const RhythmTapStage: React.FC<RhythmTapStageProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-1.5 text-[clamp(0.66rem,1.45vh,0.78rem)]">
           <div className="flex items-center gap-1.5 font-mono text-[#CBD5E1]">
             <span className="text-[#E2C07D] font-semibold">
-              {en ? `${rhythm.timeSignature} Meter` : `${rhythm.timeSignature} Ölçü`}
+              {en ? `${rhythm.timeSignature} Time` : `${rhythm.timeSignature} Ölçü`}
             </span>
             <span aria-hidden="true" className="text-[#475569]">·</span>
             <span>{rhythm.bpm} BPM</span>

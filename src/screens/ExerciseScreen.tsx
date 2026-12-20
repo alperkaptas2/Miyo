@@ -219,7 +219,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
           ? question.answerTitle
           : isPlayingAudio
             ? en
-              ? 'Listening · Two notes on the staff'
+              ? 'Listening · Two notes on the stave'
               : 'Dinleniyor · Dizekteki iki ses'
             : question.presentationBadge,
         hideLabels: !feedback,
@@ -319,7 +319,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                 ? 'Listening to expression & dynamics...'
                 : 'Dinamik ve artikülasyon dinleniyor...'
               : en
-                ? 'Revealed on staff after answering'
+                ? 'Revealed on the stave after answering'
                 : 'Cevap sonrası dizekte görünür',
         hideLabels: !feedback,
       };
@@ -338,7 +338,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
             ? 'Playing...'
             : 'Dinleniyor...'
           : en
-            ? 'Revealed on staff after answering'
+            ? 'Revealed on the stave after answering'
             : 'Cevap sonrası dizekte görünür',
         hideLabels: true,
       };
@@ -803,7 +803,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                 emptyHint={
                   isClefRecognition
                     ? en
-                      ? 'Identify the clef on the staff'
+                      ? 'Identify the clef on the stave'
                       : 'Dizekteki anahtarı seç'
                     : isKeySignature
                       ? en
@@ -830,10 +830,10 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                 headerTitle={
                   feedback
                     ? en
-                      ? 'Correct Answer Staff'
+                      ? 'Correct Answer Stave'
                       : 'Doğru Cevap Dizeği'
                     : en
-                      ? 'Meter Reading'
+                      ? 'Bar Reading'
                       : 'Ölçü Okuma'
                 }
               />
@@ -845,7 +845,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                 revealed={true}
                 isCorrect={feedback.isCorrect}
                 activeNoteIndex={activeMeasureNoteIndex}
-                headerTitle={en ? 'Correct Answer Staff' : 'Doğru Cevap Dizeği'}
+                headerTitle={en ? 'Correct Answer Stave' : 'Doğru Cevap Dizeği'}
                 headerBadge={question.rhythm.name}
                 headerRightText={`${question.rhythm.timeSignature} · ${question.rhythm.bpm} BPM`}
                 footerText={

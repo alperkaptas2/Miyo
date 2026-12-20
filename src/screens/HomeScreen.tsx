@@ -206,7 +206,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 : 'Nota Okuma'
               : isRhythm
                 ? en
-                  ? 'Rhythm & Meter'
+                  ? 'Rhythm & Bar'
                   : 'Ritim & Ölçü'
                 : isConsonance
                   ? en
@@ -221,7 +221,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 : 'Sol & Fa anahtarı'
               : isRhythm
                 ? en
-                  ? 'Time signatures & beats'
+                  ? 'Bars, time signatures & beats'
                   : 'Ölçü sayısı & vuruş'
                 : isConsonance
                   ? en

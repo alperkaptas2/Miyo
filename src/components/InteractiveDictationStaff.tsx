@@ -103,7 +103,7 @@ export const InteractiveDictationStaff: React.FC<InteractiveDictationStaffProps>
           ) : (
             <span className="text-[#8E9AB0]">
               {en
-                ? `Tap staff lines or spaces · ${filledCount}/${slotCount} notes`
+                ? `Tap stave lines or spaces · ${filledCount}/${slotCount} notes`
                 : `Dizekteki çizgi veya aralıklara dokun · ${filledCount}/${slotCount} nota`}
             </span>
           )}
@@ -117,7 +117,7 @@ export const InteractiveDictationStaff: React.FC<InteractiveDictationStaffProps>
             viewBox={`10 4 ${svgWidth - 20} ${svgHeight - 8}`}
             className="w-full h-[clamp(160px,27vh,248px)] landscape:h-[clamp(164px,38vh,260px)] select-none touch-manipulation"
             role="img"
-            aria-label={en ? 'Interactive melodic dictation staff' : 'Etkileşimli ezgi diktesi dizeği'}
+            aria-label={en ? 'Interactive melodic dictation stave' : 'Etkileşimli ezgi diktesi dizeği'}
             onMouseLeave={() => setHoverCell(null)}
           >
             {/* Column Slot Backgrounds & Number Labels */}

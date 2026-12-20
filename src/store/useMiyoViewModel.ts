@@ -99,7 +99,7 @@ function getQuestionPromptBubble(q: EarQuestion, lang: Language = getLanguage())
   if (q.kind === 'note_reading') {
     if (q.hideClefLabel) {
       return en
-        ? 'Look closely at the clef’s shape and which staff line it marks, then pick the right clef from A, B, C, or D!'
+        ? 'Look closely at the clef’s shape and which stave line it marks, then pick the right clef from A, B, C, or D!'
         : 'Dizekteki anahtarın şekline ve hangi çizgiyi gösterdiğine dikkatlice bak; A, B, C, D seçeneklerinden doğru anahtarı seç!';
     }
     return en
@@ -108,14 +108,14 @@ function getQuestionPromptBubble(q: EarQuestion, lang: Language = getLanguage())
   }
   if (q.kind === 'consonance_dissonance') {
     return en
-      ? 'Look at the two notes on the staff and listen closely! Pick Consonance if they blend smoothly, or Dissonance if you hear tension.'
+      ? 'Look at the two notes on the stave and listen closely! Pick Consonance if they blend smoothly, or Dissonance if you hear tension.'
       : 'Dizekteki iki notaya bak ve tınıyı dinle! Sesler dingin ve uyumluysa Konsonans, sürtünmeli ve gerilimliyse Disonans seç.';
   }
   if (q.kind === 'dictation') {
     const first = midiToSolfege(q.notes[0], true, lang);
     const isBass = q.clef === 'bass';
     return en
-      ? `Melodic Dictation (${isBass ? 'Bass' : 'Treble'} Clef): Starting note is ${first}. Listen to the melody and place each pitch in order on the ${isBass ? 'Bass' : 'Treble'} staff.`
+      ? `Melodic Dictation (${isBass ? 'Bass' : 'Treble'} Clef): Starting note is ${first}. Listen to the melody and place each pitch in order on the ${isBass ? 'Bass' : 'Treble'} stave.`
       : `Ezgi Diktesi (${isBass ? 'Fa' : 'Sol'} Anahtarı): İlk ses ${first}. Ezgiyi dinle ve duyduğun notaları ${isBass ? 'Fa' : 'Sol'} Anahtarlı dizeğe sırayla yerleştir.`;
   }
   if (q.kind === 'key_signature') {
@@ -123,7 +123,7 @@ function getQuestionPromptBubble(q: EarQuestion, lang: Language = getLanguage())
       ? (en ? 'relative minor' : 'ilgili minör')
       : (en ? 'major' : 'majör');
     return en
-      ? `Count the sharps or flats in the key signature and identify the ${modeHint} key! You can tap “Play Tonic” anytime to hear the key center.`
+      ? `Count the sharps or flats in the key signature and identify the ${modeHint} key! You can tap “Play Tonic” anytime to hear the key centre.`
       : `Donanımdaki diyez veya bemolleri sayıp ${modeHint} tonu bul! İstersen ‘Tonik Dinle’ ile tonun merkez akorunu duyabilirsin.`;
   }
   if (q.kind === 'scale') {
@@ -133,18 +133,18 @@ function getQuestionPromptBubble(q: EarQuestion, lang: Language = getLanguage())
         : 'Her kilise modunun karakteristik derecesine (Lydian ♯4, Mixolydian ♭7, Dorian ♮6, Phrygian/Locrian ♭2) kulak ver ve doğru modu seç!';
     }
     return en
-      ? 'Listen closely to the whole and half steps of the scale—especially the 3rd, 6th, and 7th degrees—then pick the matching scale!'
+      ? 'Listen closely to the tones and semitones of the scale—especially the 3rd, 6th, and 7th degrees—then pick the matching scale!'
       : 'Gamın yarım ve tam seslerine—özellikle 3., 6. ve 7. derecelerin rengine—kulak ver ve doğru gamı seç!';
   }
   if (q.kind === 'dynamics_articulation') {
     return en
-      ? 'Look at the musical marking on the staff and pick the right term! Tap “Hear Example” anytime to hear and see how it sounds.'
+      ? 'Look at the musical marking on the stave and pick the right term! Tap “Hear Example” anytime to hear and see how it sounds.'
       : 'Dizekteki dinamik veya artikülasyon işaretine bak ve doğru terimi seç! İstersen ‘Örneği Dinle’ ile nasıl çalındığını görerek duyabilirsin.';
   }
   if (q.kind === 'time_signature') {
     const diff = q.timeSignatureData?.difficultyLabel ?? (en ? 'Mixed' : 'Karışık');
     return en
-      ? `Time Signature (${diff}): Add up the note values on the staff and choose 2/4, 3/4, or 4/4 — tap “Play Bar” anytime to hear the groove!`
+      ? `Time Signature (${diff}): Add up the note values on the stave and choose 2/4, 3/4, or 4/4 — tap “Play Bar” anytime to hear the rhythm!`
       : `Ölçü Sayısı (${diff}): Dizekteki nota değerlerini toplayıp 2/4, 3/4 veya 4/4 seç; istersen ‘Ölçüyü Dinle’ ile tartımı duyabilirsin!`;
   }
   if (q.kind === 'rhythm') {
@@ -164,7 +164,7 @@ function getQuestionPromptBubble(q: EarQuestion, lang: Language = getLanguage())
   }
   if (q.kind === 'progression') {
     return en
-      ? 'Track the bass line and major/minor chord colors across all four chords to recognize the Roman numeral progression!'
+      ? 'Track the bass line and major/minor chord colours across all four chords to recognise the Roman numeral progression!'
       : 'Dört akor boyunca bas yürüyüşünü ve majör/minör tını renklerini takip ederek Romen rakamlı yürüyüşü bul!';
   }
   return en
@@ -1176,7 +1176,7 @@ export function useMiyoViewModel() {
       setMiyoMood('happy');
       setMiyoSpeech(
         en
-          ? `Flawless dictation! You wrote ${currentQuestion.answerTitle} cleanly onto the staff.`
+          ? `Flawless dictation! You wrote ${currentQuestion.answerTitle} cleanly onto the stave.`
           : `Kusursuz dikte! ${currentQuestion.answerTitle} ezgisini dizeğe eksiksiz yazdın.`
       );
       setFeedback({

@@ -151,8 +151,8 @@ export function buildWrongChoiceExplanation(
       const clefAnchorMap: Record<string, string> = en
         ? {
             'clef-treble': 'The Treble Clef curls around the 2nd line (G4)',
-            'clef-alto': 'The Alto Clef centers on the 3rd line (Middle C)',
-            'clef-tenor': 'The Tenor Clef centers on the 4th line (Middle C)',
+            'clef-alto': 'The Alto Clef centres on the 3rd line (Middle C)',
+            'clef-tenor': 'The Tenor Clef centres on the 4th line (Middle C)',
             'clef-bass': 'The Bass Clef’s two dots frame the 4th line (F3)',
           }
         : {
@@ -181,9 +181,9 @@ export function buildWrongChoiceExplanation(
       if (chosenBase === targetBase) {
         const accDetail = en
           ? target.accidental === 'sharp'
-            ? 'the sharp (♯) raises it by a half step'
+            ? 'the sharp (♯) raises it by a semitone'
             : target.accidental === 'flat'
-              ? 'the flat (♭) lowers it by a half step'
+              ? 'the flat (♭) lowers it by a semitone'
               : 'there is no sharp or flat, so it stays natural'
           : target.accidental === 'sharp'
             ? 'önündeki diyez (♯) notayı yarım ses tizleştirir'
@@ -297,8 +297,9 @@ export function buildWrongChoiceExplanation(
       const traitMap = en ? CADENCE_SHORT_TRAIT_EN : CADENCE_SHORT_TRAIT_TR;
       const chosenTrait = traitMap[chosenSpec.id] ?? chosenSpec.shortLabel;
       const correctTrait = traitMap[correctSpec.id] ?? correctSpec.shortLabel;
+      const article = /^[aeiou]/i.test(correctSpec.label) ? 'an' : 'a';
       return en
-        ? `You chose ${chosenSpec.label} (${chosenTrait}), but this ending is a ${correctSpec.label} (${correctTrait}).`
+        ? `You chose ${chosenSpec.label} (${chosenTrait}), but this ending is ${article} ${correctSpec.label} (${correctTrait}).`
         : `Sen ${chosenSpec.label} (${chosenTrait}) seçtin; oysa doğrusu ${correctSpec.label} (${correctTrait}).`;
     }
   }

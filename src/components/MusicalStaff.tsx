@@ -166,18 +166,18 @@ export const MusicalStaff: React.FC<MusicalStaffProps> = ({
       : 'Anahtar Tanıma'
     : clef === 'bass'
       ? en
-        ? 'Bass Clef Staff'
+        ? 'Bass Clef Stave'
         : 'Fa Anahtarlı Dizek'
       : clef === 'alto'
         ? en
-          ? 'Alto Clef Staff'
+          ? 'Alto Clef Stave'
           : 'Alto Do Anahtarlı Dizek'
         : clef === 'tenor'
           ? en
-            ? 'Tenor Clef Staff'
+            ? 'Tenor Clef Stave'
             : 'Tenor Do Anahtarlı Dizek'
           : en
-            ? 'Treble Clef Staff'
+            ? 'Treble Clef Stave'
             : 'Sol Anahtarlı Dizek';
 
   const getAccidentalGlyph = (acc: StaffAccidental): string | null => {
@@ -195,7 +195,7 @@ export const MusicalStaff: React.FC<MusicalStaffProps> = ({
           : 'Donanımsız (0 ♯ / ♭)'
         : !keySignature && !expressionMark
           ? emptyHint ??
-            (en ? 'Notes will appear here on the staff' : 'Sesler burada dizeğe yerleşir')
+            (en ? 'Notes will appear here on the stave' : 'Sesler burada dizeğe yerleşir')
           : keySignature && emptyHint
             ? emptyHint
             : null

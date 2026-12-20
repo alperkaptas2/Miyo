@@ -2252,7 +2252,7 @@ export class MiyoMRScene {
       this.setMiyoFeedback(
         'talking',
         isEn()
-          ? 'All 18 levels and Free Staff are right in front of you! Tap any level with your finger.'
+          ? 'All 18 levels and Free Stave are right in front of you! Tap any level with your finger.'
           : 'Tüm 18 seviye ve Serbest Dizek önünde! İstediğin bölüme parmağınla dokun.'
       );
     }
@@ -2466,7 +2466,7 @@ export class MiyoMRScene {
       this.setMiyoFeedback(
         'hint',
         isEn()
-          ? 'Free Staff is an open composing sandbox! Choose an unlocked level to take a Level Exam.'
+          ? 'Free Stave is an open composing sandbox! Choose an unlocked level to take a Level Exam.'
           : 'Serbest Dizek özgür beste alanıdır! Bölüm Sonu Testi için açık seviyelerden birini seç.'
       );
       return;
@@ -2479,7 +2479,7 @@ export class MiyoMRScene {
       this.setMiyoFeedback(
         'hint',
         isEn()
-          ? 'Free Staff is an open composing sandbox! Pick a level from the ☰ Levels menu to take an exam.'
+          ? 'Free Stave is an open composing sandbox! Pick a level from the ☰ Levels menu to take an exam.'
           : 'Serbest Dizek özgür beste alanıdır! Test yapmak için ☰ Seviyeler menüsünden bir seviye seç.'
       );
       return;
@@ -2691,13 +2691,13 @@ export class MiyoMRScene {
       this.noteTrayGroup.visible = true;
       this.slotGuideMeshes.forEach((m) => (m.visible = true));
       this.updateEaselHeader(
-        en ? 'Free 3D Staff' : 'Serbest 3D Dizek',
-        en ? 'Grab notes and drop them onto the staff' : 'Notaları elinle tutup dizeğe bırak'
+        en ? 'Free 3D Stave' : 'Serbest 3D Dizek',
+        en ? 'Grab notes and drop them onto the stave' : 'Notaları elinle tutup dizeğe bırak'
       );
       this.setMiyoFeedback(
         'talking',
         en
-          ? 'Grab any note from the tray and drop it onto the staff! Press Listen to play your melody.'
+          ? 'Grab any note from the tray and drop it onto the stave! Press Listen to play your melody.'
           : 'Tepsiden istediğin notayı elinle tutup dizeğe bırak! Dinle tuşuyla kendi ezgini çal.'
       );
       this.emitSnapshot();
@@ -2731,7 +2731,7 @@ export class MiyoMRScene {
         this.setMiyoFeedback(
           'talking',
           en
-            ? 'Look at the clef’s shape and anchor line on the staff, then tap the matching A, B, C, or D pad!'
+            ? 'Look at the clef’s shape and anchor line on the stave, then tap the matching A, B, C, or D pad!'
             : 'Dizekteki müzik anahtarının şekline ve çizgisine bak; doğru A, B, C, D tuşuna parmağınla dokun!'
         );
       }
@@ -2745,7 +2745,7 @@ export class MiyoMRScene {
       this.setMiyoFeedback(
         'talking',
         en
-          ? 'Look at the two notes on the staff and listen! Tap Consonance if stable, or Dissonance if tense.'
+          ? 'Look at the two notes on the stave and listen! Tap Consonance if stable, or Dissonance if tense.'
           : 'Dizekteki iki notaya bak ve tınıyı dinle! Uyumluysa Konsonans, gerilimliyse Disonans tuşuna dokun.'
       );
       if (autoPlay) {
@@ -2867,7 +2867,7 @@ export class MiyoMRScene {
         targetNoteCount: 4,
         answerTitle: answerStr,
         miyoHintText: en
-          ? `The melody was ${answerStr}. Listen again and drop the notes onto the staff!`
+          ? `The melody was ${answerStr}. Listen again and drop the notes onto the stave!`
           : `Doğru ezgi ${answerStr} idi. Tekrar dinleyip notaları dizeğe yerleştir!`,
       };
       this.slotGuideMeshes.forEach((m) => (m.visible = true));
@@ -2877,7 +2877,7 @@ export class MiyoMRScene {
       this.setMiyoFeedback(
         'talking',
         en
-          ? `First note ${firstNoteName} is locked on the ${dictationClef === 'bass' ? 'Bass' : 'Treble'} staff! Listen and drop the remaining 3 notes from the tray.`
+          ? `First note ${firstNoteName} is locked on the ${dictationClef === 'bass' ? 'Bass' : 'Treble'} stave! Listen and drop the remaining 3 notes from the tray.`
           : `İlk nota ${firstNoteName} ${dictationClef === 'bass' ? 'Fa' : 'Sol'} dizeğinde hazır! Ezgiyi dinle, kalan 3 notayı tepsiden tutup dizeğe bırak.`
       );
       if (autoPlay) {
@@ -2899,7 +2899,7 @@ export class MiyoMRScene {
       this.setMiyoFeedback(
         'talking',
         en
-          ? 'Look at the holographic measure! Add up the beats or tap Listen, then pick 2/4, 3/4, or 4/4!'
+          ? 'Look at the holographic bar! Add up the beats or tap Listen, then pick 2/4, 3/4, or 4/4!'
           : `Holografik ölçüye bak! Nota değerlerini topla veya Dinle'ye basıp 2/4, 3/4 ya da 4/4 seç!`
       );
       if (autoPlay) {
@@ -3424,7 +3424,7 @@ export class MiyoMRScene {
       this.setMiyoFeedback(
         'hint',
         isEn()
-          ? 'No notes on the staff yet. Grab a note from the tray and drop it onto the staff!'
+          ? 'No notes on the stave yet. Grab a note from the tray and drop it onto the stave!'
           : 'Dizekte henüz nota yok. Tepsiden bir notayı elinle tutup dizeğe bırak!'
       );
       return;
@@ -3463,7 +3463,7 @@ export class MiyoMRScene {
       this.setMiyoFeedback(
         'idle',
         en
-          ? 'Cleared the staff! You can drop your notes back onto the lines.'
+          ? 'Cleared the stave! You can drop your notes back onto the lines.'
           : 'Dizeği temizledim! Notaları tekrar elinle yerleştirebilirsin.'
       );
       this.emitSnapshot();
@@ -3512,7 +3512,7 @@ export class MiyoMRScene {
           : levelDef
             ? `${levelDef.numberLabel} · ${levelDef.title}`
             : en
-              ? 'Free 3D Staff'
+              ? 'Free 3D Stave'
               : 'Serbest 3D Dizek';
       this.updateEaselHeader(title, this.currentQuestion?.presentationBadge ?? (en ? 'Great!' : 'Harika!'));
     }
@@ -4205,7 +4205,7 @@ export class MiyoMRScene {
     this.setMiyoFeedback(
       'talking',
       isEn()
-        ? `Grabbed ${item.shortName}! Now carry it to any staff line or space and release.`
+        ? `Grabbed ${item.shortName}! Now carry it to any stave line or space and release.`
         : `${item.shortName} notasını tuttun! Şimdi dizekte istediğin çizgiye götürüp bırak.`
     );
 
@@ -4294,7 +4294,7 @@ export class MiyoMRScene {
       this.setMiyoFeedback(
         'idle',
         isEn()
-          ? 'Point or bring the note onto the giant whiteboard and it will snap magnetically onto the staff!'
+          ? 'Point or bring the note onto the giant whiteboard and it will snap magnetically onto the stave!'
           : 'Notayı büyük beyaz tahtadaki dizeğe doğru tutup bırakırsan çizgiye mıknatıs gibi oturur!'
       );
     }
@@ -5082,13 +5082,13 @@ export class MiyoMRScene {
       exerciseTitle:
         this.exerciseId === 'free'
           ? en
-            ? 'Free 3D Staff'
+            ? 'Free 3D Stave'
             : 'Serbest 3D Dizek'
           : `${en ? 'Level' : 'Seviye'} ${entry.shortCode} · ${entry.label}`,
       exerciseSubtitle: this.currentQuestion?.presentationBadge ?? entry.subtitle,
       questionPrompt:
         this.currentQuestion?.prompt ??
-        (en ? 'Grab notes and drop them onto the staff' : 'Notaları elinle tutup dizeğe bırak'),
+        (en ? 'Grab notes and drop them onto the stave' : 'Notaları elinle tutup dizeğe bırak'),
       miyoMood: this.miyoMood,
       miyoSpeech: this.miyoSpeech,
       isAnchoredOnTable: this.isAnchoredOnTable,

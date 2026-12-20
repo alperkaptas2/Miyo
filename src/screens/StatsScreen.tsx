@@ -15,7 +15,7 @@ function getCategoryLabels(lang: Language): Record<SkillCategory, string> {
   if (lang === 'en') {
     return {
       note_reading: 'Sight-Reading (Treble & Bass Clef)',
-      rhythm: 'Rhythm Repetition & Time Signatures',
+      rhythm: 'Rhythm & Bar Reading',
       consonance_dissonance: 'Consonance & Dissonance',
       basic_intervals: 'Basic Intervals (2nds & 3rds)',
       perfect_intervals: '4ths & 5ths Intervals',
@@ -24,7 +24,7 @@ function getCategoryLabels(lang: Language): Record<SkillCategory, string> {
       scales: 'Scales (Major, Minor, Pentatonic & Whole-Tone)',
       modes: 'Musical Modes (7 Church Modes)',
       multi_note: 'Multi-Note Ear Training (2 & 3 Notes)',
-      dictation: 'Melodic Dictation (Staff Writing)',
+      dictation: 'Melodic Dictation (Stave Writing)',
       multi_clef_reading: 'Four Clefs (Treble · Alto · Tenor · Bass)',
       chords: 'Chord Recognition & Inversions',
       cadences: 'Harmonic Cadences',
