@@ -559,28 +559,31 @@ export class MiyoMRScene {
       })
     );
 
-    // VisionOS / PianoVision Translucent Smoked Spatial Glass (optimized for stereo 72-90 FPS)
+    // VisionOS / PianoVision Translucent Sapphire-Tinted Spatial Glass (optimized for stereo 72-90 FPS)
     this.frostedGlassMat = this.trackMat(
       new THREE.MeshPhysicalMaterial({
-        color: 0x101829,
-        roughness: 0.22,
+        color: 0x1a3b66,
+        emissive: 0x0b2340,
+        emissiveIntensity: 0.2,
+        roughness: 0.12,
         roughnessMap: this.microFrostedRoughTex,
-        metalness: 0.08,
-        clearcoat: 0.95,
-        clearcoatRoughness: 0.08,
+        metalness: 0.06,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.05,
+        envMapIntensity: 1.45,
         transparent: true,
-        opacity: 0.78,
+        opacity: 0.48,
       })
     );
 
-    // Hairline Pearlescent Luminous Glass Bezel Rim
+    // Hairline Luminous Tinted-Glass Bezel Rim (tempered glass edge light-catch)
     this.glassRimMat = this.trackMat(
       new THREE.MeshStandardMaterial({
-        color: 0xe2e8f0,
-        emissive: 0x94a3b8,
-        emissiveIntensity: 0.28,
-        metalness: 0.45,
-        roughness: 0.18,
+        color: 0xbae6fd,
+        emissive: 0x38bdf8,
+        emissiveIntensity: 0.42,
+        metalness: 0.35,
+        roughness: 0.14,
       })
     );
 
@@ -660,11 +663,17 @@ export class MiyoMRScene {
     const tabletopMat = this.trackMat(
       new THREE.MeshPhysicalMaterial({
         map: tableTex,
-        roughness: 0.38,
-        roughnessMap: this.microFrostedRoughTex,
-        metalness: 0.14,
-        clearcoat: 0.35,
-        clearcoatRoughness: 0.28,
+        color: 0x25639a,
+        emissive: 0x0c2d4d,
+        emissiveIntensity: 0.22,
+        roughness: 0.09,
+        metalness: 0.06,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.04,
+        envMapIntensity: 1.6,
+        transparent: true,
+        opacity: 0.42,
+        depthWrite: false,
       })
     );
 
@@ -674,11 +683,12 @@ export class MiyoMRScene {
     );
     tableSlab.position.set(0, -0.018, 0.02);
     tableSlab.receiveShadow = true;
+    tableSlab.renderOrder = 3;
     this.virtualEnvGroup.add(tableSlab);
 
     const trim = new THREE.Mesh(
-      this.trackGeo(createRoundedRimGeo(1.922, 1.162, 0.06, 0.0022, 'xz')),
-      this.brassMat
+      this.trackGeo(createRoundedRimGeo(1.922, 1.162, 0.06, 0.0024, 'xz')),
+      this.glassRimMat
     );
     trim.position.set(0, -0.001, 0.02);
     this.virtualEnvGroup.add(trim);
@@ -820,7 +830,7 @@ export class MiyoMRScene {
           map: shadowTex,
           transparent: true,
           depthWrite: false,
-          opacity: 0.72,
+          opacity: 0.26,
         })
       )
     );
@@ -828,18 +838,46 @@ export class MiyoMRScene {
     contactShadow.position.set(0, 0.0015, 0.04);
     this.stageRoot.add(contactShadow);
 
-    // 2. Razor-Thin Rounded Smoked-Glass Floating Console Plate (PianoVision / VisionOS style)
+    // 2. Crystal-Clear Colored Tinted-Glass Floating Console Desk Plate (sapphire-aqua architectural glass)
+    const coloredDeskGlassMat = this.trackMat(
+      new THREE.MeshPhysicalMaterial({
+        color: 0x1e6091,
+        emissive: 0x0e3b5c,
+        emissiveIntensity: 0.26,
+        roughness: 0.07,
+        metalness: 0.05,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.03,
+        reflectivity: 1.0,
+        envMapIntensity: 1.75,
+        transparent: true,
+        opacity: 0.32,
+        depthWrite: false,
+      })
+    );
     const matBase = new THREE.Mesh(
       this.trackGeo(createRoundedPlateGeo(0.92, 0.46, 0.006, 0.036, 0.0018, 'xz')),
-      this.frostedGlassMat
+      coloredDeskGlassMat
     );
     matBase.position.set(0.01, 0.004, 0.075);
     matBase.receiveShadow = true;
+    matBase.renderOrder = 4;
     this.stageRoot.add(matBase);
 
+    const deskGlassEdgeMat = this.trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0x7dd3fc,
+        emissive: 0x38bdf8,
+        emissiveIntensity: 0.68,
+        metalness: 0.25,
+        roughness: 0.1,
+        transparent: true,
+        opacity: 0.86,
+      })
+    );
     const matBorder = new THREE.Mesh(
-      this.trackGeo(createRoundedRimGeo(0.922, 0.462, 0.036, 0.0013, 'xz')),
-      this.glassRimMat
+      this.trackGeo(createRoundedRimGeo(0.922, 0.462, 0.036, 0.0016, 'xz')),
+      deskGlassEdgeMat
     );
     matBorder.position.set(0.01, 0.0072, 0.075);
     this.stageRoot.add(matBorder);
