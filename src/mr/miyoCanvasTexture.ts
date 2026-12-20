@@ -432,63 +432,72 @@ export class MiyoSpeechBubbleTexture {
     ctx.setTransform(2, 0, 0, 2, 0, 0);
     ctx.clearRect(0, 0, w, h);
 
-    const borderColor =
-      mood === 'happy' ? '#34D399' : mood === 'hint' ? '#FB7185' : '#F59E0B';
+    const accentColor =
+      mood === 'happy' ? '#34D399' : mood === 'hint' ? '#FB7185' : '#E2C07D';
     const en = isEn();
     const badgeText =
       mood === 'happy'
         ? en
-          ? 'MİYO · GREAT!'
+          ? 'MİYO · EXCELLENT'
           : 'MİYO · HARİKA'
         : mood === 'hint'
           ? en
             ? 'MİYO · HINT'
             : 'MİYO · İPUCU'
           : en
-            ? 'MİYO GUIDE'
-            : 'MİYO REHBER';
+            ? 'MİYO · STUDIO'
+            : 'MİYO · REHBER';
 
-    // Rounded speech bubble card with pointer tail at bottom-center
+    // Sleek VisionOS / PianoVision translucent smoked-glass spatial caption card
     const padX = 28;
     const padY = 18;
     const bw = w - padX * 2;
-    const bh = h - 72;
-    const r = 34;
+    const bh = h - 70;
+    const r = 36;
 
     ctx.save();
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
-    ctx.strokeStyle = borderColor;
-    ctx.lineWidth = 6;
+    const glassGrad = ctx.createLinearGradient(0, padY, 0, padY + bh);
+    glassGrad.addColorStop(0, 'rgba(18, 24, 38, 0.88)');
+    glassGrad.addColorStop(1, 'rgba(9, 13, 22, 0.92)');
+    ctx.fillStyle = glassGrad;
 
     ctx.beginPath();
-    ctx.moveTo(padX + r, padY);
-    ctx.lineTo(padX + bw - r, padY);
-    ctx.quadraticCurveTo(padX + bw, padY, padX + bw, padY + r);
-    ctx.lineTo(padX + bw, padY + bh - r);
-    ctx.quadraticCurveTo(padX + bw, padY + bh, padX + bw - r, padY + bh);
-    // Tail pointing down toward Miyo
-    ctx.lineTo(w * 0.5 + 26, padY + bh);
-    ctx.lineTo(w * 0.5, padY + bh + 38);
-    ctx.lineTo(w * 0.5 - 26, padY + bh);
-    ctx.lineTo(padX + r, padY + bh);
-    ctx.quadraticCurveTo(padX, padY + bh, padX, padY + bh - r);
-    ctx.lineTo(padX, padY + r);
-    ctx.quadraticCurveTo(padX, padY, padX + r, padY);
-    ctx.closePath();
+    ctx.roundRect(padX, padY, bw, bh, r);
     ctx.fill();
+
+    // Subtle upper frosted-glass light sheen
+    const sheen = ctx.createLinearGradient(0, padY, 0, padY + bh * 0.45);
+    sheen.addColorStop(0, 'rgba(255, 255, 255, 0.11)');
+    sheen.addColorStop(1, 'rgba(255, 255, 255, 0.0)');
+    ctx.fillStyle = sheen;
+    ctx.beginPath();
+    ctx.roundRect(padX + 2, padY + 2, bw - 4, bh * 0.42, r - 2);
+    ctx.fill();
+
+    // Hairline luminous pearlescent rim (1.8px crisp glass bezel)
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.roundRect(padX, padY, bw, bh, r);
     ctx.stroke();
 
-    // Header label
-    ctx.fillStyle = borderColor;
-    ctx.font = '700 22px system-ui, -apple-system, sans-serif';
+    // Subtle mood accent indicator pill (left of header)
+    ctx.fillStyle = accentColor;
+    ctx.beginPath();
+    ctx.roundRect(padX + 32, padY + 28, 10, 10, 5);
+    ctx.fill();
+
+    // Minimalist tracked uppercase header label
+    ctx.fillStyle = accentColor;
+    ctx.font = '700 20px system-ui, -apple-system, BlinkMacSystemFont, sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
-    ctx.fillText(badgeText, padX + 32, padY + 24);
+    ctx.fillText(badgeText, padX + 52, padY + 23);
 
-    // Word-wrapped Turkish message
-    ctx.fillStyle = '#F8F6F1';
-    ctx.font = '600 30px system-ui, -apple-system, sans-serif';
-    const maxLineW = bw - 64;
+    // Crisp pearl-white message typography
+    ctx.fillStyle = '#F8FAFC';
+    ctx.font = '500 29px system-ui, -apple-system, BlinkMacSystemFont, sans-serif';
+    const maxLineW = bw - 68;
     const words = text.split(' ');
     const lines: string[] = [];
     let current = '';
@@ -505,7 +514,7 @@ export class MiyoSpeechBubbleTexture {
 
     const maxLines = lines.slice(0, 4);
     maxLines.forEach((line, idx) => {
-      ctx.fillText(line, padX + 32, padY + 62 + idx * 38);
+      ctx.fillText(line, padX + 34, padY + 62 + idx * 38);
     });
 
     ctx.restore();
@@ -518,7 +527,8 @@ export class MiyoSpeechBubbleTexture {
 }
 
 /**
- * Helper to create crisp label textures for 3D note discs and spatial easel buttons.
+ * Helper to create PianoVision / VisionOS-style monochrome smoked spatial glass
+ * keycap and pill textures with ultra-thin specular hairline rims.
  */
 export function createBadgeCanvasTexture(
   label: string,
@@ -536,21 +546,44 @@ export function createBadgeCanvasTexture(
   const ctx = canvas.getContext('2d');
   if (ctx) {
     ctx.scale(dpr, dpr);
-    ctx.fillStyle = bgColor;
-    ctx.strokeStyle = borderColor;
-    ctx.lineWidth = 6;
+    ctx.clearRect(0, 0, width, height);
 
-    const r = Math.min(28, height * 0.35);
+    const pad = 5;
+    const rw = width - pad * 2;
+    const rh = height - pad * 2;
+    const r = Math.min(26, rh * 0.42);
+
+    // Smoked glass vertical gradient
+    const bgGrad = ctx.createLinearGradient(0, pad, 0, pad + rh);
+    bgGrad.addColorStop(0, bgColor);
+    bgGrad.addColorStop(1, 'rgba(8, 12, 22, 0.92)');
+    ctx.fillStyle = bgGrad;
     ctx.beginPath();
-    ctx.roundRect(6, 6, width - 12, height - 12, r);
+    ctx.roundRect(pad, pad, rw, rh, r);
     ctx.fill();
+
+    // Subtle upper glass specular reflection sweep
+    const sheen = ctx.createLinearGradient(0, pad, 0, pad + rh * 0.48);
+    sheen.addColorStop(0, 'rgba(255, 255, 255, 0.14)');
+    sheen.addColorStop(1, 'rgba(255, 255, 255, 0.0)');
+    ctx.fillStyle = sheen;
+    ctx.beginPath();
+    ctx.roundRect(pad + 1.5, pad + 1.5, rw - 3, rh * 0.44, Math.max(8, r - 2));
+    ctx.fill();
+
+    // Razor-thin hairline specular glass rim
+    ctx.strokeStyle = borderColor;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.roundRect(pad, pad, rw, rh, r);
     ctx.stroke();
 
+    // Clean pearl-white spatial typography
     ctx.fillStyle = textColor;
-    ctx.font = `700 ${Math.round(height * 0.42)}px system-ui, -apple-system, sans-serif`;
+    ctx.font = `600 ${Math.round(height * 0.37)}px system-ui, -apple-system, BlinkMacSystemFont, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(label, width * 0.5, height * 0.52);
+    ctx.fillText(label, width * 0.5, height * 0.52, rw - 18);
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -809,8 +842,8 @@ export function createAccidentalCanvasTexture(
 }
 
 /**
- * Draws a rich conservatory 3D keycap / spatial button face (used for A/B/C/D options,
- * interval/chord/cadence choices, and the 10-exercise 3D VR menu tiles).
+ * Draws a sleek PianoVision / VisionOS frosted obsidian spatial glass keycap face
+ * (used for A/B/C/D options, interval/chord/cadence pads, and 3D level selector tiles).
  */
 export function createChoicePadTexture(
   title: string,
@@ -828,98 +861,129 @@ export function createChoicePadTexture(
   const ctx = canvas.getContext('2d');
   if (ctx) {
     ctx.scale(dpr, dpr);
-    const bgGrad = ctx.createLinearGradient(0, 0, width, height);
+    ctx.clearRect(0, 0, width, height);
+
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
     if (state === 'correct') {
-      bgGrad.addColorStop(0, 'rgba(6, 95, 70, 0.94)');
-      bgGrad.addColorStop(1, 'rgba(4, 65, 50, 0.96)');
+      bgGrad.addColorStop(0, 'rgba(6, 78, 59, 0.90)');
+      bgGrad.addColorStop(1, 'rgba(4, 47, 46, 0.94)');
     } else if (state === 'wrong') {
-      bgGrad.addColorStop(0, 'rgba(136, 19, 55, 0.94)');
-      bgGrad.addColorStop(1, 'rgba(92, 13, 40, 0.96)');
+      bgGrad.addColorStop(0, 'rgba(115, 22, 48, 0.90)');
+      bgGrad.addColorStop(1, 'rgba(68, 12, 30, 0.94)');
     } else if (state === 'active') {
-      bgGrad.addColorStop(0, 'rgba(146, 64, 14, 0.94)');
-      bgGrad.addColorStop(1, 'rgba(92, 39, 10, 0.96)');
+      bgGrad.addColorStop(0, 'rgba(38, 46, 66, 0.92)');
+      bgGrad.addColorStop(1, 'rgba(18, 24, 38, 0.96)');
     } else if (state === 'locked') {
-      bgGrad.addColorStop(0, 'rgba(15, 23, 42, 0.88)');
-      bgGrad.addColorStop(1, 'rgba(9, 14, 28, 0.94)');
+      bgGrad.addColorStop(0, 'rgba(13, 18, 28, 0.80)');
+      bgGrad.addColorStop(1, 'rgba(8, 11, 18, 0.88)');
     } else {
-      bgGrad.addColorStop(0, 'rgba(24, 40, 72, 0.92)');
-      bgGrad.addColorStop(1, 'rgba(12, 22, 42, 0.96)');
+      bgGrad.addColorStop(0, 'rgba(20, 26, 40, 0.88)');
+      bgGrad.addColorStop(1, 'rgba(10, 14, 24, 0.94)');
     }
+
     const border =
       state === 'correct'
-        ? '#34D399'
+        ? 'rgba(52, 211, 153, 0.85)'
         : state === 'wrong'
-          ? '#FB7185'
+          ? 'rgba(251, 113, 133, 0.85)'
           : state === 'active'
-            ? '#FBBF24'
+            ? 'rgba(232, 198, 128, 0.82)'
             : state === 'locked'
-              ? 'rgba(100, 116, 139, 0.35)'
-              : 'rgba(148, 197, 255, 0.45)';
+              ? 'rgba(148, 163, 184, 0.16)'
+              : 'rgba(255, 255, 255, 0.22)';
+
+    const pad = 5;
+    const rw = width - pad * 2;
+    const rh = height - pad * 2;
 
     ctx.fillStyle = bgGrad;
-    ctx.strokeStyle = border;
-    ctx.lineWidth = 5;
     ctx.beginPath();
-    ctx.roundRect(6, 6, width - 12, height - 12, 24);
+    ctx.roundRect(pad, pad, rw, rh, 22);
     ctx.fill();
-    ctx.stroke();
 
-    // Frosted-glass upper specular highlight sweep
-    const sheenGrad = ctx.createLinearGradient(0, 8, 0, height * 0.48);
-    sheenGrad.addColorStop(0, state === 'locked' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(255, 255, 255, 0.16)');
+    // Subtle upper frosted-glass specular sweep
+    const sheenGrad = ctx.createLinearGradient(0, pad, 0, height * 0.46);
+    sheenGrad.addColorStop(0, state === 'locked' ? 'rgba(255, 255, 255, 0.03)' : 'rgba(255, 255, 255, 0.13)');
     sheenGrad.addColorStop(1, 'rgba(255, 255, 255, 0.0)');
     ctx.fillStyle = sheenGrad;
     ctx.beginPath();
-    ctx.roundRect(10, 10, width - 20, height * 0.42, 20);
+    ctx.roundRect(pad + 2, pad + 2, rw - 4, rh * 0.42, 19);
     ctx.fill();
+
+    // Hairline glass edge rim
+    ctx.strokeStyle = border;
+    ctx.lineWidth = state === 'idle' || state === 'locked' ? 2.2 : 3.2;
+    ctx.beginPath();
+    ctx.roundRect(pad, pad, rw, rh, 22);
+    ctx.stroke();
 
     let textStartX = 24;
     if (badge) {
-      const badgeSize = Math.min(54, height - 38);
-      const bx = 22;
+      const badgeSize = Math.min(50, height - 40);
+      const bx = 20;
       const by = (height - badgeSize) * 0.5;
       ctx.fillStyle =
         state === 'active'
-          ? '#F59E0B'
-          : state === 'locked'
-            ? 'rgba(71, 85, 105, 0.35)'
-            : 'rgba(245, 158, 11, 0.2)';
+          ? 'rgba(232, 198, 128, 0.92)'
+          : state === 'correct'
+            ? 'rgba(52, 211, 153, 0.24)'
+            : state === 'wrong'
+              ? 'rgba(251, 113, 133, 0.24)'
+              : state === 'locked'
+                ? 'rgba(51, 65, 85, 0.25)'
+                : 'rgba(255, 255, 255, 0.09)';
       ctx.strokeStyle =
         state === 'active'
-          ? '#FEF3C7'
-          : state === 'locked'
-            ? 'rgba(100, 116, 139, 0.5)'
-            : '#F59E0B';
-      ctx.lineWidth = 3;
+          ? 'rgba(254, 243, 199, 0.9)'
+          : state === 'correct'
+            ? 'rgba(52, 211, 153, 0.7)'
+            : state === 'wrong'
+              ? 'rgba(251, 113, 133, 0.7)'
+              : state === 'locked'
+                ? 'rgba(100, 116, 139, 0.3)'
+                : 'rgba(255, 255, 255, 0.22)';
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.roundRect(bx, by, badgeSize, badgeSize, 14);
+      ctx.roundRect(bx, by, badgeSize, badgeSize, 13);
       ctx.fill();
       ctx.stroke();
 
       ctx.fillStyle =
-        state === 'active' ? '#0F172A' : state === 'locked' ? '#94A3B8' : '#FCD34D';
-      ctx.font = `800 ${Math.round(badgeSize * 0.52)}px system-ui, -apple-system, sans-serif`;
+        state === 'active'
+          ? '#0B1120'
+          : state === 'locked'
+            ? '#64748B'
+            : '#F1F5F9';
+      ctx.font = `700 ${Math.round(badgeSize * 0.50)}px system-ui, -apple-system, BlinkMacSystemFont, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(badge, bx + badgeSize * 0.5, by + badgeSize * 0.54);
-      textStartX = bx + badgeSize + 18;
+      ctx.fillText(badge, bx + badgeSize * 0.5, by + badgeSize * 0.53);
+      textStartX = bx + badgeSize + 16;
     }
 
     const availableW = width - textStartX - 18;
     ctx.textAlign = badge ? 'left' : 'center';
     const cx = badge ? textStartX : width * 0.5;
 
-    ctx.fillStyle = state === 'locked' ? '#64748B' : '#F8F6F1';
-    const titleSize = title.length > 14 ? 26 : title.length > 10 ? 30 : 35;
-    ctx.font = `700 ${titleSize}px system-ui, -apple-system, sans-serif`;
+    ctx.fillStyle = state === 'locked' ? '#64748B' : '#F8FAFC';
+    const titleSize = title.length > 14 ? 25 : title.length > 10 ? 29 : 33;
+    ctx.font = `600 ${titleSize}px system-ui, -apple-system, BlinkMacSystemFont, sans-serif`;
     ctx.textBaseline = 'middle';
     const titleY = subtitle ? height * 0.39 : height * 0.52;
     ctx.fillText(title, cx, titleY, availableW);
 
     if (subtitle) {
       ctx.fillStyle =
-        state === 'active' ? '#FEF3C7' : state === 'locked' ? '#475569' : '#94A3B8';
-      ctx.font = '600 20px system-ui, -apple-system, sans-serif';
+        state === 'active'
+          ? '#E2C07D'
+          : state === 'correct'
+            ? '#A7F3D0'
+            : state === 'wrong'
+              ? '#FECDD3'
+              : state === 'locked'
+                ? '#475569'
+                : '#94A3B8';
+      ctx.font = '500 19px system-ui, -apple-system, BlinkMacSystemFont, sans-serif';
       ctx.fillText(subtitle, cx, height * 0.72, availableW);
     }
   }
@@ -933,7 +997,7 @@ export function createChoicePadTexture(
 }
 
 /**
- * Renders the floating 3D header banner mounted atop the staff easel inside VR.
+ * Renders the sleek minimalist floating smoked-glass capsule crowning the giant whiteboard.
  */
 export function createEaselHeaderTexture(
   title: string,
@@ -943,44 +1007,66 @@ export function createEaselHeaderTexture(
 ): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 1536;
-  canvas.height = 256;
+  canvas.height = 224;
   const ctx = canvas.getContext('2d');
   if (ctx) {
     ctx.scale(2, 2);
-    const hdrGrad = ctx.createLinearGradient(0, 0, 768, 128);
-    hdrGrad.addColorStop(0, 'rgba(18, 32, 60, 0.94)');
-    hdrGrad.addColorStop(1, 'rgba(10, 18, 36, 0.96)');
+    ctx.clearRect(0, 0, 768, 112);
+
+    const hdrGrad = ctx.createLinearGradient(0, 4, 0, 108);
+    hdrGrad.addColorStop(0, 'rgba(18, 24, 38, 0.88)');
+    hdrGrad.addColorStop(1, 'rgba(9, 13, 22, 0.93)');
     ctx.fillStyle = hdrGrad;
-    ctx.strokeStyle = '#F59E0B';
-    ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.roundRect(6, 6, 756, 116, 26);
+    ctx.roundRect(6, 6, 756, 100, 32);
+    ctx.fill();
+
+    // Subtle upper specular glass shimmer
+    const hdrSheen = ctx.createLinearGradient(0, 8, 0, 52);
+    hdrSheen.addColorStop(0, 'rgba(255, 255, 255, 0.12)');
+    hdrSheen.addColorStop(1, 'rgba(255, 255, 255, 0.0)');
+    ctx.fillStyle = hdrSheen;
+    ctx.beginPath();
+    ctx.roundRect(9, 9, 750, 44, 28);
+    ctx.fill();
+
+    // Hairline pearlescent glass rim
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.roundRect(6, 6, 756, 100, 32);
+    ctx.stroke();
+
+    // Minimalist champagne accent bar on left
+    ctx.fillStyle = '#E2C07D';
+    ctx.beginPath();
+    ctx.roundRect(26, 28, 5, 56, 3);
+    ctx.fill();
+
+    ctx.fillStyle = '#F8FAFC';
+    ctx.font = '600 30px system-ui, -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillText(title, 44, 21, 540);
+
+    ctx.fillStyle = '#94A3B8';
+    ctx.font = '500 21px system-ui, -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.fillText(subtitle, 44, 62, 550);
+
+    // Clean score pill on the right
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.roundRect(634, 26, 108, 60, 20);
     ctx.fill();
     ctx.stroke();
 
-    const hdrSheen = ctx.createLinearGradient(0, 8, 0, 56);
-    hdrSheen.addColorStop(0, 'rgba(255, 255, 255, 0.13)');
-    hdrSheen.addColorStop(1, 'rgba(255, 255, 255, 0)');
-    ctx.fillStyle = hdrSheen;
-    ctx.beginPath();
-    ctx.roundRect(10, 10, 748, 48, 22);
-    ctx.fill();
-
-    ctx.fillStyle = '#FCD34D';
-    ctx.font = '700 32px system-ui, -apple-system, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
-    ctx.fillText(title, 30, 22, 540);
-
-    ctx.fillStyle = '#CBD5E1';
-    ctx.font = '500 23px system-ui, -apple-system, sans-serif';
-    ctx.fillText(subtitle, 30, 68, 560);
-
-    ctx.fillStyle = '#34D399';
-    ctx.font = '700 28px monospace';
-    ctx.textAlign = 'right';
+    ctx.fillStyle = '#E2C07D';
+    ctx.font = '700 26px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(`★ ${solvedCount}`, 736, 64);
+    ctx.fillText(`★ ${solvedCount}`, 688, 57);
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;

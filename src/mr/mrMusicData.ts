@@ -142,4 +142,5 @@ export interface MRSceneStateSnapshot {
   examNewlyUnlockedLevel: LevelId | null;
   rhythmPhase: 'idle' | 'countin' | 'recording';
   stageAtmosphere: 'concert' | 'passthrough';
+  showMiyo: boolean;
 }

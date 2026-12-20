@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import { pianoSynth } from '../audio/PianoSynthEngine';
 import { curriculumRepository, getLevelDefinitions } from '../data/CurriculumRepository';
 import { buildMeasurePlaybackEvents } from '../data/timeSignatureBank';
@@ -55,6 +56,16 @@ import {
   MRNotePaletteItem,
   MRSceneStateSnapshot,
 } from './mrMusicData';
+import {
+  createBrushedMetalRoughnessMap,
+  createHingedPianoKeyGeo,
+  createMicroFrostedRoughnessMap,
+  createProximityAura,
+  createRoundedPlateGeo,
+  createRoundedRimGeo,
+  createSoftBacklightGlowMaterial,
+  ProximityAuraHandle,
+} from './mrSpatialGlass';
 
 type SpatialButtonAction = 'menu' | 'mode' | 'board' | 'listen' | 'slow' | 'check' | 'clear' | 'next';
 
@@ -78,6 +89,7 @@ interface PokableTarget {
   mesh: THREE.Mesh;
   visualGroup: THREE.Object3D;
   restLocalY: number;
+  hingePivot?: THREE.Object3D;
   kind: 'action' | 'menu_item' | 'choice' | 'piano_key' | 'drum_pad' | 'drum_start' | 'miyo';
   payload: unknown;
   cooldownMs: number;
@@ -116,7 +128,9 @@ interface PianoKeyEntry {
   midi: number;
   isBlack: boolean;
   mesh: THREE.Mesh;
+  hingePivot: THREE.Group;
   mat: THREE.MeshPhysicalMaterial;
+  ledMat: THREE.MeshBasicMaterial;
   restY: number;
 }
 
@@ -362,12 +376,19 @@ export class MiyoMRScene {
   private readonly disposableGeometries: THREE.BufferGeometry[] = [];
   private readonly disposableMaterials: THREE.Material[] = [];
 
-  // Shared PBR materials
+  // Shared PBR materials (with procedural brushed-metal & micro-frosted roughness maps)
   private brassMat!: THREE.MeshPhysicalMaterial;
-  private walnutMat!: THREE.MeshStandardMaterial;
+  private walnutMat!: THREE.MeshPhysicalMaterial;
   private ebonyMat!: THREE.MeshPhysicalMaterial;
   private frostedGlassMat!: THREE.MeshPhysicalMaterial;
+  private glassRimMat!: THREE.MeshStandardMaterial;
   private staffInkMat!: THREE.MeshStandardMaterial;
+  private microFrostedRoughTex!: THREE.CanvasTexture;
+  private showMiyo = true;
+  private readonly handProximityAuras: ProximityAuraHandle[] = [];
+  private desktopHoverAura!: ProximityAuraHandle;
+  private pianoKeybedGlowMat!: THREE.MeshBasicMaterial;
+  private pianoKeybedPulse = 0;
 
   constructor(
     container: HTMLElement,
@@ -488,53 +509,76 @@ export class MiyoMRScene {
   }
 
   private initMaterials(): void {
+    const brushedRoughTex = this.trackTex(createBrushedMetalRoughnessMap(this.maxAniso));
+    this.microFrostedRoughTex = this.trackTex(createMicroFrostedRoughnessMap(this.maxAniso));
+
+    // Refined Satin Champagne-Titanium architectural trim (replaces loud yellow brass)
     this.brassMat = this.trackMat(
       new THREE.MeshPhysicalMaterial({
-        color: 0xf7c352,
-        metalness: 0.94,
-        roughness: 0.16,
-        clearcoat: 0.45,
-        clearcoatRoughness: 0.12,
+        color: 0xdcc59e,
+        metalness: 0.92,
+        roughness: 0.24,
+        roughnessMap: brushedRoughTex,
+        clearcoat: 0.35,
+        clearcoatRoughness: 0.14,
         anisotropy: 0.85,
       })
     );
 
+    // Brushed Anodized Obsidian-Graphite hardware body (PianoVision / Steinway slimline finish)
     this.walnutMat = this.trackMat(
-      new THREE.MeshStandardMaterial({
-        color: 0x3b261b,
-        roughness: 0.52,
-        metalness: 0.08,
+      new THREE.MeshPhysicalMaterial({
+        color: 0x131926,
+        roughness: 0.34,
+        roughnessMap: brushedRoughTex,
+        metalness: 0.62,
+        clearcoat: 0.45,
+        clearcoatRoughness: 0.22,
       })
     );
 
+    // Mirror-gloss Steinway Ebony Piano Lacquer
     this.ebonyMat = this.trackMat(
       new THREE.MeshPhysicalMaterial({
-        color: 0x0f172a,
-        roughness: 0.14,
-        metalness: 0.14,
+        color: 0x090d16,
+        roughness: 0.1,
+        metalness: 0.18,
         clearcoat: 1.0,
-        clearcoatRoughness: 0.08,
+        clearcoatRoughness: 0.05,
       })
     );
 
+    // VisionOS / PianoVision Translucent Smoked Spatial Glass
     this.frostedGlassMat = this.trackMat(
       new THREE.MeshPhysicalMaterial({
-        color: 0x1e3a5f,
-        roughness: 0.18,
+        color: 0x101829,
+        roughness: 0.22,
+        roughnessMap: this.microFrostedRoughTex,
         metalness: 0.08,
-        clearcoat: 0.95,
-        clearcoatRoughness: 0.1,
-        iridescence: 0.28,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.07,
+        iridescence: 0.24,
         transparent: true,
-        opacity: 0.82,
+        opacity: 0.78,
+      })
+    );
+
+    // Hairline Pearlescent Luminous Glass Bezel Rim
+    this.glassRimMat = this.trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0xe2e8f0,
+        emissive: 0x94a3b8,
+        emissiveIntensity: 0.28,
+        metalness: 0.45,
+        roughness: 0.18,
       })
     );
 
     this.staffInkMat = this.trackMat(
       new THREE.MeshStandardMaterial({
-        color: 0x1e293b,
-        roughness: 0.36,
-        metalness: 0.22,
+        color: 0x0f172a,
+        roughness: 0.32,
+        metalness: 0.25,
       })
     );
 
@@ -550,28 +594,42 @@ export class MiyoMRScene {
   }
 
   private initLights(): void {
-    const hemi = new THREE.HemisphereLight(0xcbd5e1, 0x1e293b, 0.88);
+    const hemi = new THREE.HemisphereLight(0xdbeafe, 0x0f172a, 0.78);
     this.scene.add(hemi);
 
-    const keyLight = new THREE.DirectionalLight(0xfff4df, 1.9);
-    keyLight.position.set(1.2, 2.2, 1.5);
+    const keyLight = new THREE.DirectionalLight(0xfff7ea, 1.85);
+    keyLight.position.set(1.15, 2.3, 1.45);
     if (!this.isSoftwareGl) {
       keyLight.castShadow = true;
-      keyLight.shadow.mapSize.set(1024, 1024);
-      keyLight.shadow.camera.left = -1.0;
-      keyLight.shadow.camera.right = 1.0;
-      keyLight.shadow.camera.top = 1.0;
-      keyLight.shadow.camera.bottom = -1.0;
+      keyLight.shadow.mapSize.set(2048, 2048);
+      keyLight.shadow.camera.left = -1.15;
+      keyLight.shadow.camera.right = 1.15;
+      keyLight.shadow.camera.top = 1.15;
+      keyLight.shadow.camera.bottom = -1.15;
       keyLight.shadow.camera.near = 0.2;
-      keyLight.shadow.camera.far = 5;
-      keyLight.shadow.bias = -0.0005;
-      keyLight.shadow.normalBias = 0.015;
+      keyLight.shadow.camera.far = 5.5;
+      keyLight.shadow.bias = -0.0004;
+      keyLight.shadow.normalBias = 0.014;
     }
     this.scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.78);
-    rimLight.position.set(-1.3, 1.3, -1.2);
+    const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.85);
+    rimLight.position.set(-1.35, 1.4, -1.25);
     this.scene.add(rimLight);
+
+    // Elongated Overhead Studio Softbox Panels (RectAreaLight) for liquid specular highlights across glass & piano keys
+    if (!this.isSoftwareGl) {
+      RectAreaLightUniformsLib.init();
+      const topSoftbox = new THREE.RectAreaLight(0xf8fafc, 3.2, 1.6, 0.45);
+      topSoftbox.position.set(0, 1.62, -0.18);
+      topSoftbox.lookAt(0, 0.05, 0.05);
+      this.scene.add(topSoftbox);
+
+      const boardWash = new THREE.RectAreaLight(0xfffaf0, 2.4, 1.8, 0.32);
+      boardWash.position.set(0, 1.48, -1.05);
+      boardWash.lookAt(0, 0.56, -1.62);
+      this.scene.add(boardWash);
+    }
   }
 
   private buildVirtualConservatoryTable(): void {
@@ -580,43 +638,51 @@ export class MiyoMRScene {
     tableCanvas.height = 512;
     const tctx = tableCanvas.getContext('2d');
     if (tctx) {
-      tctx.fillStyle = '#241812';
+      // Sleek matte obsidian-slate architectural desk finish
+      const grad = tctx.createRadialGradient(256, 256, 30, 256, 256, 340);
+      grad.addColorStop(0, '#171e2d');
+      grad.addColorStop(0.65, '#0f1420');
+      grad.addColorStop(1, '#090d16');
+      tctx.fillStyle = grad;
       tctx.fillRect(0, 0, 512, 512);
-      for (let i = 0; i < 90; i++) {
-        const y = (i / 90) * 512;
-        tctx.strokeStyle = i % 3 === 0 ? 'rgba(120, 74, 42, 0.26)' : 'rgba(18, 11, 8, 0.28)';
-        tctx.lineWidth = 2 + (i % 4);
+      for (let i = 0; i < 64; i++) {
+        const y = (i / 64) * 512;
+        tctx.strokeStyle = 'rgba(255, 255, 255, 0.018)';
+        tctx.lineWidth = 1;
         tctx.beginPath();
         tctx.moveTo(0, y);
-        tctx.bezierCurveTo(170, y + Math.sin(i) * 8, 340, y - Math.cos(i) * 8, 512, y);
+        tctx.lineTo(512, y);
         tctx.stroke();
       }
-      tctx.strokeStyle = 'rgba(245, 158, 11, 0.22)';
-      tctx.lineWidth = 4;
-      tctx.strokeRect(24, 24, 464, 464);
     }
     const tableTex = this.trackTex(new THREE.CanvasTexture(tableCanvas));
     tableTex.colorSpace = THREE.SRGBColorSpace;
-    tableTex.wrapS = THREE.RepeatWrapping;
-    tableTex.wrapT = THREE.RepeatWrapping;
-    tableTex.repeat.set(2, 1.2);
     tableTex.anisotropy = this.maxAniso;
 
     const tabletopMat = this.trackMat(
-      new THREE.MeshStandardMaterial({
+      new THREE.MeshPhysicalMaterial({
         map: tableTex,
-        roughness: 0.52,
-        metalness: 0.08,
+        roughness: 0.38,
+        roughnessMap: this.microFrostedRoughTex,
+        metalness: 0.14,
+        clearcoat: 0.35,
+        clearcoatRoughness: 0.28,
       })
     );
 
-    const tableSlab = new THREE.Mesh(this.trackGeo(new THREE.BoxGeometry(1.9, 0.045, 1.15)), tabletopMat);
-    tableSlab.position.set(0, -0.0225, 0.02);
+    const tableSlab = new THREE.Mesh(
+      this.trackGeo(createRoundedPlateGeo(1.92, 1.16, 0.036, 0.06, 0.004, 'xz')),
+      tabletopMat
+    );
+    tableSlab.position.set(0, -0.018, 0.02);
     tableSlab.receiveShadow = true;
     this.virtualEnvGroup.add(tableSlab);
 
-    const trim = new THREE.Mesh(this.trackGeo(new THREE.BoxGeometry(1.91, 0.012, 1.16)), this.brassMat);
-    trim.position.set(0, -0.008, 0.02);
+    const trim = new THREE.Mesh(
+      this.trackGeo(createRoundedRimGeo(1.922, 1.162, 0.06, 0.0022, 'xz')),
+      this.brassMat
+    );
+    trim.position.set(0, -0.001, 0.02);
     this.virtualEnvGroup.add(trim);
 
     this.virtualTableHitMesh = new THREE.Mesh(
@@ -760,75 +826,79 @@ export class MiyoMRScene {
     contactShadow.position.set(0, 0.0015, 0.04);
     this.stageRoot.add(contactShadow);
 
-    // 2. Sculpted Stage Mat / Plinth Frame
+    // 2. Razor-Thin Rounded Smoked-Glass Floating Console Plate (PianoVision / VisionOS style)
     const matBase = new THREE.Mesh(
-      this.trackGeo(new THREE.BoxGeometry(0.94, 0.01, 0.54)),
-      this.trackMat(
-        new THREE.MeshStandardMaterial({
-          color: 0x111a2e,
-          roughness: 0.78,
-          metalness: 0.1,
-        })
-      )
+      this.trackGeo(createRoundedPlateGeo(0.92, 0.46, 0.006, 0.036, 0.0018, 'xz')),
+      this.frostedGlassMat
     );
-    matBase.position.set(0, 0.005, 0.045);
+    matBase.position.set(0.01, 0.004, 0.075);
     matBase.receiveShadow = true;
     this.stageRoot.add(matBase);
 
     const matBorder = new THREE.Mesh(
-      this.trackGeo(new THREE.BoxGeometry(0.948, 0.006, 0.548)),
-      this.brassMat
+      this.trackGeo(createRoundedRimGeo(0.922, 0.462, 0.036, 0.0013, 'xz')),
+      this.glassRimMat
     );
-    matBorder.position.set(0, 0.003, 0.045);
+    matBorder.position.set(0.01, 0.0072, 0.075);
     this.stageRoot.add(matBorder);
 
-    // 3. Miyo Standee Pedestal & 3D Speech Bubble (Left Wing)
+    // 3. Miyo Standee Pedestal & 3D Speech Bubble (Left Wing — optional toggle for pure PianoVision mode)
     this.buildMiyoPedestalAndBubble();
 
-    // 4. 3D Dual-Clef Musical Staff Easel & Marquee Header (Center-Right Back)
+    // 4. Frameless Architectural Gallery Giant Music Whiteboard (Decoupled in staffBoardRoot)
     this.buildStaffEasel();
 
-    // 5. Always-Reachable 3D Spatial Action Bar on Easel Ledge
+    // 5. Monochrome Smoked-Glass Spatial Action Bar
     this.buildSpatialActionBar();
 
-    // 6. Floating 3D Spatial Exercise Selector Panel (All 9 Levels + Serbest)
+    // 6. Floating Rounded Smoked-Glass 3D Exercise Selector Panel
     this.buildExerciseMenuPanel();
 
-    // 7. Foreground Workbenches (Choice Pads, 3D Piano, Grab-and-Drop Note Tray, 3D Rhythm Drum)
-    this.choiceDeckGroup.position.set(0.05, 0.014, 0.185);
+    // 7. Foreground Workbenches (Choice Pads, Hinged 3D Piano, Grab-and-Drop Note Tray, Rhythm Pad)
+    this.choiceDeckGroup.position.set(0.05, 0.012, 0.185);
     this.stageRoot.add(this.choiceDeckGroup);
 
     this.buildPianoWorkbench();
     this.buildNoteTrayWorkbench();
     this.buildRhythmDrumWorkbench();
 
+    // 8. PianoVision Fingertip & Hover Proximity Glow Auras
+    this.desktopHoverAura = createProximityAura();
+    this.scene.add(this.desktopHoverAura.mesh);
+    for (let i = 0; i < 2; i++) {
+      const aura = createProximityAura();
+      this.scene.add(aura.mesh);
+      this.handProximityAuras.push(aura);
+    }
+
     this.scene.add(this.stageRoot);
   }
 
   private buildMiyoPedestalAndBubble(): void {
-    this.miyoGroup.position.set(-0.33, 0.01, -0.055);
-    this.miyoGroup.rotation.y = 0.26;
+    this.miyoGroup.position.set(-0.34, 0.009, -0.055);
+    this.miyoGroup.rotation.y = 0.28;
 
+    // Sleek smoked-obsidian glass pedestal disc + hairline satin champagne ring
     const plinth = new THREE.Mesh(
-      this.trackGeo(new THREE.CylinderGeometry(0.088, 0.104, 0.022, 36)),
-      this.walnutMat
+      this.trackGeo(new THREE.CylinderGeometry(0.084, 0.092, 0.012, 48)),
+      this.ebonyMat
     );
-    plinth.position.y = 0.011;
+    plinth.position.y = 0.006;
     plinth.castShadow = true;
     plinth.receiveShadow = true;
     this.miyoGroup.add(plinth);
 
     const brassCollar = new THREE.Mesh(
-      this.trackGeo(new THREE.TorusGeometry(0.089, 0.0045, 14, 48)),
+      this.trackGeo(new THREE.TorusGeometry(0.085, 0.0018, 12, 56)),
       this.brassMat
     );
     brassCollar.rotation.x = Math.PI / 2;
-    brassCollar.position.y = 0.022;
+    brassCollar.position.y = 0.012;
     this.miyoGroup.add(brassCollar);
 
-    // Full 3D Sculpted Animated Scottish Fold Miyo Sculpture seated atop the plinth!
+    // Full 3D Sculpted Animated Scottish Fold Miyo Sculpture seated atop the sleek glass plinth
     this.miyoCat3D = new MiyoCat3D(this.maxAniso);
-    this.miyoCat3D.root.position.set(0, 0.022, 0);
+    this.miyoCat3D.root.position.set(0, 0.012, 0);
     this.miyoGroup.add(this.miyoCat3D.root);
 
     this.miyoHitMesh = new THREE.Mesh(
@@ -870,100 +940,86 @@ export class MiyoMRScene {
   }
 
   private buildStaffEasel(): void {
-    // Decoupled panoramic conservatory whiteboard mounted in top-level staffBoardRoot
-    // so it floats large & farther away OR snaps flush onto any real room wall!
+    // Decoupled ultra-slim Architectural Gallery Music Whiteboard mounted in top-level staffBoardRoot
+    // so it floats grandly across the room OR mounts flush onto any real room wall!
     this.staffFrame.position.set(0, 0, 0);
     this.staffFrame.rotation.set(0, 0, 0);
     this.staffBoardRoot.add(this.staffFrame);
 
-    // 1. Sculpted Walnut Architectural Outer Frame
+    // 1. Soft Architectural Ambient Backlight Halo (subtle museum display glow behind the floating/wall board)
+    const backlightPlane = new THREE.Mesh(
+      this.trackGeo(new THREE.PlaneGeometry(0.68, 0.41)),
+      this.trackMat(createSoftBacklightGlowMaterial(0xf8fafc, 0.2))
+    );
+    backlightPlane.position.z = -0.02;
+    backlightPlane.renderOrder = 1;
+    this.staffFrame.add(backlightPlane);
+
+    // 2. Ultra-Slim Rounded Beveled Satin-Obsidian Aluminum Backing Chassis
     const outerFrame = new THREE.Mesh(
-      this.trackGeo(new THREE.BoxGeometry(0.556, 0.302, 0.018)),
+      this.trackGeo(createRoundedPlateGeo(0.556, 0.302, 0.011, 0.022, 0.0024, 'xy')),
       this.walnutMat
     );
-    outerFrame.position.z = -0.012;
+    outerFrame.position.z = -0.009;
     outerFrame.castShadow = true;
     outerFrame.receiveShadow = true;
     this.staffFrame.add(outerFrame);
 
-    // 2. Warm Ceramic Matte-Ivory Conservatory Whiteboard Surface
+    // 3. Rounded Pure-Ivory Micro-Ceramic Conservatory Whiteboard Surface
     const innerBoard = new THREE.Mesh(
-      this.trackGeo(new THREE.BoxGeometry(0.522, 0.268, 0.012)),
+      this.trackGeo(createRoundedPlateGeo(0.534, 0.28, 0.007, 0.017, 0.0014, 'xy')),
       this.trackMat(
-        new THREE.MeshStandardMaterial({
-          color: 0xf7f5ef,
-          roughness: 0.42,
+        new THREE.MeshPhysicalMaterial({
+          color: 0xfaf9f5,
+          roughness: 0.36,
+          roughnessMap: this.microFrostedRoughTex,
           metalness: 0.02,
+          clearcoat: 0.22,
+          clearcoatRoughness: 0.26,
         })
       )
     );
-    innerBoard.position.z = -0.004;
+    innerBoard.position.z = -0.0025;
     innerBoard.receiveShadow = true;
     this.staffFrame.add(innerBoard);
 
-    // 3. Brushed-Brass Inner Bezel Rails (top, bottom, left, right)
-    for (const ty of [-0.138, 0.138]) {
-      const bar = new THREE.Mesh(
-        this.trackGeo(new THREE.BoxGeometry(0.54, 0.008, 0.021)),
-        this.brassMat
-      );
-      bar.position.set(0, ty, -0.004);
-      this.staffFrame.add(bar);
-    }
-    for (const tx of [-0.266, 0.266]) {
-      const sideBar = new THREE.Mesh(
-        this.trackGeo(new THREE.BoxGeometry(0.008, 0.284, 0.021)),
-        this.brassMat
-      );
-      sideBar.position.set(tx, 0, -0.004);
-      this.staffFrame.add(sideBar);
-    }
-
-    // 4. Classic Whiteboard Marker / Chalk Tray Ledge at bottom edge
-    const ledge = new THREE.Mesh(
-      this.trackGeo(new THREE.BoxGeometry(0.42, 0.009, 0.024)),
-      this.walnutMat
-    );
-    ledge.position.set(0, -0.153, 0.008);
-    this.staffFrame.add(ledge);
-
-    const ledgeTrim = new THREE.Mesh(
-      this.trackGeo(new THREE.BoxGeometry(0.424, 0.003, 0.026)),
+    // 4. Continuous Hairline Satin-Champagne Perimeter Bezel Rim (zero boxy corner seams)
+    const bezelRim = new THREE.Mesh(
+      this.trackGeo(createRoundedRimGeo(0.557, 0.303, 0.022, 0.0018, 'xy')),
       this.brassMat
     );
-    ledgeTrim.position.set(0, -0.148, 0.008);
-    this.staffFrame.add(ledgeTrim);
+    bezelRim.position.z = -0.003;
+    this.staffFrame.add(bezelRim);
 
-    // 5. Floating Hover-Aura Strip (shown when floating in mid-air; hidden when wall-mounted)
+    // 5. Minimalist Floating Hover-Light Strip beneath bottom edge (shown when floating; hidden on wall)
     this.boardHoverGlowMesh = new THREE.Mesh(
-      this.trackGeo(new THREE.BoxGeometry(0.36, 0.0035, 0.006)),
+      this.trackGeo(createRoundedPlateGeo(0.26, 0.004, 0.004, 0.002, 0.0008, 'xy')),
       this.trackMat(
         new THREE.MeshBasicMaterial({
-          color: 0xfbbf24,
+          color: 0xe2e8f0,
           transparent: true,
-          opacity: 0.72,
+          opacity: 0.78,
         })
       )
     );
-    this.boardHoverGlowMesh.position.set(0, -0.166, 0.004);
+    this.boardHoverGlowMesh.position.set(0, -0.162, -0.001);
     this.staffFrame.add(this.boardHoverGlowMesh);
 
-    // 6. Architectural Wall-Mount Brackets (shown when pinned flush to a wall)
+    // 6. Architectural Brushed-Metal Wall-Mount Standoff Cylinders (shown when pinned flush to a wall)
     this.boardWallBracketsGroup = new THREE.Group();
-    for (const bx of [-0.21, 0.21]) {
-      for (const by of [-0.115, 0.115]) {
-        const bracket = new THREE.Mesh(
-          this.trackGeo(new THREE.BoxGeometry(0.022, 0.022, 0.016)),
-          this.brassMat
-        );
-        bracket.position.set(bx, by, -0.022);
+    const standoffGeo = this.trackGeo(new THREE.CylinderGeometry(0.0085, 0.0085, 0.016, 18));
+    for (const bx of [-0.215, 0.215]) {
+      for (const by of [-0.112, 0.112]) {
+        const bracket = new THREE.Mesh(standoffGeo, this.brassMat);
+        bracket.rotation.x = Math.PI / 2;
+        bracket.position.set(bx, by, -0.019);
         this.boardWallBracketsGroup.add(bracket);
       }
     }
     this.boardWallBracketsGroup.visible = false;
     this.staffFrame.add(this.boardWallBracketsGroup);
 
-    // 7. Floating 3D Conservatory Header Marquee Plaque crowning the top of the whiteboard
+    // 7. Sleek Floating VisionOS Smoked-Glass Header Capsule crowning the top of the whiteboard
     this.headerBannerMat = this.trackMat(
       new THREE.MeshBasicMaterial({
         transparent: true,
@@ -971,10 +1027,10 @@ export class MiyoMRScene {
       })
     );
     const headerMesh = new THREE.Mesh(
-      this.trackGeo(new THREE.PlaneGeometry(0.5, 0.082)),
+      this.trackGeo(new THREE.PlaneGeometry(0.48, 0.07)),
       this.headerBannerMat
     );
-    headerMesh.position.set(0, 0.204, 0.006);
+    headerMesh.position.set(0, 0.2, 0.004);
     this.staffFrame.add(headerMesh);
 
     // 8. 5 Crisp Dark-Ink Cylindrical Staff Lines + Clef grouped so Level 02 Rhythm Board can swap cleanly
@@ -1129,39 +1185,39 @@ export class MiyoMRScene {
   }
 
   private buildSpatialActionBar(): void {
+    // Cohesive VisionOS / PianoVision Monochrome Smoked Spatial Glass palette
+    // (restrained champagne/emerald accent rim ONLY on primary musical actions — zero arcade rainbow clutter!)
     const buttonConfigs: Array<{ action: SpatialButtonAction; bg: string; border: string }> = [
-      { action: 'menu', bg: '#312E81', border: '#818CF8' },
-      { action: 'mode', bg: '#1E293B', border: '#F59E0B' },
-      { action: 'board', bg: '#0F2942', border: '#38BDF8' },
-      { action: 'listen', bg: '#78350F', border: '#F59E0B' },
-      { action: 'slow', bg: '#152036', border: '#38BDF8' },
-      { action: 'check', bg: '#064E3B', border: '#34D399' },
-      { action: 'clear', bg: '#1E293B', border: '#94A3B8' },
-      { action: 'next', bg: '#3B0764', border: '#C084FC' },
+      { action: 'menu', bg: 'rgba(22, 30, 46, 0.90)', border: 'rgba(255, 255, 255, 0.26)' },
+      { action: 'mode', bg: 'rgba(22, 30, 46, 0.90)', border: 'rgba(255, 255, 255, 0.24)' },
+      { action: 'board', bg: 'rgba(22, 30, 46, 0.90)', border: 'rgba(125, 211, 252, 0.42)' },
+      { action: 'listen', bg: 'rgba(34, 38, 52, 0.92)', border: 'rgba(226, 192, 125, 0.78)' },
+      { action: 'slow', bg: 'rgba(22, 30, 46, 0.90)', border: 'rgba(255, 255, 255, 0.24)' },
+      { action: 'check', bg: 'rgba(14, 42, 40, 0.90)', border: 'rgba(52, 211, 153, 0.68)' },
+      { action: 'clear', bg: 'rgba(22, 30, 46, 0.90)', border: 'rgba(255, 255, 255, 0.20)' },
+      { action: 'next', bg: 'rgba(22, 30, 46, 0.90)', border: 'rgba(255, 255, 255, 0.28)' },
     ];
 
     const strip = new THREE.Group();
-    strip.position.set(0.05, 0.036, 0.038);
+    strip.position.set(0.05, 0.028, 0.038);
 
     const spacing = 0.09;
     const startX = -((buttonConfigs.length - 1) * spacing) / 2;
+    const keyCapGeo = this.trackGeo(createRoundedPlateGeo(0.083, 0.044, 0.012, 0.011, 0.002, 'xz'));
 
     buttonConfigs.forEach((cfg, idx) => {
       const x = startX + idx * spacing;
       const btnGroup = new THREE.Group();
       btnGroup.position.set(x, 0, 0);
 
-      const keyCap = new THREE.Mesh(
-        this.trackGeo(new THREE.BoxGeometry(0.083, 0.018, 0.044)),
-        this.ebonyMat
-      );
+      const keyCap = new THREE.Mesh(keyCapGeo, this.frostedGlassMat);
       keyCap.castShadow = true;
       btnGroup.add(keyCap);
 
       const labelTex = createBadgeCanvasTexture(
         this.getActionButtonLabel(cfg.action),
         cfg.bg,
-        '#F8F6F1',
+        '#F8FAFC',
         cfg.border,
         260,
         96,
@@ -1173,16 +1229,16 @@ export class MiyoMRScene {
         this.modeButtonFaceMat = topFaceMat;
       }
       const topFace = new THREE.Mesh(
-        this.trackGeo(new THREE.PlaneGeometry(0.078, 0.04)),
+        this.trackGeo(new THREE.PlaneGeometry(0.08, 0.042)),
         topFaceMat
       );
       topFace.rotation.x = -Math.PI / 2;
-      topFace.position.y = 0.0096;
+      topFace.position.y = 0.0066;
       btnGroup.add(topFace);
 
       // Generous collider for bare-hand fingertip poke & controller ray
       const hitMesh = new THREE.Mesh(
-        this.trackGeo(new THREE.BoxGeometry(0.086, 0.044, 0.052)),
+        this.trackGeo(new THREE.BoxGeometry(0.085, 0.042, 0.05)),
         this.trackMat(new THREE.MeshBasicMaterial({ visible: false }))
       );
       btnGroup.add(hitMesh);
@@ -1205,37 +1261,36 @@ export class MiyoMRScene {
   }
 
   /**
-   * Curved Floating 3D Exercise Selector Panel containing ALL 9 MİYO curriculum levels + Serbest Dizek.
-   * Reach out and poke any tile with your bare hand inside VR to switch exercises immediately!
+   * Floating Rounded Smoked-Glass 3D Exercise Selector Panel containing ALL 18 MİYO curriculum levels + Free Staff.
    */
   private buildExerciseMenuPanel(): void {
     this.exerciseMenuGroup.position.set(0.06, 0.295, 0.055);
     this.exerciseMenuGroup.rotation.x = -0.12;
     this.exerciseMenuGroup.visible = false;
 
-    // Sculpted frosted-glass & brushed-brass floating console backing (5 cols × 4 rows = 20 slots for 18 levels + Free Staff)
-    const panelFrame = new THREE.Mesh(
-      this.trackGeo(new THREE.BoxGeometry(0.764, 0.474, 0.012)),
-      this.brassMat
-    );
-    panelFrame.position.z = -0.016;
-    this.exerciseMenuGroup.add(panelFrame);
-
+    // Rounded beveled smoked-glass console backing + continuous hairline pearlescent edge rim
     const panelInner = new THREE.Mesh(
-      this.trackGeo(new THREE.BoxGeometry(0.742, 0.452, 0.012)),
+      this.trackGeo(createRoundedPlateGeo(0.758, 0.468, 0.011, 0.028, 0.0024, 'xy')),
       this.frostedGlassMat
     );
-    panelInner.position.z = -0.007;
+    panelInner.position.z = -0.009;
     this.exerciseMenuGroup.add(panelInner);
+
+    const panelRim = new THREE.Mesh(
+      this.trackGeo(createRoundedRimGeo(0.76, 0.47, 0.028, 0.0018, 'xy')),
+      this.glassRimMat
+    );
+    panelRim.position.z = -0.003;
+    this.exerciseMenuGroup.add(panelRim);
 
     // Header title strip
     const titleTex = createBadgeCanvasTexture(
       isEn()
-        ? 'MİYO · ALL 18 LEVELS + FREE STAFF (TAP TO CHOOSE)'
-        : 'MİYO · TÜM 18 SEVİYE + SERBEST DİZEK (PARMAĞINLA SEÇ)',
-      '#15223D',
-      '#FCD34D',
-      '#F59E0B',
+        ? 'MİYO · ALL 18 LEVELS + FREE STAFF'
+        : 'MİYO · TÜM 18 SEVİYE + SERBEST DİZEK',
+      'rgba(20, 28, 44, 0.90)',
+      '#F8FAFC',
+      'rgba(226, 192, 125, 0.48)',
       680,
       72,
       this.maxAniso
@@ -1244,19 +1299,20 @@ export class MiyoMRScene {
       new THREE.MeshBasicMaterial({ map: titleTex, transparent: true })
     );
     const titlePlane = new THREE.Mesh(
-      this.trackGeo(new THREE.PlaneGeometry(0.68, 0.052)),
+      this.trackGeo(new THREE.PlaneGeometry(0.68, 0.05)),
       this.menuTitleFaceMat
     );
     titlePlane.position.set(0, 0.19, 0.005);
     this.exerciseMenuGroup.add(titlePlane);
 
-    // 5 columns × 4 rows of 3D tactile hand-pokable exercise tiles (18 levels + Free Staff)
+    // 5 columns × 4 rows of rounded beveled 3D tactile hand-pokable exercise tiles
     const cols = 5;
     const tileW = 0.132;
     const tileH = 0.072;
     const gapX = 0.012;
     const gapY = 0.012;
     const totalW = cols * tileW + (cols - 1) * gapX;
+    const tileGeo = this.trackGeo(createRoundedPlateGeo(tileW, tileH, 0.011, 0.011, 0.0018, 'xy'));
 
     getMRExerciseCatalog().forEach((entry, idx) => {
       const col = idx % cols;
@@ -1265,12 +1321,9 @@ export class MiyoMRScene {
       const y = 0.116 - row * (tileH + gapY);
 
       const tileGroup = new THREE.Group();
-      tileGroup.position.set(x, y, 0.012);
+      tileGroup.position.set(x, y, 0.01);
 
-      const body = new THREE.Mesh(
-        this.trackGeo(new THREE.BoxGeometry(tileW, tileH, 0.016)),
-        this.ebonyMat
-      );
+      const body = new THREE.Mesh(tileGeo, this.ebonyMat);
       tileGroup.add(body);
 
       const unlocked = this.isExerciseUnlocked(entry.id);
@@ -1287,10 +1340,10 @@ export class MiyoMRScene {
         new THREE.MeshBasicMaterial({ map: tex, transparent: true })
       );
       const face = new THREE.Mesh(
-        this.trackGeo(new THREE.PlaneGeometry(tileW - 0.006, tileH - 0.006)),
+        this.trackGeo(new THREE.PlaneGeometry(tileW - 0.002, tileH - 0.002)),
         faceMat
       );
-      face.position.z = 0.009;
+      face.position.z = 0.0064;
       tileGroup.add(face);
 
       const hitMesh = new THREE.Mesh(
@@ -1318,30 +1371,54 @@ export class MiyoMRScene {
   }
 
   /**
-   * Workbench B: Sculpted 3D Playable Piano Keyboard (C4–C6) for Level 05 (Çoklu Ses İşitme).
-   * Poke keys directly with your bare index finger!
+   * Workbench B: Steinway / PianoVision Sculpted Hinged 3D Piano Keyboard (C4–C6)
+   * with glossy lacquered beveled keys, rear-hinge pivot action, and glowing keybed LED guide bar!
    */
   private buildPianoWorkbench(): void {
-    this.pianoDeckGroup.position.set(0.05, 0.012, 0.185);
+    this.pianoDeckGroup.position.set(0.05, 0.01, 0.185);
     this.pianoDeckGroup.visible = false;
 
+    // Rounded Steinway obsidian-lacquer slimline piano chassis
     const frame = new THREE.Mesh(
-      this.trackGeo(new THREE.BoxGeometry(0.68, 0.022, 0.155)),
-      this.walnutMat
+      this.trackGeo(createRoundedPlateGeo(0.692, 0.164, 0.022, 0.018, 0.0032, 'xz')),
+      this.ebonyMat
     );
     frame.position.y = 0.011;
     frame.castShadow = true;
     frame.receiveShadow = true;
     this.pianoDeckGroup.add(frame);
 
+    // Hairline brushed champagne-titanium trim along top bezel
     const rail = new THREE.Mesh(
-      this.trackGeo(new THREE.BoxGeometry(0.686, 0.006, 0.16)),
+      this.trackGeo(createRoundedRimGeo(0.694, 0.166, 0.018, 0.0014, 'xz')),
       this.brassMat
     );
-    rail.position.y = 0.022;
+    rail.position.y = 0.021;
     this.pianoDeckGroup.add(rail);
 
-    // Build 15 white keys (C4=60 to C6=84) + 10 black keys
+    // Subtle dark crimson felt keybed damper strip + PianoVision luminous ambient keybed light bar
+    const feltStrip = new THREE.Mesh(
+      this.trackGeo(new THREE.BoxGeometry(0.642, 0.003, 0.007)),
+      this.trackMat(new THREE.MeshStandardMaterial({ color: 0x450a0a, roughness: 0.92, metalness: 0.0 }))
+    );
+    feltStrip.position.set(0, 0.024, -0.057);
+    this.pianoDeckGroup.add(feltStrip);
+
+    this.pianoKeybedGlowMat = this.trackMat(
+      new THREE.MeshBasicMaterial({
+        color: 0x7dd3fc,
+        transparent: true,
+        opacity: 0.32,
+      })
+    );
+    const keybedLightBar = new THREE.Mesh(
+      this.trackGeo(new THREE.BoxGeometry(0.642, 0.0022, 0.004)),
+      this.pianoKeybedGlowMat
+    );
+    keybedLightBar.position.set(0, 0.0255, -0.064);
+    this.pianoDeckGroup.add(keybedLightBar);
+
+    // Build 15 hinged beveled white keys (C4=60 to C6=84) + 10 hinged beveled Steinway black keys
     const startMidi = 60;
     const endMidi = 84;
     const whiteMidis: number[] = [];
@@ -1350,36 +1427,56 @@ export class MiyoMRScene {
     }
 
     const whiteKeyW = 0.04;
+    const whiteKeyLen = 0.126;
     const whiteGap = 0.0028;
     const totalW = whiteMidis.length * (whiteKeyW + whiteGap) - whiteGap;
     const startX = -totalW / 2 + whiteKeyW / 2;
+    const hingeZ = -0.056;
 
-    const whiteGeo = this.trackGeo(new THREE.BoxGeometry(whiteKeyW, 0.018, 0.125));
-    const blackGeo = this.trackGeo(new THREE.BoxGeometry(0.025, 0.022, 0.076));
+    const whiteGeo = this.trackGeo(createHingedPianoKeyGeo(whiteKeyW, 0.017, whiteKeyLen, false));
+    const blackKeyLen = 0.078;
+    const blackGeo = this.trackGeo(createHingedPianoKeyGeo(0.025, 0.021, blackKeyLen, true));
+    const whiteLedGeo = this.trackGeo(new THREE.BoxGeometry(whiteKeyW * 0.72, 0.002, 0.006));
+    const blackLedGeo = this.trackGeo(new THREE.BoxGeometry(0.018, 0.002, 0.005));
 
     const whiteXByMidi = new Map<number, number>();
     whiteMidis.forEach((midi, idx) => {
       const x = startX + idx * (whiteKeyW + whiteGap);
       whiteXByMidi.set(midi, x);
 
+      const hingePivot = new THREE.Group();
+      hingePivot.position.set(x, 0.031, hingeZ);
+      this.pianoDeckGroup.add(hingePivot);
+
       const mat = this.trackMat(
         new THREE.MeshPhysicalMaterial({
-          color: 0xfbf8f1,
+          color: 0xf9f8f4,
           emissive: 0x000000,
           emissiveIntensity: 0,
-          roughness: 0.14,
+          roughness: 0.11,
           metalness: 0.02,
-          clearcoat: 0.96,
-          clearcoatRoughness: 0.08,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.05,
         })
       );
       const mesh = new THREE.Mesh(whiteGeo, mat);
-      mesh.position.set(x, 0.031, 0.006);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
-      this.pianoDeckGroup.add(mesh);
+      hingePivot.add(mesh);
 
-      // Add subtle C4 / C5 / C6 (Do4 / Do5 / Do6) label
+      // PianoVision-style per-key luminous LED guide indicator right at the key hinge
+      const ledMat = this.trackMat(
+        new THREE.MeshBasicMaterial({
+          color: 0x7dd3fc,
+          transparent: true,
+          opacity: 0.08,
+        })
+      );
+      const led = new THREE.Mesh(whiteLedGeo, ledMat);
+      led.position.set(x, 0.041, hingeZ - 0.005);
+      this.pianoDeckGroup.add(led);
+
+      // Clean minimalist C4 / C5 / C6 (Do4 / Do5 / Do6) engraving near key lip
       if (midi % 12 === 0) {
         const lblText = isEn()
           ? midi === 60
@@ -1394,27 +1491,28 @@ export class MiyoMRScene {
               : 'Do6';
         const lblTex = createBadgeCanvasTexture(
           lblText,
-          '#E2E8F0',
+          'rgba(226, 232, 240, 0.85)',
           '#0F172A',
-          '#CBD5E1',
+          'rgba(148, 163, 184, 0.45)',
           96,
           48,
           this.maxAniso
         );
-        const lblMat = this.trackMat(new THREE.MeshBasicMaterial({ map: lblTex }));
+        const lblMat = this.trackMat(new THREE.MeshBasicMaterial({ map: lblTex, transparent: true }));
         this.pianoCLabelMats.push({ midi, mat: lblMat });
-        const lbl = new THREE.Mesh(this.trackGeo(new THREE.PlaneGeometry(0.032, 0.016)), lblMat);
+        const lbl = new THREE.Mesh(this.trackGeo(new THREE.PlaneGeometry(0.03, 0.015)), lblMat);
         lbl.rotation.x = -Math.PI / 2;
-        lbl.position.set(0, 0.0095, 0.046);
+        lbl.position.set(0, 0.009, whiteKeyLen - 0.018);
         mesh.add(lbl);
       }
 
-      this.pianoKeys.push({ midi, isBlack: false, mesh, mat, restY: 0.031 });
+      this.pianoKeys.push({ midi, isBlack: false, mesh, hingePivot, mat, ledMat, restY: 0.031 });
       this.staticPokables.push({
         id: `piano-${midi}`,
         mesh,
-        visualGroup: mesh,
+        visualGroup: hingePivot,
         restLocalY: 0.031,
+        hingePivot,
         kind: 'piano_key',
         payload: midi,
         cooldownMs: 180,
@@ -1429,27 +1527,43 @@ export class MiyoMRScene {
       if (leftX === undefined || rightX === undefined) continue;
       const x = (leftX + rightX) * 0.5;
 
+      const hingePivot = new THREE.Group();
+      hingePivot.position.set(x, 0.043, hingeZ);
+      this.pianoDeckGroup.add(hingePivot);
+
       const mat = this.trackMat(
         new THREE.MeshPhysicalMaterial({
-          color: 0x111827,
+          color: 0x0b0f18,
           emissive: 0x000000,
           emissiveIntensity: 0,
-          roughness: 0.2,
+          roughness: 0.16,
           metalness: 0.14,
-          clearcoat: 0.88,
+          clearcoat: 0.95,
+          clearcoatRoughness: 0.08,
         })
       );
       const mesh = new THREE.Mesh(blackGeo, mat);
-      mesh.position.set(x, 0.044, -0.02);
       mesh.castShadow = true;
-      this.pianoDeckGroup.add(mesh);
+      hingePivot.add(mesh);
 
-      this.pianoKeys.push({ midi: m, isBlack: true, mesh, mat, restY: 0.044 });
+      const ledMat = this.trackMat(
+        new THREE.MeshBasicMaterial({
+          color: 0x7dd3fc,
+          transparent: true,
+          opacity: 0.08,
+        })
+      );
+      const led = new THREE.Mesh(blackLedGeo, ledMat);
+      led.position.set(x, 0.055, hingeZ - 0.004);
+      this.pianoDeckGroup.add(led);
+
+      this.pianoKeys.push({ midi: m, isBlack: true, mesh, hingePivot, mat, ledMat, restY: 0.043 });
       this.staticPokables.push({
         id: `piano-${m}`,
         mesh,
-        visualGroup: mesh,
-        restLocalY: 0.044,
+        visualGroup: hingePivot,
+        restLocalY: 0.043,
+        hingePivot,
         kind: 'piano_key',
         payload: m,
         cooldownMs: 180,
@@ -1461,26 +1575,26 @@ export class MiyoMRScene {
   }
 
   /**
-   * Workbench C: Front Grab-and-Drop 3D Note Tray for Level 08 (Ezgi Diktesi) & Serbest Dizek.
+   * Workbench C: Sleek Rounded Smoked-Glass Grab-and-Drop 3D Note Tray for Dictation & Free Staff.
    */
   private buildNoteTrayWorkbench(): void {
-    this.noteTrayGroup.position.set(0.05, 0.012, 0.185);
+    this.noteTrayGroup.position.set(0.05, 0.01, 0.185);
     this.noteTrayGroup.visible = false;
 
     const trayBed = new THREE.Mesh(
-      this.trackGeo(new THREE.BoxGeometry(0.68, 0.018, 0.1)),
-      this.walnutMat
+      this.trackGeo(createRoundedPlateGeo(0.68, 0.104, 0.014, 0.022, 0.0024, 'xz')),
+      this.frostedGlassMat
     );
-    trayBed.position.y = 0.009;
+    trayBed.position.y = 0.007;
     trayBed.castShadow = true;
     trayBed.receiveShadow = true;
     this.noteTrayGroup.add(trayBed);
 
     const trayRail = new THREE.Mesh(
-      this.trackGeo(new THREE.BoxGeometry(0.688, 0.006, 0.104)),
-      this.brassMat
+      this.trackGeo(createRoundedRimGeo(0.682, 0.106, 0.022, 0.0014, 'xz')),
+      this.glassRimMat
     );
-    trayRail.position.y = 0.018;
+    trayRail.position.y = 0.014;
     this.noteTrayGroup.add(trayRail);
 
     const staffSteps = getMRStaffSteps();
@@ -1492,7 +1606,7 @@ export class MiyoMRScene {
       const x = -span / 2 + t * span;
 
       const noteHolder = new THREE.Group();
-      noteHolder.position.set(x, 0.024, 0);
+      noteHolder.position.set(x, 0.022, 0);
 
       const { group: sculpture, labelMat } = this.create3DNoteSculptureWithMat(item, true);
       noteHolder.add(sculpture);
@@ -1523,93 +1637,83 @@ export class MiyoMRScene {
   }
 
   /**
-   * Workbench D: Sculpted 3D Conservatory Woodblock Rhythm Drum Pad for Level 09 (Ritim Tekrarı).
-   * Poke/slap the glowing drum head with your bare hand in time with the metronome!
+   * Workbench D: Sleek Obsidian-Glass Acoustic Rhythm Tap Pad with Luminous LED Pulse Ring.
    */
   private buildRhythmDrumWorkbench(): void {
-    this.rhythmDeckGroup.position.set(0.05, 0.012, 0.185);
+    this.rhythmDeckGroup.position.set(0.05, 0.01, 0.185);
     this.rhythmDeckGroup.visible = false;
 
-    // Walnut acoustic drum base
     const base = new THREE.Mesh(
-      this.trackGeo(new THREE.CylinderGeometry(0.115, 0.13, 0.034, 40)),
-      this.walnutMat
+      this.trackGeo(new THREE.CylinderGeometry(0.114, 0.124, 0.024, 52)),
+      this.ebonyMat
     );
-    base.position.set(0.07, 0.017, 0);
+    base.position.set(0.07, 0.012, 0);
     base.castShadow = true;
     base.receiveShadow = true;
     this.rhythmDeckGroup.add(base);
 
-    // Glowing brass rim (flashes on metronome beats & taps!)
+    // Crisp luminous champagne-gold acoustic beat ring (pulses on metronome & taps)
     this.drumRimMat = this.trackMat(
       new THREE.MeshStandardMaterial({
-        color: 0xf59e0b,
-        emissive: 0xf59e0b,
-        emissiveIntensity: 0.35,
-        metalness: 0.78,
-        roughness: 0.22,
+        color: 0xe2c07d,
+        emissive: 0xe2c07d,
+        emissiveIntensity: 0.42,
+        metalness: 0.72,
+        roughness: 0.2,
       })
     );
     const rim = new THREE.Mesh(
-      this.trackGeo(new THREE.TorusGeometry(0.114, 0.008, 16, 48)),
+      this.trackGeo(new THREE.TorusGeometry(0.114, 0.0042, 14, 64)),
       this.drumRimMat
     );
     rim.rotation.x = Math.PI / 2;
-    rim.position.set(0.07, 0.036, 0);
+    rim.position.set(0.07, 0.026, 0);
     this.rhythmDeckGroup.add(rim);
 
-    // Tactile ivory-parchment drum head
     this.drumStatusMat = this.trackMat(
       new THREE.MeshBasicMaterial({
         transparent: true,
       })
     );
     this.drumHeadMesh = new THREE.Mesh(
-      this.trackGeo(new THREE.CylinderGeometry(0.106, 0.106, 0.014, 36)),
-      this.trackMat(
-        new THREE.MeshPhysicalMaterial({
-          color: 0x16233d,
-          roughness: 0.35,
-          metalness: 0.08,
-          clearcoat: 0.4,
-        })
-      )
+      this.trackGeo(new THREE.CylinderGeometry(0.106, 0.106, 0.01, 48)),
+      this.frostedGlassMat
     );
-    this.drumHeadMesh.position.set(0.07, 0.034, 0);
+    this.drumHeadMesh.position.set(0.07, 0.026, 0);
     this.rhythmDeckGroup.add(this.drumHeadMesh);
 
     const drumLabelPlane = new THREE.Mesh(
-      this.trackGeo(new THREE.CircleGeometry(0.098, 36)),
+      this.trackGeo(new THREE.CircleGeometry(0.1, 48)),
       this.drumStatusMat
     );
     drumLabelPlane.rotation.x = -Math.PI / 2;
-    drumLabelPlane.position.y = 0.008;
+    drumLabelPlane.position.y = 0.0058;
     this.drumHeadMesh.add(drumLabelPlane);
 
     const drumHit = new THREE.Mesh(
       this.trackGeo(new THREE.CylinderGeometry(0.12, 0.12, 0.06, 20)),
       this.trackMat(new THREE.MeshBasicMaterial({ visible: false }))
     );
-    drumHit.position.set(0.07, 0.04, 0);
+    drumHit.position.set(0.07, 0.036, 0);
     this.rhythmDeckGroup.add(drumHit);
 
     this.staticPokables.push({
       id: 'rhythm-drum-hit',
       mesh: drumHit,
       visualGroup: this.drumHeadMesh,
-      restLocalY: 0.034,
+      restLocalY: 0.026,
       kind: 'drum_pad',
       payload: null,
       cooldownMs: 110,
       lastTriggeredAt: 0,
     });
 
-    // Dedicated "🥁 Tekrarla" start button beside the drum pad
+    // Sleek rounded smoked-glass "🥁 Repeat / Tekrarla" button beside the drum pad
     const startBtnGroup = new THREE.Group();
-    startBtnGroup.position.set(-0.15, 0.022, 0);
+    startBtnGroup.position.set(-0.15, 0.018, 0);
     const startCap = new THREE.Mesh(
-      this.trackGeo(new THREE.BoxGeometry(0.16, 0.026, 0.082)),
-      this.ebonyMat
+      this.trackGeo(createRoundedPlateGeo(0.16, 0.082, 0.016, 0.016, 0.0024, 'xz')),
+      this.frostedGlassMat
     );
     startCap.castShadow = true;
     startBtnGroup.add(startCap);
@@ -1627,11 +1731,11 @@ export class MiyoMRScene {
       new THREE.MeshBasicMaterial({ map: startTex, transparent: true })
     );
     const startFace = new THREE.Mesh(
-      this.trackGeo(new THREE.PlaneGeometry(0.152, 0.076)),
+      this.trackGeo(new THREE.PlaneGeometry(0.156, 0.078)),
       this.drumStartFaceMat
     );
     startFace.rotation.x = -Math.PI / 2;
-    startFace.position.y = 0.0138;
+    startFace.position.y = 0.0086;
     startBtnGroup.add(startFace);
 
     const startHit = new THREE.Mesh(
@@ -1644,7 +1748,7 @@ export class MiyoMRScene {
       id: 'rhythm-start-btn',
       mesh: startHit,
       visualGroup: startBtnGroup,
-      restLocalY: 0.022,
+      restLocalY: 0.018,
       kind: 'drum_start',
       payload: null,
       cooldownMs: 450,
@@ -1653,7 +1757,7 @@ export class MiyoMRScene {
 
     this.rhythmDeckGroup.add(startBtnGroup);
     this.stageRoot.add(this.rhythmDeckGroup);
-    this.updateDrumHeadLabel(isEn() ? 'TAP PAD' : 'VURUŞ PEDİ', '#FCD34D');
+    this.updateDrumHeadLabel(isEn() ? 'TAP PAD' : 'VURUŞ PEDİ', '#E2C07D');
   }
 
   private updateDrumHeadLabel(text: string, borderColor: string): void {
@@ -1987,12 +2091,20 @@ export class MiyoMRScene {
     const oldMap = info.mat.map;
     const isPlacing = this.placementTarget === 'board';
     const isWall = this.boardMode === 'wall';
-    const bg = isPlacing ? '#78350F' : isWall ? '#064E3B' : '#0F2942';
-    const border = isPlacing ? '#FBBF24' : isWall ? '#34D399' : '#38BDF8';
+    const bg = isPlacing
+      ? 'rgba(46, 36, 22, 0.92)'
+      : isWall
+        ? 'rgba(14, 42, 40, 0.90)'
+        : 'rgba(22, 30, 46, 0.90)';
+    const border = isPlacing
+      ? 'rgba(226, 192, 125, 0.88)'
+      : isWall
+        ? 'rgba(52, 211, 153, 0.78)'
+        : 'rgba(125, 211, 252, 0.42)';
     info.mat.map = createBadgeCanvasTexture(
       this.getActionButtonLabel('board'),
       bg,
-      '#F8F6F1',
+      '#F8FAFC',
       border,
       260,
       96,
@@ -2000,6 +2112,13 @@ export class MiyoMRScene {
     );
     info.mat.needsUpdate = true;
     if (oldMap) oldMap.dispose();
+  }
+
+  public toggleMiyo(): void {
+    this.showMiyo = !this.showMiyo;
+    this.miyoGroup.visible = this.showMiyo;
+    pianoSynth.playSpatialPokeClick(this.showMiyo ? 880 : 620);
+    this.emitSnapshot();
   }
 
   public setBoardFloating(): void {
@@ -2182,10 +2301,10 @@ export class MiyoMRScene {
     if (this.menuTitleFaceMat) {
       const oldMap = this.menuTitleFaceMat.map;
       this.menuTitleFaceMat.map = createBadgeCanvasTexture(
-        en ? 'MİYO · ALL EXERCISES (TAP TO CHOOSE)' : 'MİYO · TÜM EGZERSİZLER (PARMAĞINLA SEÇ)',
-        '#15223D',
-        '#FCD34D',
-        '#F59E0B',
+        en ? 'MİYO  ·  ALL EXERCISES' : 'MİYO  ·  TÜM EGZERSİZLER',
+        '#111622',
+        '#E2C07D',
+        '#E2C07D',
         680,
         72,
         this.maxAniso
@@ -2211,9 +2330,9 @@ export class MiyoMRScene {
             : 'Do6';
       mat.map = createBadgeCanvasTexture(
         lblText,
-        '#E2E8F0',
-        '#0F172A',
-        '#CBD5E1',
+        '#F5F3EE',
+        '#1E293B',
+        '#E2DFD7',
         96,
         48,
         this.maxAniso
@@ -2231,7 +2350,7 @@ export class MiyoMRScene {
       const oldMap = entry.mat.map;
       entry.mat.map = createBadgeCanvasTexture(
         item.shortName,
-        '#0F172A',
+        '#121824',
         '#F8F6F1',
         `#${entry.accentHex.toString(16).padStart(6, '0')}`,
         160,
@@ -2248,7 +2367,7 @@ export class MiyoMRScene {
       this.drumStartFaceMat.map = createChoicePadTexture(
         en ? 'Repeat' : 'Tekrarla',
         en ? 'Count-In + Tap' : 'Sayım + Vuruş',
-        '🥁',
+        '▶',
         'active',
         this.maxAniso,
         320,
@@ -2274,9 +2393,9 @@ export class MiyoMRScene {
     const isExam = this.mode === 'exam';
     const nextTex = createBadgeCanvasTexture(
       this.getActionButtonLabel('mode'),
-      isExam ? '#78350F' : '#1E293B',
-      isExam ? '#FEF3C7' : '#F8F6F1',
-      isExam ? '#FBBF24' : '#F59E0B',
+      isExam ? 'rgba(46, 36, 22, 0.92)' : 'rgba(22, 30, 46, 0.90)',
+      isExam ? '#FEF3C7' : '#F8FAFC',
+      isExam ? 'rgba(226, 192, 125, 0.88)' : 'rgba(255, 255, 255, 0.24)',
       260,
       96,
       this.maxAniso
@@ -3047,21 +3166,25 @@ export class MiyoMRScene {
     const totalW = cols * padW + (cols - 1) * gapX;
     const totalD = rows * padD + (rows - 1) * gapZ;
 
-    // Sculpted translucent frosted-glass console tray with brushed-brass trim beneath choice pads
+    // Rounded beveled smoked spatial glass console bed + hairline pearlescent perimeter rim
+    const bedW = totalW + 0.044;
+    const bedD = totalD + 0.04;
     const bed = new THREE.Mesh(
-      this.trackGeo(new THREE.BoxGeometry(totalW + 0.044, 0.014, totalD + 0.04)),
+      this.trackGeo(createRoundedPlateGeo(bedW, bedD, 0.01, 0.022, 0.002, 'xz')),
       this.frostedGlassMat
     );
-    bed.position.y = 0.007;
+    bed.position.y = 0.005;
     bed.receiveShadow = true;
     this.choiceDeckGroup.add(bed);
 
     const bedTrim = new THREE.Mesh(
-      this.trackGeo(new THREE.BoxGeometry(totalW + 0.048, 0.005, totalD + 0.044)),
-      this.brassMat
+      this.trackGeo(createRoundedRimGeo(bedW + 0.002, bedD + 0.002, 0.022, 0.0012, 'xz')),
+      this.glassRimMat
     );
-    bedTrim.position.y = 0.0025;
+    bedTrim.position.y = 0.01;
     this.choiceDeckGroup.add(bedTrim);
+
+    const padGeo = this.trackGeo(createRoundedPlateGeo(padW, padD, 0.013, 0.014, 0.0022, 'xz'));
 
     opts.forEach((opt, idx) => {
       const col = idx % cols;
@@ -3070,12 +3193,9 @@ export class MiyoMRScene {
       const z = -totalD / 2 + padD / 2 + row * (padD + gapZ);
 
       const padGroup = new THREE.Group();
-      padGroup.position.set(x, 0.022, z);
+      padGroup.position.set(x, 0.018, z);
 
-      const body = new THREE.Mesh(
-        this.trackGeo(new THREE.BoxGeometry(padW, 0.018, padD)),
-        this.frostedGlassMat
-      );
+      const body = new THREE.Mesh(padGeo, this.frostedGlassMat);
       body.castShadow = true;
       padGroup.add(body);
 
@@ -3091,15 +3211,15 @@ export class MiyoMRScene {
       this.dynamicChoiceTextures.push(tex);
       const faceMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true });
       const face = new THREE.Mesh(
-        this.trackGeo(new THREE.PlaneGeometry(padW - 0.006, padD - 0.006)),
+        this.trackGeo(new THREE.PlaneGeometry(padW - 0.002, padD - 0.002)),
         faceMat
       );
       face.rotation.x = -Math.PI / 2;
-      face.position.y = 0.0096;
+      face.position.y = 0.0072;
       padGroup.add(face);
 
       const hitMesh = new THREE.Mesh(
-        this.trackGeo(new THREE.BoxGeometry(padW + 0.004, 0.052, padD + 0.004)),
+        this.trackGeo(new THREE.BoxGeometry(padW + 0.004, 0.048, padD + 0.004)),
         this.trackMat(new THREE.MeshBasicMaterial({ visible: false }))
       );
       padGroup.add(hitMesh);
@@ -3117,7 +3237,7 @@ export class MiyoMRScene {
         id: `choice-${opt.id}`,
         mesh: hitMesh,
         visualGroup: padGroup,
-        restLocalY: 0.022,
+        restLocalY: 0.018,
         kind: 'choice',
         payload: opt.id,
         cooldownMs: 360,
@@ -3488,17 +3608,21 @@ export class MiyoMRScene {
 
   private handlePianoKeyPoke(midi: number): void {
     pianoSynth.playNote(midi, 0.95, 0, 0.68);
-    // Launch a rising luminous golden beam from the pressed 3D piano key straight up to the staff!
+    this.pianoKeybedPulse = 1.0;
+
+    // Launch a rising luminous PianoVision light ribbon from the pressed hinged key up to the giant board
     const pressedKey = this.pianoKeys.find((k) => k.midi === midi);
     if (pressedKey) {
       const origin = new THREE.Vector3(
-        this.pianoDeckGroup.position.x + pressedKey.mesh.position.x,
+        this.pianoDeckGroup.position.x + pressedKey.hingePivot.position.x,
         this.pianoDeckGroup.position.y + pressedKey.restY + 0.015,
-        this.pianoDeckGroup.position.z + pressedKey.mesh.position.z
+        this.pianoDeckGroup.position.z + pressedKey.hingePivot.position.z + (pressedKey.isBlack ? 0.04 : 0.068)
       );
       const norm = THREE.MathUtils.clamp((midi - 60) / 24, 0, 1);
       const target = this.getStaffPointInStageLocal(-0.16 + norm * 0.32, -0.05 + norm * 0.1, 0.015);
-      this.acousticFX.triggerNoteBeam(origin, target, pressedKey.isBlack ? 0x38bdf8 : 0xfbbf24);
+      this.acousticFX.triggerNoteBeam(origin, target, pressedKey.isBlack ? 0x7dd3fc : 0xe2c07d);
+      pressedKey.ledMat.color.setHex(pressedKey.isBlack ? 0x7dd3fc : 0xfde68a);
+      pressedKey.ledMat.opacity = 0.95;
     }
     if (this.currentQuestion?.kind !== 'multi_note' || this.answeredCurrent) return;
 
@@ -3529,8 +3653,10 @@ export class MiyoMRScene {
     const selectedSet = new Set(this.selectedPianoMidis);
     for (const key of this.pianoKeys) {
       const sel = selectedSet.has(key.midi);
-      key.mat.emissive.setHex(sel ? 0xf59e0b : 0x000000);
-      key.mat.emissiveIntensity = sel ? 0.55 : 0;
+      key.mat.emissive.setHex(sel ? 0x38bdf8 : 0x000000);
+      key.mat.emissiveIntensity = sel ? 0.42 : 0;
+      key.ledMat.color.setHex(sel ? 0x7dd3fc : 0x7dd3fc);
+      key.ledMat.opacity = sel ? 0.96 : 0.08;
     }
   }
 
@@ -3538,6 +3664,8 @@ export class MiyoMRScene {
     for (const key of this.pianoKeys) {
       key.mat.emissive.setHex(0x000000);
       key.mat.emissiveIntensity = 0;
+      key.ledMat.opacity = 0.08;
+      key.hingePivot.rotation.x = 0;
     }
   }
 
@@ -3966,24 +4094,28 @@ export class MiyoMRScene {
     if (now - target.lastTriggeredAt < target.cooldownMs) return;
     target.lastTriggeredAt = now;
 
-    // Tactile spring depression + luminous expanding touch ripple ring on the touched 3D control!
+    // Tactile spring depression (rear-hinge tilt for real piano keys; vertical cushion press for glass pads)
     if (target.kind !== 'miyo') {
-      target.visualGroup.position.y = target.restLocalY - 0.008;
+      if (target.hingePivot) {
+        target.hingePivot.rotation.x = 0.088;
+      } else {
+        target.visualGroup.position.y = target.restLocalY - 0.0065;
+      }
       target.mesh.getWorldPosition(_vec3C);
       this.stageRoot.worldToLocal(_vec3C);
       const rippleColor =
         target.kind === 'piano_key'
-          ? 0x38bdf8
+          ? 0x7dd3fc
           : target.kind === 'drum_pad' || target.kind === 'drum_start'
-            ? 0x2dd4bf
+            ? 0x34d399
             : target.kind === 'menu_item'
-              ? 0x818cf8
-              : 0xfbbf24;
+              ? 0xe2e8f0
+              : 0xe2c07d;
       this.acousticFX.triggerTouchRipple(
         _vec3C,
         rippleColor,
         target.kind === 'menu_item',
-        target.kind === 'drum_pad' ? 5.0 : 2.8
+        target.kind === 'drum_pad' ? 5.0 : 2.6
       );
     }
 
@@ -4225,8 +4357,11 @@ export class MiyoMRScene {
     let anyDistantDrag = false;
     const pokables = this.getActivePokables();
 
+    let anyPinching = false;
+
     for (let i = 0; i < this.handTrackers.length; i++) {
       const tracker = this.handTrackers[i];
+      const aura = this.handProximityAuras[i];
       const joints = tracker.hand.joints as Record<string, THREE.Object3D | undefined> | undefined;
       const indexTip = joints?.['index-finger-tip'];
       const thumbTip = joints?.['thumb-tip'];
@@ -4235,12 +4370,13 @@ export class MiyoMRScene {
         tracker.cursorMesh.visible = false;
         tracker.humanHand.setVisible(false);
         tracker.activePokeId = null;
+        if (aura) aura.setProximity(0);
         continue;
       }
 
       anyHandVisible = true;
 
-      // Update sculpted 3D human hand geometry (palm, fingers, knuckles, fingernails — zero GC)
+      // Update translucent Fresnel spatial glass hand mesh (zero GC)
       if (joints) {
         tracker.humanHand.updateFromJoints(joints);
       }
@@ -4248,6 +4384,9 @@ export class MiyoMRScene {
       indexTip.getWorldPosition(_vec3A);
       thumbTip.getWorldPosition(_vec3B);
       const pinchDist = _vec3A.distanceTo(_vec3B);
+      if (tracker.pinching || pinchDist < 0.032) {
+        anyPinching = true;
+      }
 
       // Subtle touch halo ring on fingertip (brightens when pinching or poking, stays unobtrusive otherwise)
       _vec3C.copy(_vec3A).add(_vec3B).multiplyScalar(0.5);
@@ -4256,15 +4395,20 @@ export class MiyoMRScene {
       if (tracker.cursorMesh.visible) {
         tracker.cursorMesh.position.copy(tracker.heldNote || tracker.pinching ? _vec3C : _vec3A);
         tracker.cursorMesh.quaternion.copy(this.camera.quaternion);
-        tracker.cursorMesh.scale.setScalar(isActiveTouch ? 1.15 : 0.85);
-        tracker.cursorMat.opacity = isActiveTouch ? 0.88 : 0.34;
+        tracker.cursorMesh.scale.setScalar(isActiveTouch ? 1.1 : 0.8);
+        tracker.cursorMat.opacity = isActiveTouch ? 0.82 : 0.28;
       }
 
-      // 1. Direct Index-Finger POKE detection when not dragging a note & not in placement mode
+      // 1. Direct Index-Finger POKE detection + PianoVision Proximity Surface Glow Aura!
       if (this.placementTarget === 'none' && !tracker.heldNote) {
         let pokedTarget: PokableTarget | null = null;
+        let closestDist = 0.075; // 7.5cm PianoVision proximity glow range
+        let closestTarget: PokableTarget | null = null;
+        let closestLocalX = 0;
+        let closestLocalY = 0;
+        let closestLocalZ = 0;
+
         for (const target of pokables) {
-          // Convert fingertip world position into the button's local bounding box!
           target.mesh.updateWorldMatrix(true, false);
           _invMat4.copy(target.mesh.matrixWorld).invert();
           _localPos.copy(_vec3A).applyMatrix4(_invMat4);
@@ -4273,11 +4417,46 @@ export class MiyoMRScene {
           }
           const bb = target.mesh.geometry.boundingBox;
           if (bb) {
-            _box3.copy(bb).expandByScalar(0.012); // comfortable 1.2cm touch forgiveness
+            // Compute shortest distance from fingertip to bounding box in local coordinates
+            const cx = THREE.MathUtils.clamp(_localPos.x, bb.min.x, bb.max.x);
+            const cy = THREE.MathUtils.clamp(_localPos.y, bb.min.y, bb.max.y);
+            const cz = THREE.MathUtils.clamp(_localPos.z, bb.min.z, bb.max.z);
+            const dx = _localPos.x - cx;
+            const dy = _localPos.y - cy;
+            const dz = _localPos.z - cz;
+            const dist = Math.hypot(dx, dy, dz);
+
+            if (dist < closestDist && target.kind !== 'miyo') {
+              closestDist = dist;
+              closestTarget = target;
+              closestLocalX = cx;
+              closestLocalY = target.kind === 'menu_item' ? cy : bb.max.y + 0.0025;
+              closestLocalZ = target.kind === 'menu_item' ? bb.max.z + 0.0025 : cz;
+            }
+
+            _box3.copy(bb).expandByScalar(0.011); // comfortable 1.1cm touch forgiveness
             if (_box3.containsPoint(_localPos)) {
               pokedTarget = target;
               break;
             }
+          }
+        }
+
+        // Update PianoVision shrinking proximity surface glow right under the approaching fingertip!
+        if (aura) {
+          if (closestTarget) {
+            _vec3D.set(closestLocalX, closestLocalY, closestLocalZ).applyMatrix4(closestTarget.mesh.matrixWorld);
+            aura.mesh.position.copy(_vec3D);
+            closestTarget.mesh.getWorldQuaternion(_quat);
+            aura.mesh.quaternion.copy(_quat);
+            if (closestTarget.kind !== 'menu_item') {
+              aura.mesh.rotateX(-Math.PI / 2);
+            }
+            const closeness = THREE.MathUtils.clamp(1 - closestDist / 0.075, 0, 1);
+            const glowHex = closestTarget.kind === 'piano_key' ? 0x7dd3fc : 0xe2c07d;
+            aura.setProximity(closeness, glowHex);
+          } else {
+            aura.setProximity(0);
           }
         }
 
@@ -4289,6 +4468,8 @@ export class MiyoMRScene {
         } else {
           tracker.activePokeId = null;
         }
+      } else if (aura) {
+        aura.setProximity(0);
       }
 
       // 2. Thumb-Index PINCH detection (table/wall placement + distant note tray grab-and-drop)
@@ -4332,6 +4513,11 @@ export class MiyoMRScene {
     }
 
     this.handAimRayLine.visible = anyDistantDrag;
+    if (this.humanHandAssets) {
+      const targetGlow = anyPinching ? 1.0 : 0.0;
+      const curGlow = this.humanHandAssets.skinMat.uniforms.uPinchGlow.value as number;
+      this.humanHandAssets.skinMat.uniforms.uPinchGlow.value = curGlow + (targetGlow - curGlow) * 0.25;
+    }
 
     if (anyHandVisible !== this.handTrackingActive) {
       this.handTrackingActive = anyHandVisible;
@@ -4588,6 +4774,30 @@ export class MiyoMRScene {
     }
     const hoverHits = _raycaster.intersectObjects(hoverTargets, false);
     this.renderer.domElement.style.cursor = hoverHits.length > 0 ? 'pointer' : 'grab';
+
+    // Desktop PianoVision hover proximity light glow right on hovered glass buttons & piano keys
+    if (hoverHits.length > 0) {
+      const hitObj = hoverHits[0].object;
+      const hovered = pokables.find((p) => p.mesh === hitObj);
+      if (hovered && hovered.kind !== 'miyo') {
+        this.desktopHoverAura.mesh.position.copy(hoverHits[0].point);
+        if (hovered.kind === 'menu_item') {
+          hovered.mesh.getWorldQuaternion(_quat);
+          this.desktopHoverAura.mesh.quaternion.copy(_quat);
+          this.desktopHoverAura.mesh.position.z += 0.003;
+        } else {
+          this.stageRoot.getWorldQuaternion(_quat);
+          this.desktopHoverAura.mesh.quaternion.copy(_quat);
+          this.desktopHoverAura.mesh.rotateX(-Math.PI / 2);
+          this.desktopHoverAura.mesh.position.y += 0.003;
+        }
+        this.desktopHoverAura.setProximity(0.76, hovered.kind === 'piano_key' ? 0x7dd3fc : 0xe2c07d);
+      } else {
+        this.desktopHoverAura.setProximity(0);
+      }
+    } else {
+      this.desktopHoverAura.setProximity(0);
+    }
   };
 
   private readonly handlePointerUp = (e: PointerEvent): void => {
@@ -4759,19 +4969,21 @@ export class MiyoMRScene {
     }
 
     // 3. Animate 3D Scottish Fold Miyo Sculpture, Conservatory Dust Motes & Acoustic FX
-    this.miyoCat3D.update(elapsed, dt);
+    if (this.showMiyo) {
+      this.miyoCat3D.update(elapsed, dt);
+      const springF = (1 - this.speechScale) * 48 - this.speechBounceVel * 7;
+      this.speechBounceVel += springF * dt;
+      this.speechScale = THREE.MathUtils.clamp(this.speechScale + this.speechBounceVel * dt, 0.72, 1.18);
+      this.speechBubbleMesh.scale.setScalar(this.speechScale);
+      this.speechBubbleMesh.position.y = 0.365 + Math.sin(elapsed * 2.4) * 0.004;
+    }
     this.conservatoryStage.update(elapsed);
     this.acousticFX.update(elapsed, dt);
-    const springF = (1 - this.speechScale) * 48 - this.speechBounceVel * 7;
-    this.speechBounceVel += springF * dt;
-    this.speechScale = THREE.MathUtils.clamp(this.speechScale + this.speechBounceVel * dt, 0.72, 1.18);
-    this.speechBubbleMesh.scale.setScalar(this.speechScale);
-    this.speechBubbleMesh.position.y = 0.365 + Math.sin(elapsed * 2.4) * 0.004;
 
     // 4. Gentle idle float on note tray sculptures & placed notes
     if (this.noteTrayGroup.visible) {
       this.trayNoteGroups.forEach((grp, idx) => {
-        grp.position.y = 0.024 + Math.sin(elapsed * 2.4 + idx * 0.65) * 0.003;
+        grp.position.y = 0.022 + Math.sin(elapsed * 2.4 + idx * 0.65) * 0.003;
       });
     }
     this.placedNoteVisuals.forEach((v) => {
@@ -4781,18 +4993,32 @@ export class MiyoMRScene {
       }
     });
 
-    // 5. Spring recovery on all poked 3D buttons, choice pads, piano keys, & rhythm drum
+    // 5. Spring recovery on all poked 3D buttons, choice pads, hinged piano keys, & rhythm drum
     const allPokables = [...this.staticPokables, ...this.dynamicPokables];
     for (const p of allPokables) {
-      if (p.kind !== 'miyo') {
+      if (p.hingePivot) {
+        p.hingePivot.rotation.x = THREE.MathUtils.damp(p.hingePivot.rotation.x, 0, 15, dt);
+      } else if (p.kind !== 'miyo') {
         p.visualGroup.position.y = THREE.MathUtils.damp(p.visualGroup.position.y, p.restLocalY, 14, dt);
+      }
+    }
+
+    // 5b. Smooth PianoVision keybed ambient LED pulse decay
+    if (this.pianoDeckGroup.visible) {
+      this.pianoKeybedPulse = Math.max(0, this.pianoKeybedPulse - dt * 2.4);
+      this.pianoKeybedGlowMat.opacity = 0.28 + this.pianoKeybedPulse * 0.62;
+      const selectedSet = new Set(this.selectedPianoMidis);
+      for (const key of this.pianoKeys) {
+        if (!selectedSet.has(key.midi) && key.ledMat.opacity > 0.085) {
+          key.ledMat.opacity = THREE.MathUtils.damp(key.ledMat.opacity, 0.08, 7, dt);
+        }
       }
     }
 
     // 6. Drum rim beat pulse glow
     if (this.rhythmDeckGroup.visible) {
       this.drumPulse = Math.max(0, this.drumPulse - dt * 3.5);
-      this.drumRimMat.emissiveIntensity = 0.3 + this.drumPulse * 1.4;
+      this.drumRimMat.emissiveIntensity = 0.36 + this.drumPulse * 1.4;
     }
 
     // 7. Reticle shimmer
@@ -4886,6 +5112,7 @@ export class MiyoMRScene {
       examNewlyUnlockedLevel: this.examNewlyUnlockedLevel,
       rhythmPhase: this.rhythmPhase,
       stageAtmosphere: this.stageAtmosphere,
+      showMiyo: this.showMiyo,
     });
   }
 
@@ -4922,6 +5149,8 @@ export class MiyoMRScene {
     this.acousticFX.dispose();
     this.hologramRhythm.dispose();
     this.miyoCat3D.dispose();
+    this.desktopHoverAura.dispose();
+    this.handProximityAuras.forEach((a) => a.dispose());
     this.handTrackers.forEach((ht) => ht.humanHand.dispose());
     if (this.humanHandAssets) {
       this.humanHandAssets.dispose();

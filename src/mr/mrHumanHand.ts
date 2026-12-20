@@ -273,8 +273,8 @@ function createFingernailGeometry(): THREE.BufferGeometry {
 
 export interface MRHumanHandSharedAssets {
   skinTex: THREE.CanvasTexture;
-  skinMat: THREE.MeshPhysicalMaterial;
-  nailMat: THREE.MeshPhysicalMaterial;
+  skinMat: THREE.ShaderMaterial;
+  nailMat: THREE.MeshBasicMaterial;
   nailGeo: THREE.BufferGeometry;
   dispose: () => void;
 }
@@ -282,30 +282,64 @@ export interface MRHumanHandSharedAssets {
 export function createHumanHandSharedAssets(): MRHumanHandSharedAssets {
   const skinTex = createProceduralHumanSkinTexture();
 
-  // Soft, warm, lifelike satin-matte human skin with warm subsurface sheen & gentle ambient lift
-  const skinMat = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color(0xf4cab0),
-    map: skinTex,
-    roughness: 0.62,
-    metalness: 0.0,
-    sheen: 0.45,
-    sheenRoughness: 0.68,
-    sheenColor: new THREE.Color(0xffb294),
-    emissive: new THREE.Color(0x4a2214),
-    emissiveIntensity: 0.16,
-    clearcoat: 0.04,
-    clearcoatRoughness: 0.65,
+  // Meta Quest Horizon / PianoVision Translucent Spatial Glass Hand with crisp Fresnel silhouette rim:
+  // Zero uncanny-valley plastic mannequin look; works crisply in both Concert Studio & real-room Passthrough!
+  const skinMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uCoreColor: { value: new THREE.Color(0x0f172a) },
+      uRimColor: { value: new THREE.Color(0xbae6fd) },
+      uWarmAccent: { value: new THREE.Color(0xfde68a) },
+      uPinchGlow: { value: 0.0 },
+    },
+    vertexShader: /* glsl */ `
+      varying vec3 vNormalView;
+      varying vec3 vViewDir;
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        vNormalView = normalize(normalMatrix * normal);
+        vViewDir = normalize(-mvPos.xyz);
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uCoreColor;
+      uniform vec3 uRimColor;
+      uniform vec3 uWarmAccent;
+      uniform float uPinchGlow;
+      varying vec3 vNormalView;
+      varying vec3 vViewDir;
+      varying vec2 vUv;
+      void main() {
+        float ndotv = clamp(abs(dot(normalize(vNormalView), normalize(vViewDir))), 0.0, 1.0);
+        float fresnel = pow(1.0 - ndotv, 2.15);
+        float sharpRim = pow(1.0 - ndotv, 4.2);
+
+        // Soft fade toward wrist cuff (vUv.y near 0) & brighter precision glow toward fingertips (vUv.y near 1)
+        float wristFade = smoothstep(0.0, 0.16, vUv.y);
+        float tipFocus = smoothstep(0.62, 1.0, vUv.y);
+
+        vec3 rimCol = mix(uRimColor, uWarmAccent, clamp(tipFocus * 0.45 + uPinchGlow * 0.55, 0.0, 1.0));
+        vec3 col = mix(uCoreColor * 1.35, rimCol, clamp(fresnel * 0.92 + tipFocus * 0.22, 0.0, 1.0));
+        col += rimCol * sharpRim * 0.55;
+
+        float alpha = clamp((0.18 + fresnel * 0.68 + tipFocus * 0.16) * wristFade, 0.0, 0.92);
+        if (alpha < 0.015) discard;
+        gl_FragColor = vec4(col, alpha);
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.FrontSide,
   });
 
-  // Subtle natural satin-gloss fingernails (distinct roughness contrast vs skin)
-  const nailMat = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color(0xfbe5da),
-    roughness: 0.24,
-    metalness: 0.0,
-    clearcoat: 0.68,
-    clearcoatRoughness: 0.2,
-    emissive: new THREE.Color(0x3a1c14),
-    emissiveIntensity: 0.1,
+  // Subtle pearlescent luminous fingertip dorsal accent (clean precision landmark)
+  const nailMat = new THREE.MeshBasicMaterial({
+    color: new THREE.Color(0xe0f2fe),
+    transparent: true,
+    opacity: 0.42,
+    depthWrite: false,
     side: THREE.DoubleSide,
   });
 

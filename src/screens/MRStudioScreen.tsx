@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Award,
+  Cat,
   Check,
   ChevronDown,
   ChevronUp,
@@ -166,16 +167,16 @@ export const MRStudioScreen: React.FC<MRStudioScreenProps> = ({
       {/* Isolated WebGL / WebXR Canvas Container */}
       <div ref={canvasMountRef} className="absolute inset-0 w-full h-full touch-none" />
 
-      {/* Minimal Top Bar (solid rgba surface, no backdrop-filter over WebGL) */}
+      {/* Minimal Top Bar (solid obsidian spatial surface, no backdrop-filter over WebGL) */}
       <div className="pointer-events-none absolute top-2 left-2 right-2 sm:top-3 sm:left-3 sm:right-3 z-20 flex items-center justify-between gap-1.5 sm:gap-2">
-        <div className="pointer-events-auto flex items-center gap-2 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-[#0B1221]/92 border border-[#F8F6F1]/12 min-w-0">
-          <Glasses className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#F59E0B] shrink-0" />
+        <div className="pointer-events-auto flex items-center gap-2 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-2xl bg-[#0A0F1A]/90 border border-white/14 min-w-0">
+          <Glasses className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#E2C07D] shrink-0" />
           <div className="text-[11px] sm:text-xs leading-tight truncate">
-            <span className="font-semibold text-[#F8F6F1]">
-              {snapshot?.exerciseTitle ?? (en ? 'MİYO MR Studio' : 'MİYO MR Masası')}
+            <span className="font-semibold text-[#F8FAFC]">
+              {snapshot?.exerciseTitle ?? (en ? 'MİYO MR Studio' : 'MİYO MR Stüdyo')}
             </span>
             {isExamMode && snapshot ? (
-              <span className="text-[#FBBF24] font-mono tabular-nums font-semibold">
+              <span className="text-[#E2C07D] font-mono tabular-nums font-semibold">
                 {' '}
                 · {en ? 'Exam' : 'Test'} {snapshot.examQuestionNumber}/{snapshot.examTotalQuestions} (
                 {snapshot.examCorrectCount} {en ? 'correct' : 'doğru'})
@@ -184,12 +185,12 @@ export const MRStudioScreen: React.FC<MRStudioScreenProps> = ({
               <>
                 <span className="text-[#94A3B8] hidden xs:inline">
                   {' '}
-                  · {snapshot?.isXRSessionActive ? 'Quest 3S MR' : en ? '3D Table' : '3D Masa'}
+                  · {snapshot?.isXRSessionActive ? 'Quest 3S MR' : en ? 'Spatial Studio' : '3D Stüdyo'}
                 </span>
                 {snapshot?.handTrackingActive && (
-                  <span className="text-[#38BDF8] hidden sm:inline">
+                  <span className="text-[#7DD3FC] hidden sm:inline">
                     {' '}
-                    · {en ? 'Hand Tracking On' : 'El Takibi Açık'}
+                    · {en ? 'Spatial Hands' : 'El Takibi'}
                   </span>
                 )}
                 {snapshot && snapshot.solvedCount > 0 && (
@@ -207,12 +208,12 @@ export const MRStudioScreen: React.FC<MRStudioScreenProps> = ({
           <button
             type="button"
             onClick={() => void handleToggleQuestMR()}
-            className={`min-h-[36px] sm:min-h-[40px] mland:min-h-[34px] px-2.5 sm:px-3.5 rounded-xl text-[11px] sm:text-xs font-semibold flex items-center gap-1.5 border transition-colors whitespace-nowrap shrink-0 ${
+            className={`min-h-[36px] sm:min-h-[40px] mland:min-h-[34px] px-3 sm:px-3.5 rounded-2xl text-[11px] sm:text-xs font-semibold flex items-center gap-1.5 border transition-colors whitespace-nowrap shrink-0 ${
               snapshot?.isXRSessionActive
-                ? 'bg-[#F43F5E]/90 border-[#FB7185] text-white'
+                ? 'bg-[#881337]/92 border-[#FB7185]/70 text-white'
                 : snapshot?.isXRSupported
-                  ? 'bg-[#F59E0B] border-[#FCD34D] text-[#0F172A]'
-                  : 'bg-[#152036]/95 border-[#F59E0B]/40 text-[#FCD34D]'
+                  ? 'bg-[#E2C07D] border-[#FEF3C7]/70 text-[#090D16]'
+                  : 'bg-[#0F172A]/92 border-[#E2C07D]/40 text-[#F8FAFC]'
             }`}
           >
             <Glasses className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
@@ -237,7 +238,7 @@ export const MRStudioScreen: React.FC<MRStudioScreenProps> = ({
             type="button"
             onClick={() => setShowQuestGuide((v) => !v)}
             aria-label={en ? 'Quest 3S hand-tracking guide' : 'Quest 3S el takibi rehberi'}
-            className="min-h-[36px] min-w-[36px] sm:min-h-[40px] sm:min-w-[40px] mland:min-h-[34px] mland:min-w-[34px] rounded-xl bg-[#0B1221]/92 border border-[#F8F6F1]/12 text-[#CBD5E1] flex items-center justify-center"
+            className="min-h-[36px] min-w-[36px] sm:min-h-[40px] sm:min-w-[40px] mland:min-h-[34px] mland:min-w-[34px] rounded-2xl bg-[#0A0F1A]/90 border border-white/14 text-[#CBD5E1] hover:text-white flex items-center justify-center"
           >
             <Info className="w-4 h-4" />
           </button>
@@ -423,40 +424,40 @@ export const MRStudioScreen: React.FC<MRStudioScreenProps> = ({
         </div>
       )}
 
-      {/* Unified Collapsible Bottom Dock */}
-      <div className="pointer-events-none absolute bottom-2 sm:bottom-3 left-1/2 -translate-x-1/2 z-20 w-[min(860px,calc(100%-0.75rem))] flex flex-col items-center">
+      {/* Unified Collapsible Bottom Dock — PianoVision Obsidian Spatial Glass */}
+      <div className="pointer-events-none absolute bottom-2 sm:bottom-3 left-1/2 -translate-x-1/2 z-20 w-[min(880px,calc(100%-0.75rem))] flex flex-col items-center">
         <button
           type="button"
           onClick={() => setDockCollapsed((c) => !c)}
-          className="pointer-events-auto mb-1 px-3 py-1 rounded-t-xl bg-[#0B1221]/92 border border-b-0 border-[#F8F6F1]/14 text-[11px] font-medium text-[#CBD5E1] flex items-center gap-1"
+          className="pointer-events-auto mb-1 px-3.5 py-1 rounded-t-xl bg-[#0A0F1A]/90 border border-b-0 border-white/14 text-[11px] font-medium text-[#CBD5E1] flex items-center gap-1"
         >
           {dockCollapsed ? (
             <>
-              <ChevronUp className="w-3.5 h-3.5 text-[#F59E0B]" />
+              <ChevronUp className="w-3.5 h-3.5 text-[#E2C07D]" />
               <span>{en ? 'Show Controls' : 'Kontrolleri Göster'}</span>
             </>
           ) : (
             <>
-              <ChevronDown className="w-3.5 h-3.5 text-[#F59E0B]" />
+              <ChevronDown className="w-3.5 h-3.5 text-[#E2C07D]" />
               <span>{en ? 'Hide Controls' : 'Kontrolleri Gizle'}</span>
             </>
           )}
         </button>
 
         {!dockCollapsed && (
-          <div className="pointer-events-auto w-full p-2 sm:p-2.5 mland:p-1.5 rounded-2xl bg-[#0B1221]/94 border border-[#F8F6F1]/14 space-y-1.5 sm:space-y-2">
-            {/* Row 1: All 11 Levels + Free Staff Quick Strip with Shared Lock States */}
+          <div className="pointer-events-auto w-full p-2 sm:p-2.5 mland:p-1.5 rounded-2xl bg-[#0A0F1A]/92 border border-white/14 space-y-1.5 sm:space-y-2">
+            {/* Row 1: All 18 Levels + Free Staff Quick Strip */}
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 touch-pan-x">
               <button
                 type="button"
                 onClick={() => sceneRef.current?.toggleExerciseMenu()}
-                className={`min-h-[32px] sm:min-h-[34px] px-2.5 rounded-lg text-[11px] sm:text-xs font-semibold flex items-center gap-1.5 border whitespace-nowrap shrink-0 transition-colors ${
+                className={`min-h-[32px] sm:min-h-[34px] px-2.5 rounded-xl text-[11px] sm:text-xs font-semibold flex items-center gap-1.5 border whitespace-nowrap shrink-0 transition-colors ${
                   snapshot?.isMenuOpen
-                    ? 'bg-[#6366F1] border-[#A5B4FC] text-white'
-                    : 'bg-[#1E1B4B] border-[#818CF8]/45 text-[#E0E7FF]'
+                    ? 'bg-white/16 border-white/40 text-white'
+                    : 'bg-[#121928] border-white/14 text-[#E2E8F0]'
                 }`}
               >
-                <LayoutGrid className="w-3.5 h-3.5" />
+                <LayoutGrid className="w-3.5 h-3.5 text-[#E2C07D]" />
                 <span>{en ? '3D Menu' : '3D Menü'}</span>
               </button>
 
@@ -477,12 +478,12 @@ export const MRStudioScreen: React.FC<MRStudioScreenProps> = ({
                           ? 'Unlocks by passing the previous level exam'
                           : 'Önceki seviyenin testini geçerek açılır'
                     }
-                    className={`min-h-[32px] sm:min-h-[34px] px-2.5 rounded-lg text-[11px] sm:text-xs font-medium whitespace-nowrap shrink-0 inline-flex items-center gap-1 transition-colors ${
+                    className={`min-h-[32px] sm:min-h-[34px] px-2.5 rounded-xl text-[11px] sm:text-xs font-medium whitespace-nowrap shrink-0 inline-flex items-center gap-1 transition-colors ${
                       !unlocked
-                        ? 'bg-[#0F172A] text-[#64748B] border border-[#F8F6F1]/6 opacity-75'
+                        ? 'bg-[#0C121E] text-[#64748B] border border-white/6 opacity-70'
                         : active
-                          ? 'bg-[#F59E0B] text-[#0F172A] font-semibold'
-                          : 'bg-[#152036] text-[#CBD5E1] hover:text-white border border-[#F8F6F1]/8'
+                          ? 'bg-[#E2C07D] text-[#090D16] font-semibold'
+                          : 'bg-[#121928] text-[#CBD5E1] hover:text-white border border-white/10'
                     }`}
                   >
                     {!unlocked ? (
@@ -490,11 +491,11 @@ export const MRStudioScreen: React.FC<MRStudioScreenProps> = ({
                     ) : passed ? (
                       <Check
                         className={`w-3 h-3 shrink-0 ${
-                          active ? 'text-[#0F172A]' : 'text-[#34D399]'
+                          active ? 'text-[#090D16]' : 'text-[#34D399]'
                         }`}
                       />
                     ) : (
-                      <span className="font-mono opacity-80">{item.shortCode}</span>
+                      <span className="font-mono opacity-75">{item.shortCode}</span>
                     )}
                     <span>{item.label}</span>
                   </button>
@@ -502,7 +503,7 @@ export const MRStudioScreen: React.FC<MRStudioScreenProps> = ({
               })}
             </div>
 
-            {/* Row 2: Active Exercise Audio, Mode Switcher & Practice-Only Skip/Retry */}
+            {/* Row 2: Active Exercise Audio, Mode & Spatial Controls */}
             <div className="flex items-center justify-between gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap touch-pan-x">
               <div className="flex items-center gap-1.5 shrink-0">
                 {snapshot?.exerciseId !== 'free' && (
@@ -511,19 +512,19 @@ export const MRStudioScreen: React.FC<MRStudioScreenProps> = ({
                     onClick={() => sceneRef.current?.toggleMode()}
                     className={`min-h-[36px] px-2.5 rounded-xl text-xs font-semibold flex items-center gap-1 border whitespace-nowrap ${
                       isExamMode
-                        ? 'bg-[#78350F] border-[#FBBF24] text-[#FEF3C7]'
-                        : 'bg-[#152036] border-[#F59E0B]/45 text-[#FCD34D]'
+                        ? 'bg-[#2C2416] border-[#E2C07D]/70 text-[#FEF3C7]'
+                        : 'bg-[#121928] border-white/14 text-[#E2E8F0]'
                     }`}
                   >
-                    <GraduationCap className="w-3.5 h-3.5" />
+                    <GraduationCap className="w-3.5 h-3.5 text-[#E2C07D]" />
                     <span>
                       {isExamMode
                         ? en
-                          ? 'Back to Practice'
-                          : 'Egzersize Dön'
+                          ? 'Practice'
+                          : 'Egzersiz'
                         : en
-                          ? 'Start Exam'
-                          : 'Testi Başlat'}
+                          ? 'Exam'
+                          : 'Test'}
                     </span>
                   </button>
                 )}
@@ -531,7 +532,7 @@ export const MRStudioScreen: React.FC<MRStudioScreenProps> = ({
                 <button
                   type="button"
                   onClick={() => sceneRef.current?.playCurrentAudio('default')}
-                  className="min-h-[36px] px-3 rounded-xl bg-[#F59E0B] text-[#0F172A] text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap"
+                  className="min-h-[36px] px-3 rounded-xl bg-[#E2C07D] text-[#090D16] text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap"
                 >
                   <Volume2 className="w-3.5 h-3.5" />
                   <span>{en ? 'Listen' : 'Dinle'}</span>
@@ -544,9 +545,9 @@ export const MRStudioScreen: React.FC<MRStudioScreenProps> = ({
                       ? sceneRef.current?.playUserPlacedNotes()
                       : sceneRef.current?.playCurrentAudio('slow')
                   }
-                  className="min-h-[36px] px-2.5 rounded-xl bg-[#152036] border border-[#38BDF8]/35 text-[#E0F2FE] text-xs font-medium flex items-center gap-1 whitespace-nowrap"
+                  className="min-h-[36px] px-2.5 rounded-xl bg-[#121928] border border-white/14 text-[#E2E8F0] text-xs font-medium flex items-center gap-1 whitespace-nowrap"
                 >
-                  <Play className="w-3.5 h-3.5 text-[#38BDF8]" />
+                  <Play className="w-3.5 h-3.5 text-[#7DD3FC]" />
                   <span>
                     {snapshot?.questionKind === 'dictation' || snapshot?.exerciseId === 'free'
                       ? en
@@ -562,9 +563,9 @@ export const MRStudioScreen: React.FC<MRStudioScreenProps> = ({
                   <button
                     type="button"
                     onClick={() => sceneRef.current?.checkCurrentAnswer()}
-                    className="min-h-[36px] px-2.5 rounded-xl bg-[#065F46] border border-[#34D399]/50 text-[#ECFDF5] text-xs font-semibold flex items-center gap-1 whitespace-nowrap"
+                    className="min-h-[36px] px-2.5 rounded-xl bg-[#0C2B26] border border-[#34D399]/55 text-[#ECFDF5] text-xs font-semibold flex items-center gap-1 whitespace-nowrap"
                   >
-                    <Check className="w-3.5 h-3.5" />
+                    <Check className="w-3.5 h-3.5 text-[#34D399]" />
                     <span>
                       {snapshot?.questionKind === 'rhythm'
                         ? en
@@ -582,34 +583,32 @@ export const MRStudioScreen: React.FC<MRStudioScreenProps> = ({
                     type="button"
                     onClick={() => sceneRef.current?.clearCurrentWork()}
                     aria-label={en ? 'Clear selection' : 'Seçimi temizle'}
-                    className="min-h-[36px] px-2.5 rounded-xl bg-[#152036] border border-[#F8F6F1]/12 text-[#CBD5E1] text-xs font-medium flex items-center gap-1 whitespace-nowrap"
+                    className="min-h-[36px] px-2.5 rounded-xl bg-[#121928] border border-white/12 text-[#CBD5E1] text-xs font-medium flex items-center gap-1 whitespace-nowrap"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>{en ? 'Clear' : 'Sil'}</span>
                   </button>
                 )}
 
-                {/* Practice-only Skip for Note Reading (hidden in Exam mode) */}
                 {snapshot?.canSkipQuestion && (
                   <button
                     type="button"
                     onClick={() => sceneRef.current?.skipCurrentQuestion()}
-                    className="min-h-[36px] px-2.5 rounded-xl bg-[#152036] border border-[#F8F6F1]/14 text-[#CBD5E1] text-xs font-medium flex items-center gap-1 whitespace-nowrap"
+                    className="min-h-[36px] px-2.5 rounded-xl bg-[#121928] border border-white/14 text-[#CBD5E1] text-xs font-medium flex items-center gap-1 whitespace-nowrap"
                   >
                     <SkipForward className="w-3.5 h-3.5 text-[#94A3B8]" />
-                    <span>{en ? 'Skip Question' : 'Bu Soruyu Atla'}</span>
+                    <span>{en ? 'Skip' : 'Atla'}</span>
                   </button>
                 )}
 
-                {/* Practice-only Retry for Rhythm & Meter (hidden in Exam mode) */}
                 {snapshot?.canRetryQuestion && (
                   <button
                     type="button"
                     onClick={() => sceneRef.current?.retryCurrentQuestion()}
-                    className="min-h-[36px] px-2.5 rounded-xl bg-[#152036] border border-[#F59E0B]/45 text-[#FCD34D] text-xs font-medium flex items-center gap-1 whitespace-nowrap"
+                    className="min-h-[36px] px-2.5 rounded-xl bg-[#121928] border border-[#E2C07D]/45 text-[#F8FAFC] text-xs font-medium flex items-center gap-1 whitespace-nowrap"
                   >
-                    <RotateCcw className="w-3.5 h-3.5 text-[#F59E0B]" />
-                    <span>{en ? 'Try Again' : 'Tekrar Dene'}</span>
+                    <RotateCcw className="w-3.5 h-3.5 text-[#E2C07D]" />
+                    <span>{en ? 'Retry' : 'Tekrar'}</span>
                   </button>
                 )}
 
@@ -617,20 +616,20 @@ export const MRStudioScreen: React.FC<MRStudioScreenProps> = ({
                   <button
                     type="button"
                     onClick={() => sceneRef.current?.nextQuestion()}
-                    className="min-h-[36px] px-2.5 rounded-xl bg-[#152036] border border-[#F8F6F1]/12 text-[#F8F6F1] text-xs font-medium flex items-center gap-1 whitespace-nowrap"
+                    className="min-h-[36px] px-2.5 rounded-xl bg-[#121928] border border-white/14 text-[#F8FAFC] text-xs font-medium flex items-center gap-1 whitespace-nowrap"
                   >
-                    <SkipForward className="w-3.5 h-3.5 text-[#C084FC]" />
+                    <SkipForward className="w-3.5 h-3.5 text-[#E2C07D]" />
                     <span>
                       {isExamMode
                         ? snapshot?.examQuestionNumber === snapshot?.examTotalQuestions
                           ? en
-                            ? 'See Results'
-                            : 'Sonucu Gör'
+                            ? 'Results'
+                            : 'Sonuç'
                           : en
                             ? 'Next'
                             : 'Sonraki'
                         : en
-                          ? 'New Question'
+                          ? 'New'
                           : 'Yeni Soru'}
                     </span>
                   </button>
@@ -640,18 +639,16 @@ export const MRStudioScreen: React.FC<MRStudioScreenProps> = ({
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
-                  onClick={() =>
-                    sceneRef.current?.triggerCelebrationShow(
-                      en
-                        ? 'Awesome! Fireworks lit up the conservatory stage!'
-                        : 'Harika! Havai fişekler sahneyi aydınlattı!'
-                    )
-                  }
-                  aria-label={en ? 'Test fireworks celebration' : 'Havai fişek kutlamasını dene'}
-                  className="min-h-[36px] px-2.5 rounded-xl bg-[#152036] border border-[#F59E0B]/35 text-[#FCD34D] text-xs font-medium flex items-center gap-1 whitespace-nowrap"
+                  onClick={() => sceneRef.current?.toggleMiyo()}
+                  aria-label={en ? 'Show or hide Miyo mascot' : 'Miyo maskotunu göster veya gizle'}
+                  className={`min-h-[36px] px-2.5 rounded-xl border text-xs font-medium flex items-center gap-1 whitespace-nowrap ${
+                    snapshot?.showMiyo === false
+                      ? 'bg-[#0C121E] border-white/10 text-[#64748B]'
+                      : 'bg-[#121928] border-white/16 text-[#E2E8F0]'
+                  }`}
                 >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>{en ? 'Fireworks' : 'Fişek Test'}</span>
+                  <Cat className="w-3.5 h-3.5 text-[#E2C07D]" />
+                  <span>Miyo</span>
                 </button>
 
                 <button
@@ -659,21 +656,21 @@ export const MRStudioScreen: React.FC<MRStudioScreenProps> = ({
                   onClick={() => sceneRef.current?.toggleStageAtmosphere()}
                   aria-label={
                     en
-                      ? 'Switch between concert hall and clean MR view'
-                      : 'Konser salonu veya sade MR görünümü arasında geç'
+                      ? 'Switch between studio gallery and clean MR view'
+                      : 'Stüdyo sahnesi veya sade MR görünümü arasında geç'
                   }
                   className={`min-h-[36px] px-2.5 rounded-xl border text-xs font-medium flex items-center gap-1 whitespace-nowrap ${
                     snapshot?.stageAtmosphere === 'concert'
-                      ? 'bg-[#312E81] border-[#818CF8]/60 text-[#E0E7FF]'
-                      : 'bg-[#152036] border-[#F8F6F1]/12 text-[#CBD5E1]'
+                      ? 'bg-[#182032] border-white/22 text-[#F8FAFC]'
+                      : 'bg-[#121928] border-white/12 text-[#CBD5E1]'
                   }`}
                 >
-                  <LampCeiling className="w-3.5 h-3.5 text-[#FCD34D]" />
+                  <LampCeiling className="w-3.5 h-3.5 text-[#E2C07D]" />
                   <span>
                     {snapshot?.stageAtmosphere === 'concert'
                       ? en
-                        ? 'Concert Hall'
-                        : 'Konser Sahnesi'
+                        ? 'Studio'
+                        : 'Stüdyo'
                       : en
                         ? 'Clean MR'
                         : 'Sade MR'}
@@ -685,24 +682,24 @@ export const MRStudioScreen: React.FC<MRStudioScreenProps> = ({
                   onClick={() => sceneRef.current?.toggleBoardPlacementMode()}
                   className={`min-h-[36px] px-2.5 rounded-xl border text-xs font-medium flex items-center gap-1 whitespace-nowrap ${
                     snapshot?.isBoardPlacementMode
-                      ? 'bg-[#78350F] border-[#F59E0B] text-[#FEF3C7]'
+                      ? 'bg-[#2C2416] border-[#E2C07D] text-[#FEF3C7]'
                       : snapshot?.boardMode === 'wall'
-                        ? 'bg-[#064E3B] border-[#34D399]/55 text-[#ECFDF5]'
-                        : 'bg-[#152036] border-[#38BDF8]/35 text-[#BAE6FD]'
+                        ? 'bg-[#0C2B26] border-[#34D399]/55 text-[#ECFDF5]'
+                        : 'bg-[#121928] border-[#7DD3FC]/35 text-[#E0F2FE]'
                   }`}
                 >
                   <Frame className="w-3.5 h-3.5" />
                   <span>
                     {snapshot?.isBoardPlacementMode
                       ? en
-                        ? 'Cancel Wall'
+                        ? 'Cancel'
                         : 'İptal'
                       : snapshot?.boardMode === 'wall'
                         ? en
                           ? 'Move Wall'
                           : 'Duvarı Değiştir'
                         : en
-                          ? 'Mount on Wall'
+                          ? 'Mount Wall'
                           : 'Duvara As'}
                   </span>
                 </button>
@@ -711,10 +708,10 @@ export const MRStudioScreen: React.FC<MRStudioScreenProps> = ({
                   <button
                     type="button"
                     onClick={() => sceneRef.current?.setBoardFloating()}
-                    className="min-h-[36px] px-2.5 rounded-xl border bg-[#152036] border-[#38BDF8]/35 text-[#E0F2FE] text-xs font-medium flex items-center gap-1 whitespace-nowrap"
+                    className="min-h-[36px] px-2.5 rounded-xl border bg-[#121928] border-white/14 text-[#E0F2FE] text-xs font-medium flex items-center gap-1 whitespace-nowrap"
                   >
-                    <Cloud className="w-3.5 h-3.5 text-[#38BDF8]" />
-                    <span>{en ? 'Float Board' : 'Havada Tut'}</span>
+                    <Cloud className="w-3.5 h-3.5 text-[#7DD3FC]" />
+                    <span>{en ? 'Float' : 'Havada'}</span>
                   </button>
                 )}
 
@@ -723,12 +720,27 @@ export const MRStudioScreen: React.FC<MRStudioScreenProps> = ({
                   onClick={() => sceneRef.current?.togglePlacementMode()}
                   className={`min-h-[36px] px-2.5 rounded-xl border text-xs font-medium flex items-center gap-1 whitespace-nowrap ${
                     snapshot?.isPlacementMode
-                      ? 'bg-[#78350F] border-[#F59E0B] text-[#FEF3C7]'
-                      : 'bg-[#152036] border-[#F8F6F1]/12 text-[#FCD34D]'
+                      ? 'bg-[#2C2416] border-[#E2C07D] text-[#FEF3C7]'
+                      : 'bg-[#121928] border-white/14 text-[#E2E8F0]'
                   }`}
                 >
-                  <Crosshair className="w-3.5 h-3.5" />
+                  <Crosshair className="w-3.5 h-3.5 text-[#E2C07D]" />
                   <span>{en ? 'Place Desk' : 'Masa Seç'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    sceneRef.current?.triggerCelebrationShow(
+                      en
+                        ? 'Awesome! Fireworks lit up the studio!'
+                        : 'Harika! Kutlama ışıkları stüdyoyu aydınlattı!'
+                    )
+                  }
+                  aria-label={en ? 'Test celebration' : 'Kutlama efekti'}
+                  className="min-h-[36px] min-w-[36px] rounded-xl bg-[#121928] border border-white/12 text-[#E2C07D] flex items-center justify-center"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
                 </button>
 
                 {!snapshot?.isXRSessionActive && (
@@ -736,7 +748,7 @@ export const MRStudioScreen: React.FC<MRStudioScreenProps> = ({
                     type="button"
                     onClick={() => sceneRef.current?.resetCameraView()}
                     aria-label={en ? 'Reset camera' : 'Kamerayı sıfırla'}
-                    className="min-h-[36px] min-w-[36px] rounded-xl bg-[#152036] border border-[#F8F6F1]/12 text-[#CBD5E1] flex items-center justify-center"
+                    className="min-h-[36px] min-w-[36px] rounded-xl bg-[#121928] border border-white/12 text-[#CBD5E1] flex items-center justify-center"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                   </button>

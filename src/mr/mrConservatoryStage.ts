@@ -13,13 +13,13 @@ interface DustMote {
 const _moteObj = new THREE.Object3D();
 
 /**
- * Conservatory Stage Atmosphere for VR Mode:
- *  - Curved philharmonic acoustic walnut/mahogany alcove with vertical resonator slats
- *  - Brushed-brass architectural ribs & subtle amber sconce lighting
- *  - Overhead stage spotlight housings casting soft volumetric warm light cones
- *  - Floating golden dust motes (`InstancedMesh`) drifting lazily inside the spotlight beams
+ * Minimalist Architectural Conservatory Gallery for VR Mode:
+ *  - Matte obsidian-slate acoustic backdrop with slender smoked-charcoal resonator fins
+ *  - Hairline satin-champagne architectural horizon rail (no chunky pillars or lanterns)
+ *  - Sleek overhead linear studio softbox diffusers with ultra-subtle volumetric wash
+ *  - Softly glowing studio floor reflection pool & slow-drifting warm bokeh motes
  *
- * Can be seamlessly toggled between full VR Concert Stage and MR Passthrough mode.
+ * Seamlessly hidden during real Quest 3S Passthrough MR.
  */
 export class MRConservatoryStage {
   public readonly root = new THREE.Group();
@@ -30,100 +30,110 @@ export class MRConservatoryStage {
 
   private readonly geometries: THREE.BufferGeometry[] = [];
   private readonly materials: THREE.Material[] = [];
+  private readonly textures: THREE.Texture[] = [];
 
   constructor() {
-    const mahoganyMat = this.trackMat(
-      new THREE.MeshStandardMaterial({
-        color: 0x241612,
-        roughness: 0.62,
-        metalness: 0.08,
-      })
-    );
-
     const slatMat = this.trackMat(
       new THREE.MeshStandardMaterial({
-        color: 0x382218,
-        roughness: 0.54,
-        metalness: 0.1,
+        color: 0x161b26,
+        roughness: 0.58,
+        metalness: 0.16,
       })
     );
 
-    const brassTrimMat = this.trackMat(
+    const satinChampagneMat = this.trackMat(
       new THREE.MeshPhysicalMaterial({
-        color: 0xf5b942,
-        metalness: 0.92,
-        roughness: 0.2,
-        anisotropy: 0.75,
-        clearcoat: 0.35,
+        color: 0xd8c39e,
+        metalness: 0.9,
+        roughness: 0.24,
+        anisotropy: 0.8,
+        clearcoat: 0.3,
       })
     );
+
+    // Subtle radial architectural studio floor texture (soft overhead spotlight pool)
+    const floorCanvas = document.createElement('canvas');
+    floorCanvas.width = 512;
+    floorCanvas.height = 512;
+    const fctx = floorCanvas.getContext('2d');
+    if (fctx) {
+      const grad = fctx.createRadialGradient(256, 256, 20, 256, 256, 250);
+      grad.addColorStop(0, '#161d2c');
+      grad.addColorStop(0.55, '#0d121d');
+      grad.addColorStop(1, '#070a12');
+      fctx.fillStyle = grad;
+      fctx.fillRect(0, 0, 512, 512);
+    }
+    const floorTex = new THREE.CanvasTexture(floorCanvas);
+    floorTex.colorSpace = THREE.SRGBColorSpace;
+    this.textures.push(floorTex);
 
     const floorMat = this.trackMat(
       new THREE.MeshStandardMaterial({
-        color: 0x101726,
-        roughness: 0.42,
-        metalness: 0.18,
+        map: floorTex,
+        roughness: 0.36,
+        metalness: 0.22,
       })
     );
 
-    // 1. Dark Polished Stage Floor beneath the Conservatory Table (y = -0.78m)
+    // 1. Sleek Matte-Slate Studio Floor beneath the desk (y = -0.78m)
     const floor = new THREE.Mesh(
-      this.trackGeo(new THREE.CircleGeometry(4.2, 48)),
+      this.trackGeo(new THREE.CircleGeometry(4.8, 56)),
       floorMat
     );
     floor.rotation.x = -Math.PI / 2;
     floor.position.set(0, -0.78, 0);
     this.root.add(floor);
 
-    // 2. Curved Philharmonic Acoustic Wall Backdrop (radius 2.45m behind the desk)
+    // 2. Curved Matte Acoustic Gallery Wall Backdrop (radius 2.45m behind the desk)
     const wallArc = new THREE.Mesh(
       this.trackGeo(
-        new THREE.CylinderGeometry(2.45, 2.45, 2.65, 36, 1, true, Math.PI * 0.68, Math.PI * 0.64)
+        new THREE.CylinderGeometry(2.45, 2.45, 2.75, 48, 1, true, Math.PI * 0.66, Math.PI * 0.68)
       ),
       this.trackMat(
         new THREE.MeshStandardMaterial({
-          color: 0x19121a,
-          roughness: 0.76,
+          color: 0x0b0f19,
+          roughness: 0.82,
           metalness: 0.08,
           side: THREE.BackSide,
         })
       )
     );
-    wallArc.position.set(0, 0.52, 0.15);
+    wallArc.position.set(0, 0.56, 0.15);
     this.root.add(wallArc);
 
-    // Vertical Wooden Acoustic Resonator Slats (InstancedMesh for ultra-low draw calls!)
-    const slatCount = 29;
-    const slatGeo = this.trackGeo(new THREE.BoxGeometry(0.052, 2.35, 0.036));
+    // Slender Architectural Acoustic Resonator Fins (InstancedMesh — sleek high-density modern studio)
+    const slatCount = 41;
+    const slatGeo = this.trackGeo(new THREE.BoxGeometry(0.024, 2.45, 0.032));
     const slatsMesh = new THREE.InstancedMesh(slatGeo, slatMat, slatCount);
     slatsMesh.frustumCulled = false;
 
     const dummy = new THREE.Object3D();
-    const arcStart = Math.PI * 0.72;
-    const arcEnd = Math.PI * 1.28;
-    const slatRadius = 2.38;
+    const arcStart = Math.PI * 0.70;
+    const arcEnd = Math.PI * 1.30;
+    const slatRadius = 2.40;
 
     for (let i = 0; i < slatCount; i++) {
       const u = i / (slatCount - 1);
       const angle = arcStart + u * (arcEnd - arcStart);
       dummy.position.set(
         Math.sin(angle) * slatRadius,
-        0.52,
+        0.54,
         0.15 + Math.cos(angle) * slatRadius
       );
       dummy.rotation.set(0, angle, 0);
-      dummy.scale.set(1, 0.94 + Math.sin(u * Math.PI) * 0.1, 1);
+      dummy.scale.set(1, 1, 1);
       dummy.updateMatrix();
       slatsMesh.setMatrixAt(i, dummy.matrix);
     }
     slatsMesh.instanceMatrix.needsUpdate = true;
     this.root.add(slatsMesh);
 
-    // Curved Brass Architectural Rib Moldings (Upper & Lower Gallery Balustrades)
-    for (const ry of [-0.14, 1.34]) {
+    // Hairline Satin-Champagne Architectural Horizon Rails (ultra-thin 5mm profile)
+    for (const ry of [-0.08, 1.48]) {
       const rib = new THREE.Mesh(
-        this.trackGeo(new THREE.TorusGeometry(2.34, 0.014, 10, 48, Math.PI * 0.62)),
-        brassTrimMat
+        this.trackGeo(new THREE.TorusGeometry(2.37, 0.005, 8, 64, Math.PI * 0.62)),
+        satinChampagneMat
       );
       rib.rotation.x = Math.PI / 2;
       rib.rotation.z = Math.PI * 0.69;
@@ -131,118 +141,105 @@ export class MRConservatoryStage {
       this.root.add(rib);
     }
 
-    // Warm Amber Acoustic Wall Sconces (left & right architectural pillars)
-    const sconceGlowMat = this.trackMat(
+    // Recessed Vertical Architectural Light Slits on left & right gallery flanks
+    const lightSlitMat = this.trackMat(
       new THREE.MeshBasicMaterial({
-        color: 0xfde68a,
+        color: 0xe2e8f0,
         transparent: true,
-        opacity: 0.85,
+        opacity: 0.48,
       })
     );
     for (const side of [-1, 1]) {
-      const pillar = new THREE.Mesh(
-        this.trackGeo(new THREE.CylinderGeometry(0.068, 0.082, 2.4, 16)),
-        mahoganyMat
+      const slitHousing = new THREE.Mesh(
+        this.trackGeo(new THREE.BoxGeometry(0.014, 1.52, 0.016)),
+        satinChampagneMat
       );
-      pillar.position.set(side * 1.55, 0.45, -1.62);
-      this.root.add(pillar);
+      slitHousing.position.set(side * 1.66, 0.68, -1.52);
+      slitHousing.rotation.y = side * -0.52;
+      this.root.add(slitHousing);
 
-      const lantern = new THREE.Mesh(
-        this.trackGeo(new THREE.CylinderGeometry(0.042, 0.036, 0.18, 16)),
-        sconceGlowMat
+      const slitDiffuser = new THREE.Mesh(
+        this.trackGeo(new THREE.PlaneGeometry(0.009, 1.48)),
+        lightSlitMat
       );
-      lantern.position.set(side * 1.46, 0.86, -1.52);
-      this.root.add(lantern);
-
-      const capTop = new THREE.Mesh(
-        this.trackGeo(new THREE.CylinderGeometry(0.052, 0.052, 0.016, 16)),
-        brassTrimMat
-      );
-      capTop.position.set(side * 1.46, 0.96, -1.52);
-      this.root.add(capTop);
+      slitDiffuser.position.set(side * 1.652, 0.68, -1.512);
+      slitDiffuser.rotation.y = side * -0.52;
+      this.root.add(slitDiffuser);
     }
 
-    // 3. Overhead Warm Stage Spotlights + Soft Volumetric Light Cones
-    const spotConfigs: Array<{ x: number; z: number; aimX: number; aimZ: number; color: number }> = [
-      { x: 0.12, z: -0.04, aimX: 0.1, aimZ: -0.06, color: 0xfde68a }, // Easel Key Spot
-      { x: -0.44, z: -0.08, aimX: -0.33, aimZ: -0.05, color: 0xfbbf24 }, // Miyo Warm Spot
-    ];
+    // 3. Sleek Overhead Linear Architectural Studio Softbox + Subtle Soft Light Wash
+    const barHousing = new THREE.Mesh(
+      this.trackGeo(new THREE.BoxGeometry(1.18, 0.02, 0.064)),
+      this.trackMat(new THREE.MeshStandardMaterial({ color: 0x0b0f19, roughness: 0.35, metalness: 0.85 }))
+    );
+    barHousing.position.set(0, 1.72, -0.35);
+    this.root.add(barHousing);
 
-    spotConfigs.forEach((cfg) => {
-      const housing = new THREE.Mesh(
-        this.trackGeo(new THREE.CylinderGeometry(0.036, 0.058, 0.11, 16)),
-        this.trackMat(new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.8 }))
-      );
-      housing.position.set(cfg.x, 1.58, cfg.z);
-      this.root.add(housing);
+    const barDiffuser = new THREE.Mesh(
+      this.trackGeo(new THREE.PlaneGeometry(1.14, 0.048)),
+      this.trackMat(new THREE.MeshBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.92 }))
+    );
+    barDiffuser.rotation.x = Math.PI / 2;
+    barDiffuser.position.set(0, 1.709, -0.35);
+    this.root.add(barDiffuser);
 
-      const lens = new THREE.Mesh(
-        this.trackGeo(new THREE.CircleGeometry(0.048, 18)),
-        this.trackMat(new THREE.MeshBasicMaterial({ color: 0xfef3c7 }))
-      );
-      lens.rotation.x = Math.PI / 2;
-      lens.position.set(cfg.x, 1.522, cfg.z);
-      this.root.add(lens);
+    // Subtle soft atmospheric light cone beneath overhead gallery light bar
+    const coneMat = this.trackMat(
+      new THREE.ShaderMaterial({
+        uniforms: {
+          uColor: { value: new THREE.Color(0xcbd5e1) },
+          uTime: { value: 0 },
+        },
+        vertexShader: /* glsl */ `
+          varying vec2 vUv;
+          varying vec3 vNormal;
+          varying vec3 vViewDir;
+          void main() {
+            vUv = uv;
+            vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+            vNormal = normalize(normalMatrix * normal);
+            vViewDir = normalize(-mvPos.xyz);
+            gl_Position = projectionMatrix * mvPos;
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          uniform vec3 uColor;
+          uniform float uTime;
+          varying vec2 vUv;
+          varying vec3 vNormal;
+          varying vec3 vViewDir;
+          void main() {
+            float verticalFade = smoothstep(0.0, 0.55, vUv.y) * smoothstep(1.0, 0.78, vUv.y);
+            float edgeSoft = pow(abs(dot(normalize(vNormal), normalize(vViewDir))), 2.1);
+            float shimmer = 0.95 + 0.05 * sin(uTime * 1.1 + vUv.y * 4.0);
+            float alpha = verticalFade * edgeSoft * 0.042 * shimmer;
+            gl_FragColor = vec4(uColor, alpha);
+          }
+        `,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+      })
+    );
+    this.coneMats.push(coneMat);
 
-      // Soft Additive Volumetric Light Cone (custom fade ShaderMaterial — zero post-processing overhead!)
-      const coneMat = this.trackMat(
-        new THREE.ShaderMaterial({
-          uniforms: {
-            uColor: { value: new THREE.Color(cfg.color) },
-            uTime: { value: 0 },
-          },
-          vertexShader: `
-            varying vec2 vUv;
-            varying vec3 vNormal;
-            varying vec3 vViewDir;
-            void main() {
-              vUv = uv;
-              vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-              vNormal = normalize(normalMatrix * normal);
-              vViewDir = normalize(-mvPos.xyz);
-              gl_Position = projectionMatrix * mvPos;
-            }
-          `,
-          fragmentShader: `
-            uniform vec3 uColor;
-            uniform float uTime;
-            varying vec2 vUv;
-            varying vec3 vNormal;
-            varying vec3 vViewDir;
-            void main() {
-              // vUv.y = 1 at top apex, 0 at wide bottom
-              float verticalFade = smoothstep(0.0, 0.55, vUv.y) * smoothstep(1.0, 0.78, vUv.y);
-              float edgeSoft = pow(abs(dot(normalize(vNormal), normalize(vViewDir))), 1.65);
-              float shimmer = 0.92 + 0.08 * sin(uTime * 1.4 + vUv.y * 5.0);
-              float alpha = verticalFade * edgeSoft * 0.085 * shimmer;
-              gl_FragColor = vec4(uColor, alpha);
-            }
-          `,
-          transparent: true,
-          depthWrite: false,
-          blending: THREE.AdditiveBlending,
-          side: THREE.DoubleSide,
-        })
-      );
-      this.coneMats.push(coneMat);
+    const cone = new THREE.Mesh(
+      this.trackGeo(new THREE.CylinderGeometry(0.18, 1.05, 1.72, 28, 1, true)),
+      coneMat
+    );
+    cone.position.set(0, 0.84, -0.35);
+    cone.renderOrder = 2;
+    this.root.add(cone);
 
-      const cone = new THREE.Mesh(
-        this.trackGeo(new THREE.CylinderGeometry(0.055, 0.56, 1.54, 24, 1, true)),
-        coneMat
-      );
-      cone.position.set((cfg.x + cfg.aimX) * 0.5, 0.76, (cfg.z + cfg.aimZ) * 0.5);
-      cone.renderOrder = 2;
-      this.root.add(cone);
-    });
-
-    // 4. Floating Golden Stage Dust Motes (InstancedMesh — 48 sparkling specks)
-    const moteCount = 48;
-    const moteGeo = this.trackGeo(new THREE.SphereGeometry(0.0042, 6, 6));
+    // 4. Delicate Slow-Drifting Warm Pearl Bokeh Dust Motes (InstancedMesh — 36 refined specks)
+    const moteCount = 36;
+    const moteGeo = this.trackGeo(new THREE.SphereGeometry(0.0028, 6, 6));
     const moteMat = this.trackMat(
       new THREE.MeshBasicMaterial({
-        color: 0xfde68a,
+        color: 0xe2e8f0,
         transparent: true,
-        opacity: 0.52,
+        opacity: 0.34,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       })
@@ -253,13 +250,13 @@ export class MRConservatoryStage {
     for (let i = 0; i < moteCount; i++) {
       const seed = (i + 1) * 1.6180339;
       this.dustMotes.push({
-        baseX: ((Math.sin(seed * 17.3) * 0.5 + 0.5) * 2 - 1) * 1.15,
-        baseY: 0.08 + ((Math.sin(seed * 31.7) * 0.5 + 0.5) * 1.15),
-        baseZ: -0.78 + ((Math.sin(seed * 11.1) * 0.5 + 0.5) * 1.25),
-        speed: 0.28 + (i % 5) * 0.09,
+        baseX: ((Math.sin(seed * 17.3) * 0.5 + 0.5) * 2 - 1) * 1.35,
+        baseY: 0.14 + ((Math.sin(seed * 31.7) * 0.5 + 0.5) * 1.25),
+        baseZ: -1.15 + ((Math.sin(seed * 11.1) * 0.5 + 0.5) * 1.45),
+        speed: 0.18 + (i % 5) * 0.06,
         phase: seed * 6.28,
-        radius: 0.025 + (i % 4) * 0.015,
-        scale: 0.55 + (i % 6) * 0.16,
+        radius: 0.02 + (i % 4) * 0.012,
+        scale: 0.55 + (i % 6) * 0.14,
       });
     }
     this.root.add(this.dustInstanced);
@@ -284,7 +281,7 @@ export class MRConservatoryStage {
         m.baseY + Math.cos(t * 0.72) * (m.radius * 1.4),
         m.baseZ + Math.cos(t * 0.88) * m.radius
       );
-      const twinkle = m.scale * (0.65 + 0.35 * Math.sin(elapsedSec * 2.4 + m.phase));
+      const twinkle = m.scale * (0.65 + 0.35 * Math.sin(elapsedSec * 1.8 + m.phase));
       _moteObj.scale.setScalar(twinkle);
       _moteObj.updateMatrix();
       this.dustInstanced.setMatrixAt(i, _moteObj.matrix);
@@ -305,5 +302,6 @@ export class MRConservatoryStage {
   public dispose(): void {
     this.geometries.forEach((g) => g.dispose());
     this.materials.forEach((m) => m.dispose());
+    this.textures.forEach((t) => t.dispose());
   }
 }
