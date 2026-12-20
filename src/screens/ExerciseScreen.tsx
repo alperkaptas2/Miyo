@@ -1031,8 +1031,9 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
 
                   if (feedback) {
                     if (isCorrectOpt) {
-                      cardClasses =
-                        'bg-[#10B981]/16 border-[#10B981] text-[#F8F6F1] shadow-[0_6px_16px_-8px_rgba(16,185,129,0.45)]';
+                      cardClasses = feedback.isCorrect
+                        ? 'bg-[#10B981]/16 border-[#10B981] text-[#F8F6F1] shadow-[0_6px_16px_-8px_rgba(16,185,129,0.45)]'
+                        : 'bg-[#E2C07D]/16 border-[#E2C07D] text-[#F8F6F1] ring-2 ring-[#E2C07D]/70 shadow-[0_0_24px_-4px_rgba(226,192,125,0.52)] transition-all duration-300';
                     } else if (isSelected && !feedback.isCorrect) {
                       cardClasses =
                         'bg-[#F43F5E]/16 border-[#F43F5E] text-[#F8F6F1] shadow-[0_6px_16px_-8px_rgba(244,63,94,0.45)]';

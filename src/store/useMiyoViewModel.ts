@@ -221,6 +221,7 @@ export function useMiyoViewModel() {
     nonce: number;
     streak: number;
     grand?: boolean;
+    kind?: 'correct' | 'wrong';
   } | null>(null);
   const celebrationNonceRef = useRef<number>(0);
 
@@ -231,11 +232,22 @@ export function useMiyoViewModel() {
         nonce: celebrationNonceRef.current,
         streak: grand ? Math.max(liveAnswerStreak + 1, 3) : liveAnswerStreak + 1,
         grand,
+        kind: 'correct',
       });
       pianoSynth.playFireworkCelebration();
     },
     [liveAnswerStreak]
   );
+
+  const triggerWrongFeedback = useCallback(() => {
+    celebrationNonceRef.current += 1;
+    setCelebrationEvent({
+      nonce: celebrationNonceRef.current,
+      streak: 0,
+      grand: false,
+      kind: 'wrong',
+    });
+  }, []);
 
   const levels = useMemo(() => curriculumRepository.getLevels(lang), [lang]);
   const activeLevel = useMemo(
@@ -1058,6 +1070,7 @@ export function useMiyoViewModel() {
           headline: `${en ? 'Answer:' : 'Doğrusu:'} ${currentQuestion.answerTitle}`,
           detail: currentQuestion.theoryDetail,
         });
+        triggerWrongFeedback();
         wrongReplayCancelRef.current?.();
         const replayQuestion = currentQuestion;
         wrongReplayCancelRef.current = pianoSynth.playCrowdAww(0.02, () => {
@@ -1073,7 +1086,7 @@ export function useMiyoViewModel() {
         });
       }
     },
-    [currentQuestion, exerciseMode, feedback, playQuestionAudio, recordAttempt, triggerCorrectCelebration]
+    [currentQuestion, exerciseMode, feedback, playQuestionAudio, recordAttempt, triggerCorrectCelebration, triggerWrongFeedback]
   );
 
   const togglePianoSelectionNote = useCallback(
@@ -1137,6 +1150,7 @@ export function useMiyoViewModel() {
         headline: `${en ? 'Target Notes:' : 'Doğru Sesler:'} ${currentQuestion.answerTitle}`,
         detail: currentQuestion.theoryDetail,
       });
+      triggerWrongFeedback();
       wrongReplayCancelRef.current?.();
       const replayQuestion = currentQuestion;
       wrongReplayCancelRef.current = pianoSynth.playCrowdAww(0.02, () => {
@@ -1144,7 +1158,7 @@ export function useMiyoViewModel() {
         playQuestionAudio(replayQuestion, 'slow_melodic');
       });
     }
-  }, [currentQuestion, exerciseMode, feedback, playQuestionAudio, recordAttempt, selectedNotes, triggerCorrectCelebration]);
+  }, [currentQuestion, exerciseMode, feedback, playQuestionAudio, recordAttempt, selectedNotes, triggerCorrectCelebration, triggerWrongFeedback]);
 
   // Level 6: Interactive Dictation Handlers
   const placeDictationNote = useCallback(
@@ -1217,6 +1231,7 @@ export function useMiyoViewModel() {
         headline: `${en ? 'Melody:' : 'Doğru Ezgi:'} ${currentQuestion.answerTitle}`,
         detail: currentQuestion.theoryDetail,
       });
+      triggerWrongFeedback();
       wrongReplayCancelRef.current?.();
       const replayQuestion = currentQuestion;
       wrongReplayCancelRef.current = pianoSynth.playCrowdAww(0.02, () => {
@@ -1224,7 +1239,7 @@ export function useMiyoViewModel() {
         playQuestionAudio(replayQuestion, 'slow_melodic');
       });
     }
-  }, [currentQuestion, dictationNotes, exerciseMode, feedback, playQuestionAudio, recordAttempt, triggerCorrectCelebration]);
+  }, [currentQuestion, dictationNotes, exerciseMode, feedback, playQuestionAudio, recordAttempt, triggerCorrectCelebration, triggerWrongFeedback]);
 
   // Level 7: Rhythm Repetition Evaluation Handler
   const submitRhythmEvaluation = useCallback(
@@ -1269,6 +1284,7 @@ export function useMiyoViewModel() {
             : `%${result.accuracyPercent} Uyum (${result.matchedCount}/${result.expectedCount} vuruş) · ${currentQuestion.answerTitle}`,
           detail: currentQuestion.theoryDetail,
         });
+        triggerWrongFeedback();
         wrongReplayCancelRef.current?.();
         const replayQuestion = currentQuestion;
         wrongReplayCancelRef.current = pianoSynth.playCrowdAww(0.02, () => {
@@ -1277,7 +1293,7 @@ export function useMiyoViewModel() {
         });
       }
     },
-    [currentQuestion, exerciseMode, feedback, playQuestionAudio, recordAttempt, triggerCorrectCelebration]
+    [currentQuestion, exerciseMode, feedback, playQuestionAudio, recordAttempt, triggerCorrectCelebration, triggerWrongFeedback]
   );
 
   const advanceToNextQuestionInternal = useCallback(() => {

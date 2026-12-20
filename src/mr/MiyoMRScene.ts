@@ -3582,6 +3582,25 @@ export class MiyoMRScene {
     return cancelApplause;
   }
 
+  /**
+   * Triggers Option 1 + 3 wrong-answer VR feedback right in front of the user's eyes,
+   * followed by a warm golden guiding spotlight illuminating the exact right pad, key, or staff!
+   */
+  private triggerWrongFeedbackFX(correctTargetLocal?: THREE.Vector3): void {
+    let eyeOrigin: THREE.Vector3;
+    if (this.xrSession) {
+      this.camera.getWorldPosition(_vec3A);
+      this.camera.getWorldDirection(_vec3B);
+      _vec3C.copy(_vec3A).addScaledVector(_vec3B, 0.68);
+      _vec3C.y += 0.03;
+      this.stageRoot.updateWorldMatrix(true, false);
+      eyeOrigin = this.stageRoot.worldToLocal(_vec3C.clone());
+    } else {
+      eyeOrigin = new THREE.Vector3(0.0, 0.29, 0.14);
+    }
+    this.celebrationFX.triggerWrongAnswerFeedback(eyeOrigin, correctTargetLocal);
+  }
+
   private handleChoiceOptionSelected(optionId: string): void {
     const q = this.currentQuestion;
     if (!q || this.answeredCurrent) return;
@@ -3643,6 +3662,16 @@ export class MiyoMRScene {
       this.streakCount = 0;
       this.cancelWrongReplay?.();
       this.setMiyoFeedback('hint', buildWrongChoiceExplanation(q, optionId, getLanguage()));
+      // Locate the exact correct choice pad in stageLocal so the golden guiding spotlight illuminates it
+      const correctPad = this.choicePadVisuals.find((p) => p.optionId === q.correctOptionId);
+      let guideTarget: THREE.Vector3 | undefined;
+      if (correctPad) {
+        correctPad.group.getWorldPosition(_vec3D);
+        this.stageRoot.updateWorldMatrix(true, false);
+        guideTarget = this.stageRoot.worldToLocal(_vec3D.clone());
+        guideTarget.y += 0.015;
+      }
+      this.triggerWrongFeedbackFX(guideTarget);
       if (q.kind !== 'note_reading' && q.kind !== 'key_signature') {
         const mode =
           q.kind === 'consonance_dissonance' || q.kind === 'dynamics_articulation'
@@ -3766,6 +3795,26 @@ export class MiyoMRScene {
         this.streakCount = 0;
         this.cancelWrongReplay?.();
         this.setMiyoFeedback('hint', buildWrongMultiNoteExplanation(user, target, false, lang));
+        // Option 3: Illuminate the exact target piano keys in golden spotlight + guide halo!
+        let sumX = 0;
+        let hitCount = 0;
+        const targetSet = new Set(target);
+        for (const key of this.pianoKeys) {
+          if (targetSet.has(key.midi)) {
+            key.mat.emissive.setHex(0xe2c07d);
+            key.mat.emissiveIntensity = 0.65;
+            key.ledMat.color.setHex(0xfde047);
+            key.ledMat.opacity = 1.0;
+            sumX += this.pianoDeckGroup.position.x + key.hingePivot.position.x;
+            hitCount += 1;
+          }
+        }
+        const guideTarget = new THREE.Vector3(
+          hitCount > 0 ? sumX / hitCount : this.pianoDeckGroup.position.x,
+          this.pianoDeckGroup.position.y + 0.04,
+          this.pianoDeckGroup.position.z + 0.05
+        );
+        this.triggerWrongFeedbackFX(guideTarget);
         this.cancelWrongReplay = pianoSynth.playCrowdAww(0.02, () => {
           this.cancelWrongReplay = null;
           if (!this.disposed) this.playCurrentAudio('slow');
@@ -3808,6 +3857,7 @@ export class MiyoMRScene {
         const clef = this.getActiveStaffClef();
         const userMidis = this.placedSteps.map((s) => clefDiatonicStepToMidi(clef, s ?? 0));
         this.setMiyoFeedback('hint', buildWrongDictationExplanation(userMidis, q.notes, false, lang));
+        this.triggerWrongFeedbackFX(new THREE.Vector3(0.05, 0.06, 0.17));
         this.cancelWrongReplay = pianoSynth.playCrowdAww(0.02, () => {
           this.cancelWrongReplay = null;
           if (!this.disposed) this.playCurrentAudio('slow');
@@ -3978,6 +4028,7 @@ export class MiyoMRScene {
         'hint',
         buildWrongRhythmExplanation(q, taps.length, matched, expected.length, accuracyPct, lang)
       );
+      this.triggerWrongFeedbackFX(new THREE.Vector3(0.12, 0.075, 0.185));
       this.emitSnapshot();
     }
   }

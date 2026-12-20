@@ -36,6 +36,8 @@ interface PopUpItem {
   gravity: number;
   billboard: boolean;
   flutterPhase: number;
+  wobbleAmp?: number;
+  baseX?: number;
   disposeMaterial?: boolean;
   disposeGeometry?: boolean;
 }
@@ -47,6 +49,12 @@ interface ShockwaveRing {
   maxAge: number;
   maxScale: number;
   faceCamera: boolean;
+  delay?: number;
+}
+
+interface DelayedGuideBurst {
+  pos: THREE.Vector3;
+  delay: number;
 }
 
 const FIREWORK_PALETTE = [
@@ -85,19 +93,25 @@ const POPUP_PHRASES_EN = [
   'LEGENDARY! ★',
 ];
 
+const WRONG_PHRASES_TR = [
+  'NEREDEYSE! ♪',
+  'TEKRAR DİNLE ♪',
+  'YAKLAŞTIN! ♫',
+];
+
+const WRONG_PHRASES_EN = [
+  'ALMOST! ♪',
+  'LISTEN AGAIN ♪',
+  'SO CLOSE! ♫',
+];
+
 const _tmpVec = new THREE.Vector3();
 
 /**
  * MRCelebrationFX
- * Renders an extravagant, eye-close 3D celebratory spectacle in VR/MR:
- * - Instant close-up twin star-shell bursts + 6–8 staggered multi-color 3D firework rockets
- * - Large glowing bouncy 3D exclamation banner ("MİYAV! ★★★" / "HARİKA! ♪♫") + streak badge
- * - 18 big beveled 3D metallic stars & 8 spinning 3D golden eighth-note sculptures
- * - 54 fluttering metallic confetti ribbons showering right across the viewer's stereo field
- * - Triple camera-facing expanding luminous shockwave rings
- *
- * Uses shared geometries, lightweight MeshStandardMaterial (no shadow casting), and clean disposal
- * so Meta Quest 3 / 3S maintains locked 72–90 FPS throughout the grand finale.
+ * Renders an extravagant, eye-close 3D celebratory spectacle in VR/MR on correct answers,
+ * plus a conservatory warm rose-amber gentle wave, falling pale coral notes, softly wobbling
+ * glass prompt, and delayed golden guiding spotlight over the right answer on mistakes.
  */
 export class MRCelebrationFX {
   private readonly parent: THREE.Object3D;
@@ -107,6 +121,7 @@ export class MRCelebrationFX {
   private readonly bursts: FireworkBurst[] = [];
   private readonly popUps: PopUpItem[] = [];
   private readonly rings: ShockwaveRing[] = [];
+  private readonly delayedGuides: DelayedGuideBurst[] = [];
 
   // Shared procedural geometries & materials for silky 72–90 FPS grand finales
   private readonly starGeo: THREE.ExtrudeGeometry;
@@ -118,9 +133,12 @@ export class MRCelebrationFX {
   private readonly rocketHeadGeo: THREE.SphereGeometry;
   private readonly sparkleTex: THREE.CanvasTexture;
   private readonly starMaterials: THREE.MeshStandardMaterial[] = [];
+  private readonly wrongNoteMaterials: THREE.MeshStandardMaterial[] = [];
   private readonly confettiMaterials: THREE.MeshStandardMaterial[] = [];
   private readonly bannerTexturesTr: THREE.CanvasTexture[] = [];
   private readonly bannerTexturesEn: THREE.CanvasTexture[] = [];
+  private readonly wrongBannerTexturesTr: THREE.CanvasTexture[] = [];
+  private readonly wrongBannerTexturesEn: THREE.CanvasTexture[] = [];
 
   constructor(parent: THREE.Object3D, maxAnisotropy = 8) {
     this.parent = parent;
@@ -160,11 +178,31 @@ export class MRCelebrationFX {
       );
     }
 
+    for (const hex of [0xfda4af, 0xfb7185, 0xfbbf24]) {
+      this.wrongNoteMaterials.push(
+        new THREE.MeshStandardMaterial({
+          color: hex,
+          emissive: hex,
+          emissiveIntensity: 0.35,
+          metalness: 0.4,
+          roughness: 0.35,
+          transparent: true,
+          opacity: 0.88,
+        })
+      );
+    }
+
     for (const phrase of POPUP_PHRASES_TR) {
-      this.bannerTexturesTr.push(this.createBannerTexture(phrase));
+      this.bannerTexturesTr.push(this.createBannerTexture(phrase, 'celebration'));
     }
     for (const phrase of POPUP_PHRASES_EN) {
-      this.bannerTexturesEn.push(this.createBannerTexture(phrase));
+      this.bannerTexturesEn.push(this.createBannerTexture(phrase, 'celebration'));
+    }
+    for (const phrase of WRONG_PHRASES_TR) {
+      this.wrongBannerTexturesTr.push(this.createBannerTexture(phrase, 'wrong'));
+    }
+    for (const phrase of WRONG_PHRASES_EN) {
+      this.wrongBannerTexturesEn.push(this.createBannerTexture(phrase, 'wrong'));
     }
   }
 
@@ -241,9 +279,13 @@ export class MRCelebrationFX {
     return tex;
   }
 
-  private createBannerTexture(phrase: string, isStreakPill = false): THREE.CanvasTexture {
+  private createBannerTexture(
+    phrase: string,
+    variant: 'celebration' | 'streak' | 'wrong' = 'celebration'
+  ): THREE.CanvasTexture {
     const q = getMRQualityProfile();
     const scale = q.supports4K ? 2 : 1;
+    const isStreakPill = variant === 'streak';
     const w = isStreakPill ? 320 : 512;
     const h = isStreakPill ? 96 : 160;
     const canvas = document.createElement('canvas');
@@ -254,7 +296,7 @@ export class MRCelebrationFX {
       ctx.scale(scale, scale);
       ctx.clearRect(0, 0, w, h);
 
-      if (isStreakPill) {
+      if (variant === 'streak') {
         const grad = ctx.createLinearGradient(0, 0, w, h);
         grad.addColorStop(0, '#065F46');
         grad.addColorStop(0.5, '#10B981');
@@ -269,6 +311,34 @@ export class MRCelebrationFX {
 
         ctx.fillStyle = '#041B15';
         ctx.font = '800 36px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(phrase, w * 0.5, h * 0.52);
+      } else if (variant === 'wrong') {
+        // Warm conservatory smoked rose-amber glass pill (gentle, dignified, encouraging)
+        const grad = ctx.createLinearGradient(0, 0, w, h);
+        grad.addColorStop(0, 'rgba(62, 20, 36, 0.92)');
+        grad.addColorStop(0.55, 'rgba(92, 28, 46, 0.92)');
+        grad.addColorStop(1, 'rgba(72, 34, 24, 0.92)');
+
+        ctx.fillStyle = grad;
+        ctx.strokeStyle = 'rgba(251, 113, 133, 0.85)';
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.roundRect(14, 18, w - 28, h - 36, 42);
+        ctx.fill();
+        ctx.stroke();
+
+        const sheen = ctx.createLinearGradient(0, 20, 0, h * 0.48);
+        sheen.addColorStop(0, 'rgba(255, 228, 230, 0.18)');
+        sheen.addColorStop(1, 'rgba(255, 228, 230, 0.0)');
+        ctx.fillStyle = sheen;
+        ctx.beginPath();
+        ctx.roundRect(22, 24, w - 44, h * 0.34, 34);
+        ctx.fill();
+
+        ctx.fillStyle = '#FFE4E6';
+        ctx.font = '800 46px system-ui, -apple-system, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(phrase, w * 0.5, h * 0.52);
@@ -384,7 +454,7 @@ export class MRCelebrationFX {
     // Bonus Floating Streak Badge directly beneath the main banner on streak >= 2
     if (streakCount >= 2) {
       const streakLabel = isEn() ? `STREAK ×${streakCount} ★` : `SERİ ×${streakCount} ★`;
-      const streakTex = this.createBannerTexture(streakLabel, true);
+      const streakTex = this.createBannerTexture(streakLabel, 'streak');
       const streakMat = new THREE.MeshBasicMaterial({
         map: streakTex,
         transparent: true,
@@ -527,6 +597,101 @@ export class MRCelebrationFX {
       1.05,
       true
     );
+  }
+
+  /**
+   * Conservatory Wrong-Answer Feedback (Option 1 + Option 3):
+   * - Soft warm rose-amber expanding wave right in front of the eyes (zero harsh flash / zero camera shake)
+   * - Gently wobbling smoked rose-amber glass badge ("NEREDEYSE! ♪" / "ALMOST! ♪")
+   * - Pale coral 3D musical eighth-notes & warm dust sparks drifting softly downward
+   * - Delayed warm golden guiding spotlight halo & shimmer right over the correct target!
+   */
+  public triggerWrongAnswerFeedback(
+    eyeOriginLocal: THREE.Vector3,
+    correctTargetLocal?: THREE.Vector3
+  ): void {
+    // 1. Soft dual rose-amber expanding wave rings facing the user
+    this.spawnShockwave(eyeOriginLocal, 0xfb7185, 6.2, 0.72, true);
+    this.spawnShockwave(
+      new THREE.Vector3(eyeOriginLocal.x, eyeOriginLocal.y - 0.02, eyeOriginLocal.z - 0.02),
+      0xf59e0b,
+      4.6,
+      0.86,
+      true
+    );
+
+    // 2. Gently wobbling rose-amber glass prompt right in front of the user's gaze
+    const pool = isEn() ? this.wrongBannerTexturesEn : this.wrongBannerTexturesTr;
+    const tex = pool[Math.floor(Math.random() * pool.length)];
+    const bannerMat = new THREE.MeshBasicMaterial({
+      map: tex,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    const bannerMesh = new THREE.Mesh(this.bannerGeo, bannerMat);
+    bannerMesh.position.set(eyeOriginLocal.x, eyeOriginLocal.y + 0.05, eyeOriginLocal.z + 0.05);
+    bannerMesh.renderOrder = 30;
+    this.parent.add(bannerMesh);
+    this.popUps.push({
+      object: bannerMesh,
+      vel: new THREE.Vector3(0, -0.018, 0),
+      rotVel: new THREE.Vector3(0, 0, 0),
+      baseScale: 0.88,
+      age: 0,
+      maxAge: 1.65,
+      gravity: 0.008,
+      billboard: true,
+      flutterPhase: 0,
+      wobbleAmp: 0.024,
+      baseX: eyeOriginLocal.x,
+      disposeMaterial: true,
+      disposeGeometry: false,
+    });
+
+    // 3. 7 pale coral 3D musical eighth-notes drifting wistfully downward
+    const noteCount = 7;
+    for (let i = 0; i < noteCount; i++) {
+      const mat = this.wrongNoteMaterials[i % this.wrongNoteMaterials.length];
+      const noteMesh = new THREE.Mesh(this.noteGeo, mat);
+      const frac = (i / (noteCount - 1)) * 2 - 1;
+      noteMesh.position.set(
+        eyeOriginLocal.x + frac * 0.24 + (Math.random() - 0.5) * 0.05,
+        eyeOriginLocal.y + 0.1 + Math.random() * 0.08,
+        eyeOriginLocal.z + (Math.random() - 0.5) * 0.1
+      );
+      this.parent.add(noteMesh);
+      this.popUps.push({
+        object: noteMesh,
+        vel: new THREE.Vector3(
+          frac * 0.06,
+          -0.06 - Math.random() * 0.08,
+          (Math.random() - 0.5) * 0.04
+        ),
+        rotVel: new THREE.Vector3(
+          (Math.random() - 0.5) * 1.4,
+          (Math.random() - 0.5) * 2.2,
+          (Math.random() - 0.5) * 2.4
+        ),
+        baseScale: 0.82 + Math.random() * 0.26,
+        age: 0,
+        maxAge: 1.45 + Math.random() * 0.35,
+        gravity: 0.18,
+        billboard: false,
+        flutterPhase: Math.random() * Math.PI * 2,
+      });
+    }
+
+    // 4. Soft falling warm rose-amber dust mist
+    this.spawnFireworkShell(eyeOriginLocal, 0xfb7185, 40, 0.24, 1.15, 0.024);
+
+    // 5. Option 3 — Delayed Golden Guiding Spotlight over the exact correct target!
+    if (correctTargetLocal) {
+      this.delayedGuides.push({
+        pos: correctTargetLocal.clone(),
+        delay: 0.28,
+      });
+    }
   }
 
   /**
@@ -679,6 +844,31 @@ export class MRCelebrationFX {
   }
 
   public update(dt: number, cameraWorldPos: THREE.Vector3): void {
+    // 0. Trigger delayed golden guiding correction spotlights (Option 3)
+    for (let i = this.delayedGuides.length - 1; i >= 0; i--) {
+      const g = this.delayedGuides[i];
+      g.delay -= dt;
+      if (g.delay <= 0) {
+        this.spawnShockwave(g.pos, 0xfde047, 5.4, 0.95, false);
+        this.spawnShockwave(
+          new THREE.Vector3(g.pos.x, g.pos.y + 0.025, g.pos.z),
+          0x34d399,
+          4.2,
+          1.05,
+          false
+        );
+        this.spawnFireworkShell(
+          new THREE.Vector3(g.pos.x, g.pos.y + 0.035, g.pos.z),
+          0xfde047,
+          46,
+          0.3,
+          1.1,
+          0.026
+        );
+        this.delayedGuides.splice(i, 1);
+      }
+    }
+
     // 1. Update rising firework rockets
     for (let i = this.rockets.length - 1; i >= 0; i--) {
       const r = this.rockets[i];
@@ -764,7 +954,9 @@ export class MRCelebrationFX {
             if (
               mat.map &&
               !this.bannerTexturesTr.includes(mat.map as THREE.CanvasTexture) &&
-              !this.bannerTexturesEn.includes(mat.map as THREE.CanvasTexture)
+              !this.bannerTexturesEn.includes(mat.map as THREE.CanvasTexture) &&
+              !this.wrongBannerTexturesTr.includes(mat.map as THREE.CanvasTexture) &&
+              !this.wrongBannerTexturesEn.includes(mat.map as THREE.CanvasTexture)
             ) {
               mat.map.dispose();
             }
@@ -777,12 +969,18 @@ export class MRCelebrationFX {
 
       item.vel.y -= item.gravity * dt;
       if (item.flutterPhase > 0) {
-        // Gentle air-resistance horizontal flutter for confetti ribbons
+        // Gentle air-resistance horizontal flutter for confetti & falling notes
         item.vel.x *= Math.exp(-1.1 * dt);
         item.vel.z *= Math.exp(-1.1 * dt);
         item.object.position.x += Math.sin(item.age * 7.5 + item.flutterPhase) * 0.12 * dt;
       }
       item.object.position.addScaledVector(item.vel, dt);
+
+      // Gentle damped horizontal "almost!" wobble on wrong-answer banner (never moves camera)
+      if (item.wobbleAmp && item.baseX !== undefined && item.age < 0.65) {
+        const decay = Math.exp(-4.6 * item.age);
+        item.object.position.x = item.baseX + Math.sin(item.age * 28) * item.wobbleAmp * decay;
+      }
 
       // Punchy elastic pop-in curve during first 0.24s, graceful shrink-out during last 24%
       let scaleFactor = 1;
@@ -855,7 +1053,9 @@ export class MRCelebrationFX {
           if (
             mat.map &&
             !this.bannerTexturesTr.includes(mat.map as THREE.CanvasTexture) &&
-            !this.bannerTexturesEn.includes(mat.map as THREE.CanvasTexture)
+            !this.bannerTexturesEn.includes(mat.map as THREE.CanvasTexture) &&
+            !this.wrongBannerTexturesTr.includes(mat.map as THREE.CanvasTexture) &&
+            !this.wrongBannerTexturesEn.includes(mat.map as THREE.CanvasTexture)
           ) {
             mat.map.dispose();
           }
@@ -870,6 +1070,7 @@ export class MRCelebrationFX {
       r.mat.dispose();
     });
     this.rings.length = 0;
+    this.delayedGuides.length = 0;
 
     this.starGeo.dispose();
     this.noteGeo.dispose();
@@ -880,8 +1081,11 @@ export class MRCelebrationFX {
     this.rocketHeadGeo.dispose();
     this.sparkleTex.dispose();
     this.starMaterials.forEach((m) => m.dispose());
+    this.wrongNoteMaterials.forEach((m) => m.dispose());
     this.confettiMaterials.forEach((m) => m.dispose());
     this.bannerTexturesTr.forEach((t) => t.dispose());
     this.bannerTexturesEn.forEach((t) => t.dispose());
+    this.wrongBannerTexturesTr.forEach((t) => t.dispose());
+    this.wrongBannerTexturesEn.forEach((t) => t.dispose());
   }
 }

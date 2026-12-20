@@ -4,6 +4,7 @@ export interface CelebrationTriggerEvent {
   nonce: number;
   streak: number;
   grand?: boolean;
+  kind?: 'correct' | 'wrong';
 }
 
 interface Rocket {
@@ -40,6 +41,7 @@ interface ShockRing {
   age: number;
   maxAge: number;
   maxRadius: number;
+  delay?: number;
 }
 
 interface ConfettiPiece {
@@ -70,8 +72,17 @@ interface FloatingGlyph {
   size: number;
   angle: number;
   spin: number;
+  gravity: number;
+  flutterPhase: number;
   age: number;
   maxAge: number;
+}
+
+interface EdgeGlowPulse {
+  age: number;
+  maxAge: number;
+  colorRgb: string;
+  maxAlpha: number;
 }
 
 const PALETTE = [
@@ -84,6 +95,7 @@ const PALETTE = [
   '#FEF08A', // Champagne Spark
 ];
 
+const WRONG_NOTE_PALETTE = ['#FDA4AF', '#FB7185', '#F2DCAC', '#FBBF24'];
 const NOTE_GLYPHS = ['♪', '♫'];
 
 function drawFivePointStar(
@@ -109,8 +121,10 @@ interface FireworkCelebrationOverlayProps {
 }
 
 /**
- * Full-viewport non-blocking high-DPI Canvas 2D Firework, Star, Musical Note & Confetti
- * celebration overlay for the 2D MİYO app (matching the VR/MR celebration spectacle).
+ * Full-viewport non-blocking high-DPI Canvas 2D feedback overlay for the main 2D MİYO app:
+ * - Correct answers: exploding fireworks, stars, musical notes & metallic confetti
+ * - Wrong answers (Option 1 + 3): warm rose-amber edge glow wave, softly falling pale coral notes,
+ *   gentle warm dust sparks, and a delayed golden guiding shimmer toward the highlighted right answer
  * Automatically stops its animation loop when idle (zero background CPU usage).
  */
 export const FireworkCelebrationOverlay: React.FC<FireworkCelebrationOverlayProps> = ({
@@ -127,6 +141,7 @@ export const FireworkCelebrationOverlay: React.FC<FireworkCelebrationOverlayProp
   const ringsRef = useRef<ShockRing[]>([]);
   const confettiRef = useRef<ConfettiPiece[]>([]);
   const glyphsRef = useRef<FloatingGlyph[]>([]);
+  const edgePulsesRef = useRef<EdgeGlowPulse[]>([]);
 
   // Keep canvas sized cleanly to viewport
   useEffect(() => {
@@ -166,7 +181,8 @@ export const FireworkCelebrationOverlay: React.FC<FireworkCelebrationOverlayProp
     const isReducedMotion =
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const isGrand = Boolean(event.grand) || event.streak >= 3;
+    const isWrong = event.kind === 'wrong';
+    const isGrand = !isWrong && (Boolean(event.grand) || event.streak >= 3);
 
     const spawnBurst = (cx: number, cy: number, primaryColor: string, count: number, speedMult = 1) => {
       const secondaryColor = PALETTE[Math.floor(Math.random() * PALETTE.length)];
@@ -204,7 +220,79 @@ export const FireworkCelebrationOverlay: React.FC<FireworkCelebrationOverlayProp
       }
     };
 
-    if (isReducedMotion) {
+    if (isWrong) {
+      // Option 1 + 3: Conservatory Warm Rose-Amber Edge Wave + Falling Pale Coral Notes + Golden Guiding Shimmer
+      edgePulsesRef.current.push({
+        age: 0,
+        maxAge: 0.88,
+        colorRgb: '244, 63, 94',
+        maxAlpha: 0.24,
+      });
+
+      if (!isReducedMotion) {
+        // Gentle rose-amber & delayed golden guiding rings
+        ringsRef.current.push({
+          x: w * 0.5,
+          y: h * 0.44,
+          color: '#FB7185',
+          age: 0,
+          maxAge: 0.72,
+          maxRadius: 145 * scale,
+        });
+        ringsRef.current.push({
+          x: w * 0.5,
+          y: h * 0.62,
+          color: '#E2C07D',
+          age: 0,
+          maxAge: 0.92,
+          maxRadius: 175 * scale,
+          delay: 0.26,
+        });
+
+        // 10 pale coral-amber musical notes drifting wistfully downward
+        const noteCount = 10;
+        for (let i = 0; i < noteCount; i++) {
+          const frac = (i / (noteCount - 1)) * 2 - 1;
+          glyphsRef.current.push({
+            x: w * 0.5 + frac * w * 0.32 + (Math.random() - 0.5) * 30,
+            y: h * 0.24 + Math.random() * h * 0.14,
+            vx: frac * 28 * scale,
+            vy: (35 + Math.random() * 55) * scale,
+            kind: 'note',
+            glyph: NOTE_GLYPHS[i % NOTE_GLYPHS.length],
+            color: WRONG_NOTE_PALETTE[i % WRONG_NOTE_PALETTE.length],
+            size: (20 + Math.random() * 10) * scale,
+            angle: (Math.random() - 0.5) * 0.35,
+            spin: (Math.random() - 0.5) * 1.4,
+            gravity: 115 * scale,
+            flutterPhase: Math.random() * Math.PI * 2,
+            age: 0,
+            maxAge: 1.45 + Math.random() * 0.45,
+          });
+        }
+
+        // Soft drifting warm coral & golden dust embers
+        for (let i = 0; i < 34; i++) {
+          const sx = w * (0.18 + Math.random() * 0.64);
+          const sy = h * (0.28 + Math.random() * 0.34);
+          sparksRef.current.push({
+            x: sx,
+            y: sy,
+            px: sx,
+            py: sy,
+            vx: (Math.random() - 0.5) * 75 * scale,
+            vy: (15 + Math.random() * 75) * scale,
+            color: i % 3 === 0 ? '#E2C07D' : '#FDA4AF',
+            size: (2.0 + Math.random() * 1.6) * scale,
+            age: 0,
+            maxAge: 0.95 + Math.random() * 0.55,
+            drag: 1.8,
+            gravity: 95 * scale,
+            twinkleSeed: Math.random() * 30,
+          });
+        }
+      }
+    } else if (isReducedMotion) {
       // Gentle, dignified single golden shimmer for prefers-reduced-motion
       spawnBurst(w * 0.5, h * 0.36, '#FBBF24', 24, 0.72);
     } else {
@@ -285,6 +373,8 @@ export const FireworkCelebrationOverlay: React.FC<FireworkCelebrationOverlayProp
           size: (i % 3 === 0 ? 22 + Math.random() * 10 : 10 + Math.random() * 7) * scale,
           angle: Math.random() * Math.PI * 2,
           spin: (Math.random() - 0.5) * 5.5,
+          gravity: 320 * scale,
+          flutterPhase: 0,
           age: 0,
           maxAge: 1.55 + Math.random() * 0.5,
         });
@@ -319,6 +409,35 @@ export const FireworkCelebrationOverlay: React.FC<FireworkCelebrationOverlayProp
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, vw, vh);
 
+        // 0. Soft Radial Edge Glow Pulses (gentle warm rose-amber frame wave on wrong answer)
+        const pulses = edgePulsesRef.current;
+        for (let i = pulses.length - 1; i >= 0; i--) {
+          const p = pulses[i];
+          p.age += dt;
+          const t = p.age / p.maxAge;
+          if (t >= 1) {
+            pulses.splice(i, 1);
+            continue;
+          }
+          const envelope = Math.sin(t * Math.PI);
+          const alpha = p.maxAlpha * envelope;
+          const outerR = Math.hypot(vw, vh) * 0.58;
+          const innerR = outerR * 0.42;
+          const grad = ctx.createRadialGradient(
+            vw * 0.5,
+            vh * 0.5,
+            innerR,
+            vw * 0.5,
+            vh * 0.5,
+            outerR
+          );
+          grad.addColorStop(0, `rgba(${p.colorRgb}, 0)`);
+          grad.addColorStop(0.68, `rgba(${p.colorRgb}, ${(alpha * 0.35).toFixed(3)})`);
+          grad.addColorStop(1, `rgba(${p.colorRgb}, ${alpha.toFixed(3)})`);
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, vw, vh);
+        }
+
         // 1. Rockets
         const rockets = rocketsRef.current;
         for (let i = rockets.length - 1; i >= 0; i--) {
@@ -334,7 +453,6 @@ export const FireworkCelebrationOverlay: React.FC<FireworkCelebrationOverlayProp
           r.y += r.vy * dt;
           r.vy += 320 * curScale * dt;
 
-          // Draw warm glowing rocket trail
           if (r.trail.length > 1) {
             ctx.save();
             ctx.globalCompositeOperation = 'lighter';
@@ -370,6 +488,10 @@ export const FireworkCelebrationOverlay: React.FC<FireworkCelebrationOverlayProp
           ctx.globalCompositeOperation = 'lighter';
           for (let i = rings.length - 1; i >= 0; i--) {
             const ring = rings[i];
+            if (ring.delay && ring.delay > 0) {
+              ring.delay -= dt;
+              continue;
+            }
             ring.age += dt;
             const t = ring.age / ring.maxAge;
             if (t >= 1) {
@@ -379,8 +501,8 @@ export const FireworkCelebrationOverlay: React.FC<FireworkCelebrationOverlayProp
             const ease = 1 - Math.pow(1 - t, 3);
             const radius = 12 + ease * ring.maxRadius;
             ctx.strokeStyle = ring.color;
-            ctx.globalAlpha = (1 - t) * 0.72;
-            ctx.lineWidth = Math.max(1, (1 - t) * 5.5 * curScale);
+            ctx.globalAlpha = (1 - t) * 0.68;
+            ctx.lineWidth = Math.max(1, (1 - t) * 5.2 * curScale);
             ctx.beginPath();
             ctx.arc(ring.x, ring.y, radius, 0, Math.PI * 2);
             ctx.stroke();
@@ -388,7 +510,7 @@ export const FireworkCelebrationOverlay: React.FC<FireworkCelebrationOverlayProp
           ctx.restore();
         }
 
-        // 3. Firework Sparks (additive light trails + glowing cores)
+        // 3. Firework Sparks & Soft Embers
         const sparks = sparksRef.current;
         if (sparks.length > 0) {
           ctx.save();
@@ -460,7 +582,7 @@ export const FireworkCelebrationOverlay: React.FC<FireworkCelebrationOverlayProp
           ctx.restore();
         }
 
-        // 5. Gleaming 5-Point Stars & Musical Notes
+        // 5. Gleaming Stars & Rising/Falling Musical Notes
         const glyphs = glyphsRef.current;
         for (let i = glyphs.length - 1; i >= 0; i--) {
           const g = glyphs[i];
@@ -471,23 +593,26 @@ export const FireworkCelebrationOverlay: React.FC<FireworkCelebrationOverlayProp
             continue;
           }
           g.vx *= Math.exp(-0.9 * dt);
-          g.vy += 320 * curScale * dt;
+          g.vy += g.gravity * dt;
           g.x += g.vx * dt;
+          if (g.flutterPhase > 0) {
+            g.x += Math.sin(g.age * 4.5 + g.flutterPhase) * 36 * curScale * dt;
+          }
           g.y += g.vy * dt;
           g.angle += g.spin * dt;
 
           let popScale = 1;
           if (g.age < 0.2) {
             const u = g.age / 0.2;
-            popScale = (1 + Math.sin(u * Math.PI) * 0.4) * Math.min(1, u * 1.6);
+            popScale = (1 + Math.sin(u * Math.PI) * 0.35) * Math.min(1, u * 1.6);
           } else if (t > 0.72) {
             popScale = Math.max(0.05, (1 - t) / 0.28);
           }
-          const alpha = t > 0.72 ? Math.max(0, (1 - t) / 0.28) : 1;
+          const alpha = t > 0.72 ? Math.max(0, (1 - t) / 0.28) : 0.92;
 
           ctx.save();
           ctx.translate(g.x, g.y);
-          ctx.rotate(g.kind === 'note' ? g.angle * 0.25 : g.angle);
+          ctx.rotate(g.kind === 'note' ? g.angle * 0.28 : g.angle);
           ctx.scale(popScale, popScale);
           ctx.globalAlpha = alpha;
           ctx.shadowColor = g.color;
@@ -506,6 +631,7 @@ export const FireworkCelebrationOverlay: React.FC<FireworkCelebrationOverlayProp
         }
 
         const hasWork =
+          pulses.length > 0 ||
           rockets.length > 0 ||
           rings.length > 0 ||
           sparks.length > 0 ||
