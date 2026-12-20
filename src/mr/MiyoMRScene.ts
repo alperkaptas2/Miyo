@@ -66,6 +66,11 @@ import {
   createSoftBacklightGlowMaterial,
   ProximityAuraHandle,
 } from './mrSpatialGlass';
+import {
+  applyUltraSharpColorTextureSettings,
+  configureMRQuality,
+  getMRQualityProfile,
+} from './mrQualityConfig';
 
 type SpatialButtonAction = 'menu' | 'mode' | 'board' | 'listen' | 'slow' | 'check' | 'clear' | 'next';
 
@@ -234,8 +239,8 @@ export class MiyoMRScene {
   private readonly slotGuideMeshes: THREE.Mesh[] = [];
   private clefPlaneMat!: THREE.MeshBasicMaterial;
   private trebleClefTex!: THREE.CanvasTexture;
-  private altoClefTex!: THREE.CanvasTexture;
-  private tenorClefTex!: THREE.CanvasTexture;
+  private altoClefTex: THREE.CanvasTexture | null = null;
+  private tenorClefTex: THREE.CanvasTexture | null = null;
   private bassClefTex!: THREE.CanvasTexture;
   private accTextures!: Record<'sharp' | 'flat' | 'natural', THREE.CanvasTexture>;
   private headerBannerMat!: THREE.MeshBasicMaterial;
@@ -429,12 +434,17 @@ export class MiyoMRScene {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.12;
-    this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2.5));
+    this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 3));
     this.renderer.setSize(width, height);
     this.renderer.shadowMap.enabled = !this.isSoftwareGl;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.xr.enabled = true;
     this.maxAniso = this.renderer.capabilities.getMaxAnisotropy();
+    configureMRQuality({
+      isSoftwareGl: this.isSoftwareGl,
+      maxTextureSize: this.renderer.capabilities.maxTextureSize,
+      maxAnisotropy: this.maxAniso,
+    });
 
     this.renderer.domElement.style.display = 'block';
     this.renderer.domElement.style.width = '100%';
@@ -462,7 +472,7 @@ export class MiyoMRScene {
     this.initMaterials();
     this.initLights();
     this.buildVirtualConservatoryTable();
-    this.conservatoryStage = new MRConservatoryStage();
+    this.conservatoryStage = new MRConservatoryStage(this.maxAniso);
     this.scene.add(this.conservatoryStage.root);
     this.buildPlacementReticle();
     this.celebrationFX = new MRCelebrationFX(this.stageRoot, this.maxAniso);
@@ -583,8 +593,6 @@ export class MiyoMRScene {
     );
 
     this.trebleClefTex = this.trackTex(createClefCanvasTexture('treble', this.maxAniso));
-    this.altoClefTex = this.trackTex(createClefCanvasTexture('alto', this.maxAniso));
-    this.tenorClefTex = this.trackTex(createClefCanvasTexture('tenor', this.maxAniso));
     this.bassClefTex = this.trackTex(createClefCanvasTexture('bass', this.maxAniso));
     this.accTextures = {
       sharp: this.trackTex(createAccidentalCanvasTexture('sharp', this.maxAniso)),
@@ -594,6 +602,7 @@ export class MiyoMRScene {
   }
 
   private initLights(): void {
+    const q = getMRQualityProfile();
     const hemi = new THREE.HemisphereLight(0xdbeafe, 0x0f172a, 0.78);
     this.scene.add(hemi);
 
@@ -601,7 +610,7 @@ export class MiyoMRScene {
     keyLight.position.set(1.15, 2.3, 1.45);
     if (!this.isSoftwareGl) {
       keyLight.castShadow = true;
-      keyLight.shadow.mapSize.set(2048, 2048);
+      keyLight.shadow.mapSize.set(q.shadowMapSize, q.shadowMapSize);
       keyLight.shadow.camera.left = -1.15;
       keyLight.shadow.camera.right = 1.15;
       keyLight.shadow.camera.top = 1.15;
@@ -633,31 +642,34 @@ export class MiyoMRScene {
   }
 
   private buildVirtualConservatoryTable(): void {
+    const q = getMRQualityProfile();
+    const tSize = q.surfaceMapSize; // 4096×4096 (4K) on GPU, 512 on software GL
+    const half = tSize * 0.5;
     const tableCanvas = document.createElement('canvas');
-    tableCanvas.width = 512;
-    tableCanvas.height = 512;
+    tableCanvas.width = tSize;
+    tableCanvas.height = tSize;
     const tctx = tableCanvas.getContext('2d');
     if (tctx) {
-      // Sleek matte obsidian-slate architectural desk finish
-      const grad = tctx.createRadialGradient(256, 256, 30, 256, 256, 340);
+      // Sleek matte obsidian-slate architectural desk finish at 4K UHD
+      const grad = tctx.createRadialGradient(half, half, tSize * 0.06, half, half, tSize * 0.66);
       grad.addColorStop(0, '#171e2d');
       grad.addColorStop(0.65, '#0f1420');
       grad.addColorStop(1, '#090d16');
       tctx.fillStyle = grad;
-      tctx.fillRect(0, 0, 512, 512);
-      for (let i = 0; i < 64; i++) {
-        const y = (i / 64) * 512;
-        tctx.strokeStyle = 'rgba(255, 255, 255, 0.018)';
-        tctx.lineWidth = 1;
+      tctx.fillRect(0, 0, tSize, tSize);
+      const lineCount = q.supports4K ? 256 : 64;
+      tctx.strokeStyle = 'rgba(255, 255, 255, 0.018)';
+      tctx.lineWidth = Math.max(1, tSize / 2048);
+      for (let i = 0; i < lineCount; i++) {
+        const y = (i / lineCount) * tSize;
         tctx.beginPath();
         tctx.moveTo(0, y);
-        tctx.lineTo(512, y);
+        tctx.lineTo(tSize, y);
         tctx.stroke();
       }
     }
     const tableTex = this.trackTex(new THREE.CanvasTexture(tableCanvas));
-    tableTex.colorSpace = THREE.SRGBColorSpace;
-    tableTex.anisotropy = this.maxAniso;
+    applyUltraSharpColorTextureSettings(tableTex, this.maxAniso);
 
     const tabletopMat = this.trackMat(
       new THREE.MeshPhysicalMaterial({
@@ -797,20 +809,24 @@ export class MiyoMRScene {
   }
 
   private buildTabletopStage(): void {
-    // 1. Soft radial contact shadow plane
+    // 1. Soft radial contact shadow plane (1024×1024 on GPU for zero gradient banding)
+    const q = getMRQualityProfile();
+    const sSize = q.supports4K ? 1024 : 256;
+    const sHalf = sSize * 0.5;
     const shadowCanvas = document.createElement('canvas');
-    shadowCanvas.width = 256;
-    shadowCanvas.height = 256;
+    shadowCanvas.width = sSize;
+    shadowCanvas.height = sSize;
     const sctx = shadowCanvas.getContext('2d');
     if (sctx) {
-      const grad = sctx.createRadialGradient(128, 128, 22, 128, 128, 126);
+      const grad = sctx.createRadialGradient(sHalf, sHalf, sSize * 0.086, sHalf, sHalf, sHalf * 0.98);
       grad.addColorStop(0, 'rgba(4, 8, 18, 0.56)');
       grad.addColorStop(0.65, 'rgba(4, 8, 18, 0.22)');
       grad.addColorStop(1, 'rgba(4, 8, 18, 0)');
       sctx.fillStyle = grad;
-      sctx.fillRect(0, 0, 256, 256);
+      sctx.fillRect(0, 0, sSize, sSize);
     }
     const shadowTex = this.trackTex(new THREE.CanvasTexture(shadowCanvas));
+    applyUltraSharpColorTextureSettings(shadowTex, this.maxAniso);
     const contactShadow = new THREE.Mesh(
       this.trackGeo(new THREE.PlaneGeometry(1.06, 0.66)),
       this.trackMat(
@@ -880,7 +896,7 @@ export class MiyoMRScene {
 
     // Sleek smoked-obsidian glass pedestal disc + hairline satin champagne ring
     const plinth = new THREE.Mesh(
-      this.trackGeo(new THREE.CylinderGeometry(0.084, 0.092, 0.012, 48)),
+      this.trackGeo(new THREE.CylinderGeometry(0.084, 0.092, 0.012, 64)),
       this.ebonyMat
     );
     plinth.position.y = 0.006;
@@ -889,7 +905,7 @@ export class MiyoMRScene {
     this.miyoGroup.add(plinth);
 
     const brassCollar = new THREE.Mesh(
-      this.trackGeo(new THREE.TorusGeometry(0.085, 0.0018, 12, 56)),
+      this.trackGeo(new THREE.TorusGeometry(0.085, 0.0018, 16, 72)),
       this.brassMat
     );
     brassCollar.rotation.x = Math.PI / 2;
@@ -1036,7 +1052,7 @@ export class MiyoMRScene {
     // 8. 5 Crisp Dark-Ink Cylindrical Staff Lines + Clef grouped so Level 02 Rhythm Board can swap cleanly
     this.staffFrame.add(this.pitchStaffElementsGroup);
 
-    const lineGeo = this.trackGeo(new THREE.CylinderGeometry(0.002, 0.002, STAFF_WIDTH - 0.016, 12));
+    const lineGeo = this.trackGeo(new THREE.CylinderGeometry(0.002, 0.002, STAFF_WIDTH - 0.016, 20));
     for (let i = 0; i < 5; i++) {
       const step = i * 2;
       const lineMesh = new THREE.Mesh(lineGeo, this.staffInkMat);
@@ -1286,7 +1302,7 @@ export class MiyoMRScene {
     // Header title strip
     const titleTex = createBadgeCanvasTexture(
       isEn()
-        ? 'MİYO · ALL 18 LEVELS + FREE STAFF'
+        ? 'MİYO · ALL 18 LEVELS + FREE STAVE'
         : 'MİYO · TÜM 18 SEVİYE + SERBEST DİZEK',
       'rgba(20, 28, 44, 0.90)',
       '#F8FAFC',
@@ -1644,7 +1660,7 @@ export class MiyoMRScene {
     this.rhythmDeckGroup.visible = false;
 
     const base = new THREE.Mesh(
-      this.trackGeo(new THREE.CylinderGeometry(0.114, 0.124, 0.024, 52)),
+      this.trackGeo(new THREE.CylinderGeometry(0.114, 0.124, 0.024, 72)),
       this.ebonyMat
     );
     base.position.set(0.07, 0.012, 0);
@@ -1663,7 +1679,7 @@ export class MiyoMRScene {
       })
     );
     const rim = new THREE.Mesh(
-      this.trackGeo(new THREE.TorusGeometry(0.114, 0.0042, 14, 64)),
+      this.trackGeo(new THREE.TorusGeometry(0.114, 0.0042, 18, 96)),
       this.drumRimMat
     );
     rim.rotation.x = Math.PI / 2;
@@ -1676,14 +1692,14 @@ export class MiyoMRScene {
       })
     );
     this.drumHeadMesh = new THREE.Mesh(
-      this.trackGeo(new THREE.CylinderGeometry(0.106, 0.106, 0.01, 48)),
+      this.trackGeo(new THREE.CylinderGeometry(0.106, 0.106, 0.01, 72)),
       this.frostedGlassMat
     );
     this.drumHeadMesh.position.set(0.07, 0.026, 0);
     this.rhythmDeckGroup.add(this.drumHeadMesh);
 
     const drumLabelPlane = new THREE.Mesh(
-      this.trackGeo(new THREE.CircleGeometry(0.1, 48)),
+      this.trackGeo(new THREE.CircleGeometry(0.1, 72)),
       this.drumStatusMat
     );
     drumLabelPlane.rotation.x = -Math.PI / 2;
@@ -1761,11 +1777,14 @@ export class MiyoMRScene {
   }
 
   private updateDrumHeadLabel(text: string, borderColor: string): void {
+    const q = getMRQualityProfile();
+    const scale = q.supports4K ? 8 : 1; // 2048×2048 on GPU, 256×256 on software GL
     const canvas = document.createElement('canvas');
-    canvas.width = 256;
-    canvas.height = 256;
+    canvas.width = 256 * scale;
+    canvas.height = 256 * scale;
     const ctx = canvas.getContext('2d');
     if (ctx) {
+      ctx.scale(scale, scale);
       ctx.clearRect(0, 0, 256, 256);
       ctx.fillStyle = '#0F1A2E';
       ctx.strokeStyle = borderColor;
@@ -1785,8 +1804,7 @@ export class MiyoMRScene {
       this.currentDrumStatusTex.dispose();
     }
     const tex = new THREE.CanvasTexture(canvas);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = Math.min(8, this.maxAniso);
+    applyUltraSharpColorTextureSettings(tex, this.maxAniso);
     this.currentDrumStatusTex = tex;
     this.drumStatusMat.map = tex;
     this.drumStatusMat.needsUpdate = true;
@@ -1813,7 +1831,7 @@ export class MiyoMRScene {
         clearcoat: 0.9,
       })
     );
-    const head = new THREE.Mesh(this.trackGeo(new THREE.SphereGeometry(0.016, 20, 14)), headMat);
+    const head = new THREE.Mesh(this.trackGeo(new THREE.SphereGeometry(0.016, 32, 24)), headMat);
     head.scale.set(1.24, 0.88, 0.72);
     head.rotation.z = 0.28;
     head.position.y = 0.018;
@@ -1821,7 +1839,7 @@ export class MiyoMRScene {
     group.add(head);
 
     const ring = new THREE.Mesh(
-      this.trackGeo(new THREE.TorusGeometry(0.02, 0.0022, 10, 26)),
+      this.trackGeo(new THREE.TorusGeometry(0.02, 0.0022, 14, 40)),
       this.trackMat(
         new THREE.MeshStandardMaterial({
           color: item.accentHex,
@@ -1837,7 +1855,7 @@ export class MiyoMRScene {
     group.add(ring);
 
     const stem = new THREE.Mesh(
-      this.trackGeo(new THREE.CylinderGeometry(0.002, 0.002, 0.044, 10)),
+      this.trackGeo(new THREE.CylinderGeometry(0.002, 0.002, 0.044, 16)),
       this.brassMat
     );
     stem.position.set(0.016, 0.04, 0);
@@ -2013,20 +2031,24 @@ export class MiyoMRScene {
 
       this.renderer.xr.setReferenceSpaceType('local-floor');
 
-      // Boost WebXR clarity on Meta Quest 3S: use native supersampled framebuffer scale
-      // and near-zero foveation so staff lines, clefs, and 3D text stay razor-sharp edge-to-edge.
+      // Maximize WebXR stereo clarity on Meta Quest 3 / 3S:
+      // Supersample the eye framebuffer (1.85–2.0x; browser clamps safely to GPU max)
+      // and disable fixed foveation (0.0) so giant whiteboard staves, clefs & desk text stay razor-sharp edge-to-edge.
       const nativeScale =
         typeof XRWebGLLayer !== 'undefined' &&
         typeof XRWebGLLayer.getNativeFramebufferScaleFactor === 'function'
           ? XRWebGLLayer.getNativeFramebufferScaleFactor(session)
-          : 1.35;
-      const targetScale = THREE.MathUtils.clamp(nativeScale, 1.25, 1.5);
+          : 1.5;
+      const targetScale = THREE.MathUtils.clamp(Math.max(nativeScale * 1.35, 1.85), 1.65, 2.0);
       this.renderer.xr.setFramebufferScaleFactor(targetScale);
       if (typeof this.renderer.xr.setFoveation === 'function') {
-        this.renderer.xr.setFoveation(0.15);
+        this.renderer.xr.setFoveation(0);
       }
 
       await this.renderer.xr.setSession(session);
+      if (typeof this.renderer.xr.setFoveation === 'function') {
+        this.renderer.xr.setFoveation(0);
+      }
       this.emitSnapshot();
       return true;
     } catch {
@@ -2933,9 +2955,9 @@ export class MiyoMRScene {
       clef === 'bass'
         ? this.bassClefTex
         : clef === 'alto'
-          ? this.altoClefTex
+          ? (this.altoClefTex ??= this.trackTex(createClefCanvasTexture('alto', this.maxAniso)))
           : clef === 'tenor'
-            ? this.tenorClefTex
+            ? (this.tenorClefTex ??= this.trackTex(createClefCanvasTexture('tenor', this.maxAniso)))
             : this.trebleClefTex;
     this.clefPlaneMat.needsUpdate = true;
   }

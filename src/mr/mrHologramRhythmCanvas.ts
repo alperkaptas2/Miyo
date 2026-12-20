@@ -5,6 +5,10 @@ import {
   TimeSignatureQuestionData,
 } from '../types/music';
 import { isEn } from '../i18n';
+import {
+  applyUltraSharpColorTextureSettings,
+  getMRQualityProfile,
+} from './mrQualityConfig';
 
 function isHollow(val: RhythmNoteValue): boolean {
   return val === 'whole' || val === 'half' || val === 'dotted_half';
@@ -40,11 +44,19 @@ export class MRHologramRhythmPanel {
   private activeRhythm: RhythmPatternData | null = null;
   private activeNoteIndex = -1;
   private revealed = false;
+  private readonly scaleX: number;
+  private readonly scaleY: number;
 
-  constructor(maxAnisotropy = 4) {
+  constructor(maxAnisotropy = 16) {
+    const q = getMRQualityProfile();
+    const targetW = q.rhythmBoardWidth; // 4096 (4K UHD) on GPU, 1280 on software GL
+    const targetH = Math.round(targetW * (560 / 1280));
+    this.scaleX = targetW / 1280;
+    this.scaleY = targetH / 560;
+
     this.canvas = document.createElement('canvas');
-    this.canvas.width = 1280;
-    this.canvas.height = 560;
+    this.canvas.width = targetW;
+    this.canvas.height = targetH;
     const ctx = this.canvas.getContext('2d');
     if (!ctx) {
       throw new Error('Could not initialize 2D context for MRHologramRhythmPanel');
@@ -52,10 +64,7 @@ export class MRHologramRhythmPanel {
     this.ctx = ctx;
 
     this.texture = new THREE.CanvasTexture(this.canvas);
-    this.texture.colorSpace = THREE.SRGBColorSpace;
-    this.texture.minFilter = THREE.LinearMipmapLinearFilter;
-    this.texture.magFilter = THREE.LinearFilter;
-    this.texture.anisotropy = Math.min(16, maxAnisotropy);
+    applyUltraSharpColorTextureSettings(this.texture, maxAnisotropy);
 
     this.geo = new THREE.PlaneGeometry(0.486, 0.224);
     this.mat = new THREE.MeshBasicMaterial({
@@ -115,6 +124,7 @@ export class MRHologramRhythmPanel {
     const ctx = this.ctx;
     const W = 1280;
     const H = 560;
+    ctx.setTransform(this.scaleX, 0, 0, this.scaleY, 0, 0);
     ctx.clearRect(0, 0, W, H);
 
     // Warm ceramic conservatory whiteboard surface

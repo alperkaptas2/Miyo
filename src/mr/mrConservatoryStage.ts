@@ -1,4 +1,8 @@
 import * as THREE from 'three';
+import {
+  applyUltraSharpColorTextureSettings,
+  getMRQualityProfile,
+} from './mrQualityConfig';
 
 interface DustMote {
   baseX: number;
@@ -32,7 +36,8 @@ export class MRConservatoryStage {
   private readonly materials: THREE.Material[] = [];
   private readonly textures: THREE.Texture[] = [];
 
-  constructor() {
+  constructor(maxAnisotropy = 16) {
+    const q = getMRQualityProfile();
     const slatMat = this.trackMat(
       new THREE.MeshStandardMaterial({
         color: 0x161b26,
@@ -51,21 +56,32 @@ export class MRConservatoryStage {
       })
     );
 
-    // Subtle radial architectural studio floor texture (soft overhead spotlight pool)
+    // 4K radial architectural studio floor texture (soft overhead spotlight pool + subtle stone sheen)
+    const floorSize = q.surfaceMapSize; // 4096×4096 on GPU, 512 on software GL
     const floorCanvas = document.createElement('canvas');
-    floorCanvas.width = 512;
-    floorCanvas.height = 512;
+    floorCanvas.width = floorSize;
+    floorCanvas.height = floorSize;
     const fctx = floorCanvas.getContext('2d');
     if (fctx) {
-      const grad = fctx.createRadialGradient(256, 256, 20, 256, 256, 250);
+      const half = floorSize * 0.5;
+      const grad = fctx.createRadialGradient(half, half, floorSize * 0.04, half, half, half * 0.98);
       grad.addColorStop(0, '#161d2c');
       grad.addColorStop(0.55, '#0d121d');
       grad.addColorStop(1, '#070a12');
       fctx.fillStyle = grad;
-      fctx.fillRect(0, 0, 512, 512);
+      fctx.fillRect(0, 0, floorSize, floorSize);
+
+      // Subtle architectural concentric acoustic floor rings
+      fctx.strokeStyle = 'rgba(226, 192, 125, 0.028)';
+      fctx.lineWidth = Math.max(1, floorSize / 1024);
+      for (const rFrac of [0.22, 0.38, 0.54, 0.72]) {
+        fctx.beginPath();
+        fctx.arc(half, half, half * rFrac, 0, Math.PI * 2);
+        fctx.stroke();
+      }
     }
     const floorTex = new THREE.CanvasTexture(floorCanvas);
-    floorTex.colorSpace = THREE.SRGBColorSpace;
+    applyUltraSharpColorTextureSettings(floorTex, maxAnisotropy);
     this.textures.push(floorTex);
 
     const floorMat = this.trackMat(
@@ -78,7 +94,7 @@ export class MRConservatoryStage {
 
     // 1. Sleek Matte-Slate Studio Floor beneath the desk (y = -0.78m)
     const floor = new THREE.Mesh(
-      this.trackGeo(new THREE.CircleGeometry(4.8, 56)),
+      this.trackGeo(new THREE.CircleGeometry(4.8, 96)),
       floorMat
     );
     floor.rotation.x = -Math.PI / 2;
@@ -88,7 +104,7 @@ export class MRConservatoryStage {
     // 2. Curved Matte Acoustic Gallery Wall Backdrop (radius 2.45m behind the desk)
     const wallArc = new THREE.Mesh(
       this.trackGeo(
-        new THREE.CylinderGeometry(2.45, 2.45, 2.75, 48, 1, true, Math.PI * 0.66, Math.PI * 0.68)
+        new THREE.CylinderGeometry(2.45, 2.45, 2.75, 96, 1, true, Math.PI * 0.66, Math.PI * 0.68)
       ),
       this.trackMat(
         new THREE.MeshStandardMaterial({
@@ -132,7 +148,7 @@ export class MRConservatoryStage {
     // Hairline Satin-Champagne Architectural Horizon Rails (ultra-thin 5mm profile)
     for (const ry of [-0.08, 1.48]) {
       const rib = new THREE.Mesh(
-        this.trackGeo(new THREE.TorusGeometry(2.37, 0.005, 8, 64, Math.PI * 0.62)),
+        this.trackGeo(new THREE.TorusGeometry(2.37, 0.005, 14, 128, Math.PI * 0.62)),
         satinChampagneMat
       );
       rib.rotation.x = Math.PI / 2;
@@ -225,7 +241,7 @@ export class MRConservatoryStage {
     this.coneMats.push(coneMat);
 
     const cone = new THREE.Mesh(
-      this.trackGeo(new THREE.CylinderGeometry(0.18, 1.05, 1.72, 28, 1, true)),
+      this.trackGeo(new THREE.CylinderGeometry(0.18, 1.05, 1.72, 48, 1, true)),
       coneMat
     );
     cone.position.set(0, 0.84, -0.35);

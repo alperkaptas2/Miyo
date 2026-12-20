@@ -1,5 +1,9 @@
 import * as THREE from 'three';
 import { MiyoMood } from '../types/music';
+import {
+  applyUltraSharpColorTextureSettings,
+  getMRQualityProfile,
+} from './mrQualityConfig';
 
 /**
  * Full 3D Sculpted Animated Scottish Fold Miyo Cat (`THREE.Group`).
@@ -430,7 +434,7 @@ export class MiyoCat3D {
     // Twin Soft Silver-Grey Muzzle Puffs + Subtle Rosy Cheeks
     for (const side of [-1, 1]) {
       const puff = new THREE.Mesh(
-        this.trackGeo(new THREE.SphereGeometry(0.0165, 16, 12)),
+        this.trackGeo(new THREE.SphereGeometry(0.0165, 24, 18)),
         furSoftSilverMat
       );
       puff.scale.set(1.08, 0.86, 0.78);
@@ -439,7 +443,7 @@ export class MiyoCat3D {
 
       // Soft rosy cheek blush
       const blush = new THREE.Mesh(
-        this.trackGeo(new THREE.CircleGeometry(0.0115, 16)),
+        this.trackGeo(new THREE.CircleGeometry(0.0115, 24)),
         cheekMat
       );
       blush.scale.set(1.25, 0.72, 1);
@@ -460,7 +464,7 @@ export class MiyoCat3D {
 
     // Articulated Mouth (scales open while talking/meowing)
     this.mouthMesh = new THREE.Mesh(
-      this.trackGeo(new THREE.SphereGeometry(0.007, 12, 10)),
+      this.trackGeo(new THREE.SphereGeometry(0.007, 18, 14)),
       this.trackMat(new THREE.MeshStandardMaterial({ color: 0x7a3147, roughness: 0.45 }))
     );
     this.mouthMesh.scale.set(1.1, 0.22, 0.6);
@@ -468,7 +472,7 @@ export class MiyoCat3D {
     this.headGroup.add(this.mouthMesh);
 
     // Delicate 3D Whiskers (3 per side)
-    const whiskerGeo = this.trackGeo(new THREE.CylinderGeometry(0.0007, 0.0004, 0.042, 6));
+    const whiskerGeo = this.trackGeo(new THREE.CylinderGeometry(0.0007, 0.0004, 0.042, 8));
     for (const side of [-1, 1]) {
       [-0.008, -0.015, -0.022].forEach((wy, idx) => {
         const w = new THREE.Mesh(whiskerGeo, whiskerMat);
@@ -491,7 +495,7 @@ export class MiyoCat3D {
 
       // Glossy amber eyeball
       const eyeMesh = new THREE.Mesh(
-        this.trackGeo(new THREE.SphereGeometry(0.0145, 20, 16)),
+        this.trackGeo(new THREE.SphereGeometry(0.0145, 32, 24)),
         irisMat
       );
       eyeMesh.scale.set(1.0, 1.0, 0.62);
@@ -501,7 +505,7 @@ export class MiyoCat3D {
 
       // Dark ring outline
       const rim = new THREE.Mesh(
-        this.trackGeo(new THREE.TorusGeometry(0.0145, 0.0014, 8, 24)),
+        this.trackGeo(new THREE.TorusGeometry(0.0145, 0.0014, 12, 36)),
         darkInkMat
       );
       rim.position.set(ex, ey, ez + 0.004);
@@ -510,7 +514,7 @@ export class MiyoCat3D {
 
       // Vertical cat pupil
       const pupil = new THREE.Mesh(
-        this.trackGeo(new THREE.SphereGeometry(0.0072, 14, 12)),
+        this.trackGeo(new THREE.SphereGeometry(0.0072, 20, 16)),
         pupilMat
       );
       pupil.scale.set(0.82, 1.15, 0.45);
@@ -520,14 +524,14 @@ export class MiyoCat3D {
 
       // Twin crisp white catchlights
       const catch1 = new THREE.Mesh(
-        this.trackGeo(new THREE.SphereGeometry(0.0032, 10, 8)),
+        this.trackGeo(new THREE.SphereGeometry(0.0032, 14, 12)),
         catchlightMat
       );
       catch1.position.set(ex - 0.0042, ey + 0.0048, ez + 0.0102);
       this.openEyesGroup.add(catch1);
 
       const catch2 = new THREE.Mesh(
-        this.trackGeo(new THREE.SphereGeometry(0.0016, 8, 8)),
+        this.trackGeo(new THREE.SphereGeometry(0.0016, 12, 10)),
         catchlightMat
       );
       catch2.position.set(ex + 0.004, ey - 0.0042, ez + 0.0098);
@@ -535,7 +539,7 @@ export class MiyoCat3D {
 
       // Upper blink eyelid hood (scales vertically during blink)
       const lid = new THREE.Mesh(
-        this.trackGeo(new THREE.SphereGeometry(0.0158, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55)),
+        this.trackGeo(new THREE.SphereGeometry(0.0158, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.55)),
         furMainMat
       );
       lid.scale.set(1.02, 0.01, 0.68);
@@ -546,7 +550,7 @@ export class MiyoCat3D {
 
       // Joyful Happy Curved Eye Arc (^ ^) shown on correct answers & petting
       const arc = new THREE.Mesh(
-        this.trackGeo(new THREE.TorusGeometry(0.012, 0.0024, 10, 20, Math.PI * 0.82)),
+        this.trackGeo(new THREE.TorusGeometry(0.012, 0.0024, 14, 32, Math.PI * 0.82)),
         darkInkMat
       );
       arc.position.set(ex, ey - 0.003, ez + 0.007);
@@ -664,11 +668,14 @@ export class MiyoCat3D {
   }
 
   private createMedallionEmblemTexture(maxAniso: number): THREE.CanvasTexture {
+    const q = getMRQualityProfile();
+    const scale = q.supports4K ? 8 : 2; // 1024×1024 on GPU, 256×256 on software GL
     const canvas = document.createElement('canvas');
-    canvas.width = 128;
-    canvas.height = 128;
+    canvas.width = 128 * scale;
+    canvas.height = 128 * scale;
     const ctx = canvas.getContext('2d');
     if (ctx) {
+      ctx.scale(scale, scale);
       ctx.clearRect(0, 0, 128, 128);
       // Midnight enamel interior disc matching 2D Miyo's medallion
       ctx.fillStyle = '#101A2F';
@@ -703,8 +710,7 @@ export class MiyoCat3D {
       ctx.fill();
     }
     const tex = new THREE.CanvasTexture(canvas);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = Math.min(8, maxAniso);
+    applyUltraSharpColorTextureSettings(tex, maxAniso);
     this.textures.push(tex);
     return tex;
   }

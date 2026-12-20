@@ -1,5 +1,9 @@
 import * as THREE from 'three';
 import { isEn } from '../i18n';
+import {
+  applyUltraSharpColorTextureSettings,
+  getMRQualityProfile,
+} from './mrQualityConfig';
 
 interface FireworkRocket {
   headMesh: THREE.Mesh;
@@ -164,30 +168,36 @@ export class MRCelebrationFX {
   }
 
   private createRadialSparkleTexture(): THREE.CanvasTexture {
+    const q = getMRQualityProfile();
+    const size = q.supports4K ? 256 : 64;
+    const half = size * 0.5;
     const canvas = document.createElement('canvas');
-    canvas.width = 64;
-    canvas.height = 64;
+    canvas.width = size;
+    canvas.height = size;
     const ctx = canvas.getContext('2d');
     if (ctx) {
-      const grad = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+      const grad = ctx.createRadialGradient(half, half, size * 0.03, half, half, half * 0.94);
       grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
       grad.addColorStop(0.32, 'rgba(255, 248, 220, 0.92)');
       grad.addColorStop(0.68, 'rgba(251, 191, 36, 0.35)');
       grad.addColorStop(1, 'rgba(251, 191, 36, 0)');
       ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 64, 64);
+      ctx.fillRect(0, 0, size, size);
     }
     const tex = new THREE.CanvasTexture(canvas);
-    tex.colorSpace = THREE.SRGBColorSpace;
+    applyUltraSharpColorTextureSettings(tex, this.maxAniso);
     return tex;
   }
 
   private createBannerTexture(phrase: string): THREE.CanvasTexture {
+    const q = getMRQualityProfile();
+    const scale = q.supports4K ? 4 : 1; // 2048×640 on GPU, 512×160 on software GL
     const canvas = document.createElement('canvas');
-    canvas.width = 512;
-    canvas.height = 160;
+    canvas.width = 512 * scale;
+    canvas.height = 160 * scale;
     const ctx = canvas.getContext('2d');
     if (ctx) {
+      ctx.scale(scale, scale);
       ctx.clearRect(0, 0, 512, 160);
       const grad = ctx.createLinearGradient(0, 0, 512, 160);
       grad.addColorStop(0, '#78350F');
@@ -209,8 +219,7 @@ export class MRCelebrationFX {
       ctx.fillText(phrase, 256, 84);
     }
     const tex = new THREE.CanvasTexture(canvas);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = Math.min(8, this.maxAniso);
+    applyUltraSharpColorTextureSettings(tex, this.maxAniso);
     return tex;
   }
 

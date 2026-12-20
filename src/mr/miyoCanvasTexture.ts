@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import { MiyoMood } from '../types/music';
 import { isEn } from '../i18n';
+import {
+  applyUltraSharpColorTextureSettings,
+  getMRQualityProfile,
+} from './mrQualityConfig';
 
 /**
  * Draws our cute Scottish Fold Miyo mascot onto a high-DPI transparent 2D canvas
@@ -408,28 +412,32 @@ export class MiyoSpeechBubbleTexture {
   public readonly canvas: HTMLCanvasElement;
   public readonly texture: THREE.CanvasTexture;
   private readonly ctx: CanvasRenderingContext2D;
+  private readonly scaleX: number;
+  private readonly scaleY: number;
 
-  constructor(maxAnisotropy = 4) {
+  constructor(maxAnisotropy = 16) {
+    const q = getMRQualityProfile();
+    const targetW = q.speechBubbleWidth; // 4096 (4K) on GPU, 1536 on software GL
+    const targetH = Math.round(targetW * (300 / 768));
     this.canvas = document.createElement('canvas');
-    this.canvas.width = 1536;
-    this.canvas.height = 600;
+    this.canvas.width = targetW;
+    this.canvas.height = targetH;
+    this.scaleX = targetW / 768;
+    this.scaleY = targetH / 300;
     const ctx = this.canvas.getContext('2d');
     if (!ctx) {
       throw new Error('Could not initialize 2D context for MiyoSpeechBubbleTexture');
     }
     this.ctx = ctx;
     this.texture = new THREE.CanvasTexture(this.canvas);
-    this.texture.colorSpace = THREE.SRGBColorSpace;
-    this.texture.minFilter = THREE.LinearMipmapLinearFilter;
-    this.texture.magFilter = THREE.LinearFilter;
-    this.texture.anisotropy = Math.min(16, maxAnisotropy);
+    applyUltraSharpColorTextureSettings(this.texture, maxAnisotropy);
   }
 
   public setText(text: string, mood: MiyoMood): void {
     const ctx = this.ctx;
     const w = 768;
     const h = 300;
-    ctx.setTransform(2, 0, 0, 2, 0, 0);
+    ctx.setTransform(this.scaleX, 0, 0, this.scaleY, 0, 0);
     ctx.clearRect(0, 0, w, h);
 
     const accentColor =
@@ -537,12 +545,14 @@ export function createBadgeCanvasTexture(
   borderColor: string,
   width = 256,
   height = 112,
-  maxAnisotropy = 4
+  maxAnisotropy = 16
 ): THREE.CanvasTexture {
-  const dpr = 2;
+  const q = getMRQualityProfile();
+  const maxAllowedDpr = Math.min(q.uiDpr, Math.floor(q.maxTextureSize / Math.max(width, height)));
+  const dpr = Math.max(2, maxAllowedDpr);
   const canvas = document.createElement('canvas');
-  canvas.width = width * dpr;
-  canvas.height = height * dpr;
+  canvas.width = Math.round(width * dpr);
+  canvas.height = Math.round(height * dpr);
   const ctx = canvas.getContext('2d');
   if (ctx) {
     ctx.scale(dpr, dpr);
@@ -586,10 +596,7 @@ export function createBadgeCanvasTexture(
     ctx.fillText(label, width * 0.5, height * 0.52, rw - 18);
   }
   const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.minFilter = THREE.LinearMipmapLinearFilter;
-  tex.magFilter = THREE.LinearFilter;
-  tex.anisotropy = Math.min(16, maxAnisotropy);
+  applyUltraSharpColorTextureSettings(tex, maxAnisotropy);
   return tex;
 }
 
@@ -609,16 +616,22 @@ export function createBadgeCanvasTexture(
  */
 export function createClefCanvasTexture(
   clef: 'treble' | 'alto' | 'tenor' | 'bass',
-  maxAnisotropy = 4
+  maxAnisotropy = 16
 ): THREE.CanvasTexture {
+  const q = getMRQualityProfile();
+  const targetH = q.clefHeight; // 4096 (4K vertical) on GPU, 1024 on software GL
+  const targetW = Math.round(targetH * 0.5);
+  const renderScale = targetH / 1024;
+
   const W = 512;
   const H = 1024;
   const canvas = document.createElement('canvas');
-  canvas.width = W;
-  canvas.height = H;
+  canvas.width = targetW;
+  canvas.height = targetH;
   const ctx = canvas.getContext('2d');
 
   if (ctx) {
+    ctx.setTransform(renderScale, 0, 0, renderScale, 0, 0);
     ctx.clearRect(0, 0, W, H);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
@@ -802,26 +815,25 @@ export function createClefCanvasTexture(
   }
 
   const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.minFilter = THREE.LinearMipmapLinearFilter;
-  tex.magFilter = THREE.LinearFilter;
-  tex.anisotropy = Math.min(16, maxAnisotropy);
+  applyUltraSharpColorTextureSettings(tex, maxAnisotropy);
   return tex;
 }
 
 /**
- * Crisp 3D accidental emblem (♯, ♭, ♮) displayed directly beside a 3D staff notehead.
+ * Crisp 4K-scaled 3D accidental emblem (♯, ♭, ♮) displayed directly beside a 3D staff notehead.
  */
 export function createAccidentalCanvasTexture(
   acc: 'sharp' | 'flat' | 'natural',
-  maxAnisotropy = 4
+  maxAnisotropy = 16
 ): THREE.CanvasTexture {
+  const q = getMRQualityProfile();
+  const scale = q.supports4K ? 8 : 2; // 1024×1280 on GPU, 256×320 on software GL
   const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 320;
+  canvas.width = 128 * scale;
+  canvas.height = 160 * scale;
   const ctx = canvas.getContext('2d');
   if (ctx) {
-    ctx.scale(2, 2);
+    ctx.scale(scale, scale);
     ctx.clearRect(0, 0, 128, 160);
     ctx.fillStyle = '#0F172A';
     ctx.strokeStyle = 'rgba(247, 245, 239, 0.9)';
@@ -834,10 +846,7 @@ export function createAccidentalCanvasTexture(
     ctx.fillText(symbol, 64, 84);
   }
   const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.minFilter = THREE.LinearMipmapLinearFilter;
-  tex.magFilter = THREE.LinearFilter;
-  tex.anisotropy = Math.min(16, maxAnisotropy);
+  applyUltraSharpColorTextureSettings(tex, maxAnisotropy);
   return tex;
 }
 
@@ -850,14 +859,15 @@ export function createChoicePadTexture(
   subtitle: string | undefined,
   badge: string | undefined,
   state: 'idle' | 'active' | 'correct' | 'wrong' | 'locked',
-  maxAnisotropy = 4,
+  maxAnisotropy = 16,
   width = 320,
   height = 124
 ): THREE.CanvasTexture {
-  const dpr = 2;
+  const q = getMRQualityProfile();
+  const dpr = q.uiDpr; // 4x on GPU (1280×496), 2x on software GL
   const canvas = document.createElement('canvas');
-  canvas.width = width * dpr;
-  canvas.height = height * dpr;
+  canvas.width = Math.round(width * dpr);
+  canvas.height = Math.round(height * dpr);
   const ctx = canvas.getContext('2d');
   if (ctx) {
     ctx.scale(dpr, dpr);
@@ -989,28 +999,32 @@ export function createChoicePadTexture(
   }
 
   const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.minFilter = THREE.LinearMipmapLinearFilter;
-  tex.magFilter = THREE.LinearFilter;
-  tex.anisotropy = Math.min(16, maxAnisotropy);
+  applyUltraSharpColorTextureSettings(tex, maxAnisotropy);
   return tex;
 }
 
 /**
- * Renders the sleek minimalist floating smoked-glass capsule crowning the giant whiteboard.
+ * Renders the sleek minimalist floating smoked-glass capsule crowning the giant whiteboard
+ * at true 8K (8192×1192) on 8K-capable GPUs or 4K (4096×596) for razor-sharp distance legibility.
  */
 export function createEaselHeaderTexture(
   title: string,
   subtitle: string,
   solvedCount: number,
-  maxAnisotropy = 4
+  maxAnisotropy = 16
 ): THREE.CanvasTexture {
+  const q = getMRQualityProfile();
+  const targetW = q.headerWidth; // 8192 (8K) on 8K GPU, 4096 (4K) on 4K GPU, 1536 on software GL
+  const targetH = Math.round(targetW * (112 / 768));
+  const scaleX = targetW / 768;
+  const scaleY = targetH / 112;
+
   const canvas = document.createElement('canvas');
-  canvas.width = 1536;
-  canvas.height = 224;
+  canvas.width = targetW;
+  canvas.height = targetH;
   const ctx = canvas.getContext('2d');
   if (ctx) {
-    ctx.scale(2, 2);
+    ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
     ctx.clearRect(0, 0, 768, 112);
 
     const hdrGrad = ctx.createLinearGradient(0, 4, 0, 108);
@@ -1069,10 +1083,7 @@ export function createEaselHeaderTexture(
     ctx.fillText(`★ ${solvedCount}`, 688, 57);
   }
   const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.minFilter = THREE.LinearMipmapLinearFilter;
-  tex.magFilter = THREE.LinearFilter;
-  tex.anisotropy = Math.min(16, maxAnisotropy);
+  applyUltraSharpColorTextureSettings(tex, maxAnisotropy);
   return tex;
 }
 

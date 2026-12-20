@@ -1,4 +1,8 @@
 import * as THREE from 'three';
+import {
+  applyUltraSharpDataTextureSettings,
+  getMRQualityProfile,
+} from './mrQualityConfig';
 
 /**
  * Industrial-Design Spatial Glass Geometry, Procedural PBR Micro-Maps & Custom Shaders
@@ -57,8 +61,8 @@ export function createRoundedPlateGeo(
     bevelEnabled: safeBevel > 0.0001,
     bevelThickness: safeBevel,
     bevelSize: safeBevel,
-    bevelSegments: 3,
-    curveSegments: 10,
+    bevelSegments: 5,
+    curveSegments: 18,
   });
 
   // Center around Z = 0 first
@@ -84,7 +88,7 @@ export function createRoundedRimGeo(
   orientation: 'xy' | 'xz' = 'xz'
 ): THREE.BufferGeometry {
   const shape = createRoundedRectShape(width, height, radius);
-  const pts2D = shape.getPoints(12);
+  const pts2D = shape.getPoints(20);
   const pts3D: THREE.Vector3[] = [];
   for (let i = 0; i < pts2D.length - 1; i++) {
     const p = pts2D[i];
@@ -95,7 +99,7 @@ export function createRoundedRimGeo(
     }
   }
   const curve = new THREE.CatmullRomCurve3(pts3D, true, 'centripetal', 0.2);
-  const tube = new THREE.TubeGeometry(curve, 64, tubeRadius, 8, true);
+  const tube = new THREE.TubeGeometry(curve, 128, tubeRadius, 14, true);
   tube.computeVertexNormals();
   return tube;
 }
@@ -146,8 +150,9 @@ export function createHingedPianoKeyGeo(
  * Generates a linear-space procedural brushed anodized metal roughness map
  * (fine horizontal hairline streaks for satin titanium / champagne-gold hardware).
  */
-export function createBrushedMetalRoughnessMap(maxAniso = 4): THREE.CanvasTexture {
-  const size = 256;
+export function createBrushedMetalRoughnessMap(maxAniso = 16): THREE.CanvasTexture {
+  const q = getMRQualityProfile();
+  const size = q.brushedPbrSize; // 2048×2048 tiled 4×4 = 8K effective brushed grain on GPU
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
@@ -165,10 +170,11 @@ export function createBrushedMetalRoughnessMap(maxAniso = 4): THREE.CanvasTextur
       ctx.fillStyle = `rgb(${shade},${shade},${shade})`;
       ctx.fillRect(0, y, size, 1);
     }
-    for (let i = 0; i < 180; i++) {
+    const streakCount = Math.round(size * 0.72);
+    for (let i = 0; i < streakCount; i++) {
       const x = rand() * size;
       const y = rand() * size;
-      const w = 30 + rand() * 110;
+      const w = (0.12 + rand() * 0.42) * size;
       const shade = Math.round(36 + rand() * 58);
       ctx.fillStyle = `rgba(${shade},${shade},${shade},0.35)`;
       ctx.fillRect(x, y, w, 1);
@@ -177,17 +183,18 @@ export function createBrushedMetalRoughnessMap(maxAniso = 4): THREE.CanvasTextur
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(3, 3);
-  tex.anisotropy = Math.min(8, maxAniso);
+  tex.repeat.set(4, 4);
+  applyUltraSharpDataTextureSettings(tex, maxAniso);
   return tex;
 }
 
 /**
  * Generates a linear-space subtle micro-sandblasted roughness map for frosted spatial glass
- * and matte ceramic surfaces (eliminates flat untextured plastic look in VR stereo).
+ * and matte ceramic surfaces (1024×1024 tiled 8×8 = 8K effective micro-grain in VR stereo).
  */
-export function createMicroFrostedRoughnessMap(maxAniso = 4): THREE.CanvasTexture {
-  const size = 256;
+export function createMicroFrostedRoughnessMap(maxAniso = 16): THREE.CanvasTexture {
+  const q = getMRQualityProfile();
+  const size = q.frostedPbrSize; // 1024×1024 on GPU, 256 on software GL
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
@@ -212,8 +219,8 @@ export function createMicroFrostedRoughnessMap(maxAniso = 4): THREE.CanvasTextur
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(4, 4);
-  tex.anisotropy = Math.min(8, maxAniso);
+  tex.repeat.set(8, 8);
+  applyUltraSharpDataTextureSettings(tex, maxAniso);
   return tex;
 }
 
