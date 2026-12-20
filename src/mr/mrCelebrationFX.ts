@@ -191,7 +191,7 @@ export class MRCelebrationFX {
 
   private createBannerTexture(phrase: string): THREE.CanvasTexture {
     const q = getMRQualityProfile();
-    const scale = q.supports4K ? 4 : 1; // 2048×640 on GPU, 512×160 on software GL
+    const scale = q.supports4K ? 2 : 1; // 1024×320 on GPU (instant popup), 512×160 on software GL
     const canvas = document.createElement('canvas');
     canvas.width = 512 * scale;
     canvas.height = 160 * scale;

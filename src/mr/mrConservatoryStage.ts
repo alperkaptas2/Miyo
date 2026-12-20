@@ -51,7 +51,6 @@ export class MRConservatoryStage {
         color: 0xd8c39e,
         metalness: 0.9,
         roughness: 0.24,
-        anisotropy: 0.8,
         clearcoat: 0.3,
       })
     );
@@ -94,7 +93,7 @@ export class MRConservatoryStage {
 
     // 1. Sleek Matte-Slate Studio Floor beneath the desk (y = -0.78m)
     const floor = new THREE.Mesh(
-      this.trackGeo(new THREE.CircleGeometry(4.8, 96)),
+      this.trackGeo(new THREE.CircleGeometry(4.8, 48)),
       floorMat
     );
     floor.rotation.x = -Math.PI / 2;
@@ -104,7 +103,7 @@ export class MRConservatoryStage {
     // 2. Curved Matte Acoustic Gallery Wall Backdrop (radius 2.45m behind the desk)
     const wallArc = new THREE.Mesh(
       this.trackGeo(
-        new THREE.CylinderGeometry(2.45, 2.45, 2.75, 96, 1, true, Math.PI * 0.66, Math.PI * 0.68)
+        new THREE.CylinderGeometry(2.45, 2.45, 2.75, 48, 1, true, Math.PI * 0.66, Math.PI * 0.68)
       ),
       this.trackMat(
         new THREE.MeshStandardMaterial({
@@ -148,7 +147,7 @@ export class MRConservatoryStage {
     // Hairline Satin-Champagne Architectural Horizon Rails (ultra-thin 5mm profile)
     for (const ry of [-0.08, 1.48]) {
       const rib = new THREE.Mesh(
-        this.trackGeo(new THREE.TorusGeometry(2.37, 0.005, 14, 128, Math.PI * 0.62)),
+        this.trackGeo(new THREE.TorusGeometry(2.37, 0.005, 8, 64, Math.PI * 0.62)),
         satinChampagneMat
       );
       rib.rotation.x = Math.PI / 2;
@@ -241,7 +240,7 @@ export class MRConservatoryStage {
     this.coneMats.push(coneMat);
 
     const cone = new THREE.Mesh(
-      this.trackGeo(new THREE.CylinderGeometry(0.18, 1.05, 1.72, 48, 1, true)),
+      this.trackGeo(new THREE.CylinderGeometry(0.18, 1.05, 1.72, 24, 1, true)),
       coneMat
     );
     cone.position.set(0, 0.84, -0.35);

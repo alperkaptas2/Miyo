@@ -61,8 +61,8 @@ export function createRoundedPlateGeo(
     bevelEnabled: safeBevel > 0.0001,
     bevelThickness: safeBevel,
     bevelSize: safeBevel,
-    bevelSegments: 5,
-    curveSegments: 18,
+    bevelSegments: 2,
+    curveSegments: 8,
   });
 
   // Center around Z = 0 first
@@ -88,7 +88,7 @@ export function createRoundedRimGeo(
   orientation: 'xy' | 'xz' = 'xz'
 ): THREE.BufferGeometry {
   const shape = createRoundedRectShape(width, height, radius);
-  const pts2D = shape.getPoints(20);
+  const pts2D = shape.getPoints(12);
   const pts3D: THREE.Vector3[] = [];
   for (let i = 0; i < pts2D.length - 1; i++) {
     const p = pts2D[i];
@@ -99,7 +99,7 @@ export function createRoundedRimGeo(
     }
   }
   const curve = new THREE.CatmullRomCurve3(pts3D, true, 'centripetal', 0.2);
-  const tube = new THREE.TubeGeometry(curve, 128, tubeRadius, 14, true);
+  const tube = new THREE.TubeGeometry(curve, 52, tubeRadius, 8, true);
   tube.computeVertexNormals();
   return tube;
 }

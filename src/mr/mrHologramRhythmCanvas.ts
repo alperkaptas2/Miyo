@@ -6,7 +6,7 @@ import {
 } from '../types/music';
 import { isEn } from '../i18n';
 import {
-  applyUltraSharpColorTextureSettings,
+  applyDynamicColorTextureSettings,
   getMRQualityProfile,
 } from './mrQualityConfig';
 
@@ -64,7 +64,7 @@ export class MRHologramRhythmPanel {
     this.ctx = ctx;
 
     this.texture = new THREE.CanvasTexture(this.canvas);
-    applyUltraSharpColorTextureSettings(this.texture, maxAnisotropy);
+    applyDynamicColorTextureSettings(this.texture, maxAnisotropy);
 
     this.geo = new THREE.PlaneGeometry(0.486, 0.224);
     this.mat = new THREE.MeshBasicMaterial({

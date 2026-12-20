@@ -97,17 +97,17 @@ const FINGER_SPECS: FingerSpec[] = [
   },
 ];
 
-// Finger continuous loft topology: 18 rings x 16 radial segments + 2 caps
-const FINGER_RINGS = 18;
-const FINGER_SEGMENTS = 16;
+// Finger continuous loft topology: 12 rings x 10 radial segments + 2 caps (smooth & fast on mobile VR)
+const FINGER_RINGS = 12;
+const FINGER_SEGMENTS = 10;
 
-// Palm continuous loft topology: 8 rings x 28 radial segments + 2 caps
-const PALM_RINGS = 8;
-const PALM_SEGMENTS = 28;
+// Palm continuous loft topology: 6 rings x 18 radial segments + 2 caps
+const PALM_RINGS = 6;
+const PALM_SEGMENTS = 18;
 
-// Thenar muscle + thumb-index web continuous loft: 8 rings x 16 radial segments + 2 caps
-const THENAR_RINGS = 8;
-const THENAR_SEGMENTS = 16;
+// Thenar muscle + thumb-index web continuous loft: 6 rings x 10 radial segments + 2 caps
+const THENAR_RINGS = 6;
+const THENAR_SEGMENTS = 10;
 
 // Pre-allocated scratch math (zero per-frame GC)
 const _jPos: THREE.Vector3[] = Array.from({ length: 5 }, () => new THREE.Vector3());

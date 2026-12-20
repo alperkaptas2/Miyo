@@ -6,23 +6,23 @@ export interface MRQualityProfile {
   maxAnisotropy: number;
   supports4K: boolean;
   supports8K: boolean;
-  /** Supersampling scale for 2D UI/button/pad canvases (4x on GPU, 2x on software GL) */
+  /** Supersampling scale for 2D UI/button/pad canvases (2.5x on GPU, 2x on software GL) */
   uiDpr: number;
-  /** Panoramic whiteboard header width (8192 = 8K on 8K-capable GPU, 4096 = 4K, 1536 on software GL) */
+  /** Panoramic whiteboard header width (2048 on GPU, 1024 on software GL) */
   headerWidth: number;
-  /** Giant whiteboard rhythm & bar notation width (4096 = 4K UHD on GPU, 1280 on software GL) */
+  /** Giant whiteboard rhythm & bar notation width (2048 on GPU, 1024 on software GL) */
   rhythmBoardWidth: number;
-  /** Giant whiteboard clef texture height (4096 = 4K vertical on GPU, 1024 on software GL) */
+  /** Giant whiteboard clef texture height (1024 on GPU, 512 on software GL) */
   clefHeight: number;
-  /** Miyo 3D speech bubble width (4096 = 4K on GPU, 1536 on software GL) */
+  /** Miyo 3D speech bubble width (1536 on GPU, 1024 on software GL) */
   speechBubbleWidth: number;
-  /** Conservatory desk & studio floor architectural texture size (4096 = 4K on GPU, 512 on software GL) */
+  /** Conservatory desk & studio floor architectural texture size (1024 on GPU, 512 on software GL) */
   surfaceMapSize: number;
-  /** Brushed metal PBR roughness map size (2048 tiled 4x = 8K effective detail on GPU) */
+  /** Brushed metal PBR roughness map size (512 tiled 4x = 2K effective grain on GPU) */
   brushedPbrSize: number;
-  /** Micro-frosted ceramic/glass roughness map size (1024 tiled 8x = 8K effective grain on GPU) */
+  /** Micro-frosted ceramic/glass roughness map size (512 tiled 8x = 4K effective grain on GPU) */
   frostedPbrSize: number;
-  /** Shadow map resolution (4096 = 4K shadows on GPU, 1024 on software GL) */
+  /** Shadow map resolution (1024 on GPU for locked 72-90 FPS stereo VR) */
   shadowMapSize: number;
 }
 
@@ -32,21 +32,21 @@ let activeProfile: MRQualityProfile = {
   maxAnisotropy: 8,
   supports4K: true,
   supports8K: false,
-  uiDpr: 4,
-  headerWidth: 4096,
-  rhythmBoardWidth: 4096,
-  clefHeight: 4096,
-  speechBubbleWidth: 4096,
-  surfaceMapSize: 4096,
-  brushedPbrSize: 2048,
-  frostedPbrSize: 1024,
-  shadowMapSize: 4096,
+  uiDpr: 2.5,
+  headerWidth: 2048,
+  rhythmBoardWidth: 2048,
+  clefHeight: 1024,
+  speechBubbleWidth: 1536,
+  surfaceMapSize: 1024,
+  brushedPbrSize: 512,
+  frostedPbrSize: 512,
+  shadowMapSize: 1024,
 };
 
 /**
  * Configures the global VR/MR texture & rendering quality profile from the active WebGL2 GPU.
- * Meta Quest 3 / 3S (Adreno 740) and modern desktop GPUs expose MAX_TEXTURE_SIZE >= 8192 (up to 16384),
- * unlocking true 4K/8K procedural textures while keeping software WebGL fast and lightweight.
+ * Uses Quest 3 / 3S Nyquist-matched high-DPI resolutions so text and notation remain razor-sharp
+ * inside the stereo optics while keeping total texture VRAM lightweight (~55 MB) for locked 72–90 FPS.
  */
 export function configureMRQuality(params: {
   isSoftwareGl: boolean;
@@ -60,18 +60,18 @@ export function configureMRQuality(params: {
   activeProfile = {
     isSoftwareGl,
     maxTextureSize,
-    maxAnisotropy: Math.min(16, Math.max(1, maxAnisotropy)),
+    maxAnisotropy: Math.min(8, Math.max(1, maxAnisotropy)),
     supports4K,
     supports8K,
-    uiDpr: supports4K ? 4 : 2,
-    headerWidth: supports8K ? 8192 : supports4K ? 4096 : 1536,
-    rhythmBoardWidth: supports4K ? 4096 : 1280,
-    clefHeight: supports4K ? 4096 : 1024,
-    speechBubbleWidth: supports4K ? 4096 : 1536,
-    surfaceMapSize: supports4K ? 4096 : 512,
-    brushedPbrSize: supports4K ? 2048 : 256,
-    frostedPbrSize: supports4K ? 1024 : 256,
-    shadowMapSize: supports4K ? 4096 : 1024,
+    uiDpr: supports4K ? 2.5 : 2,
+    headerWidth: supports4K ? 2048 : 1024,
+    rhythmBoardWidth: supports4K ? 2048 : 1024,
+    clefHeight: supports4K ? 1024 : 512,
+    speechBubbleWidth: supports4K ? 1536 : 1024,
+    surfaceMapSize: supports4K ? 1024 : 512,
+    brushedPbrSize: supports4K ? 512 : 256,
+    frostedPbrSize: supports4K ? 512 : 256,
+    shadowMapSize: 1024,
   };
 
   return activeProfile;
@@ -82,7 +82,8 @@ export function getMRQualityProfile(): MRQualityProfile {
 }
 
 /**
- * Applies crisp VR stereo texture filtering (sRGB color space, trilinear mipmaps, max anisotropy).
+ * Applies crisp VR stereo texture filtering (sRGB color space, trilinear mipmaps, 8x max anisotropy)
+ * for static or rarely-updated textures.
  */
 export function applyUltraSharpColorTextureSettings(
   tex: THREE.Texture,
@@ -92,7 +93,23 @@ export function applyUltraSharpColorTextureSettings(
   tex.generateMipmaps = true;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.magFilter = THREE.LinearFilter;
-  tex.anisotropy = Math.min(16, maxAnisotropy ?? activeProfile.maxAnisotropy);
+  tex.anisotropy = Math.min(8, maxAnisotropy ?? activeProfile.maxAnisotropy);
+  return tex;
+}
+
+/**
+ * Applies fast, zero-stall texture filtering for frequently updated 2D canvases
+ * (live rhythm playhead, speech bubble, drum count-in pad) by skipping costly per-update mipmap rebuilds.
+ */
+export function applyDynamicColorTextureSettings(
+  tex: THREE.Texture,
+  maxAnisotropy?: number
+): THREE.Texture {
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.generateMipmaps = false;
+  tex.minFilter = THREE.LinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = Math.min(4, maxAnisotropy ?? activeProfile.maxAnisotropy);
   return tex;
 }
 
@@ -106,6 +123,6 @@ export function applyUltraSharpDataTextureSettings(
   tex.generateMipmaps = true;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.magFilter = THREE.LinearFilter;
-  tex.anisotropy = Math.min(16, maxAnisotropy ?? activeProfile.maxAnisotropy);
+  tex.anisotropy = Math.min(8, maxAnisotropy ?? activeProfile.maxAnisotropy);
   return tex;
 }

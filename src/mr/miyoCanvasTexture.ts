@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { MiyoMood } from '../types/music';
 import { isEn } from '../i18n';
 import {
+  applyDynamicColorTextureSettings,
   applyUltraSharpColorTextureSettings,
   getMRQualityProfile,
 } from './mrQualityConfig';
@@ -430,7 +431,7 @@ export class MiyoSpeechBubbleTexture {
     }
     this.ctx = ctx;
     this.texture = new THREE.CanvasTexture(this.canvas);
-    applyUltraSharpColorTextureSettings(this.texture, maxAnisotropy);
+    applyDynamicColorTextureSettings(this.texture, maxAnisotropy);
   }
 
   public setText(text: string, mood: MiyoMood): void {
@@ -827,7 +828,7 @@ export function createAccidentalCanvasTexture(
   maxAnisotropy = 16
 ): THREE.CanvasTexture {
   const q = getMRQualityProfile();
-  const scale = q.supports4K ? 8 : 2; // 1024×1280 on GPU, 256×320 on software GL
+  const scale = q.supports4K ? 4 : 2; // 512×640 on GPU, 256×320 on software GL
   const canvas = document.createElement('canvas');
   canvas.width = 128 * scale;
   canvas.height = 160 * scale;

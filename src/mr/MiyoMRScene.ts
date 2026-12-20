@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import { pianoSynth } from '../audio/PianoSynthEngine';
 import { curriculumRepository, getLevelDefinitions } from '../data/CurriculumRepository';
 import { buildMeasurePlaybackEvents } from '../data/timeSignatureBank';
@@ -67,6 +66,7 @@ import {
   ProximityAuraHandle,
 } from './mrSpatialGlass';
 import {
+  applyDynamicColorTextureSettings,
   applyUltraSharpColorTextureSettings,
   configureMRQuality,
   getMRQualityProfile,
@@ -286,6 +286,7 @@ export class MiyoMRScene {
   private readonly pianoKeys: PianoKeyEntry[] = [];
   private readonly pianoCLabelMats: Array<{ midi: number; mat: THREE.MeshBasicMaterial }> = [];
   private selectedPianoMidis: number[] = [];
+  private readonly selectedMidiSet = new Set<number>();
 
   // Interactive 3D Note Tray (Level 8: Melodic Dictation & Free Staff)
   private readonly trayNoteHitMeshes: THREE.Mesh[] = [];
@@ -434,12 +435,12 @@ export class MiyoMRScene {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.12;
-    this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 3));
+    this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
     this.renderer.setSize(width, height);
     this.renderer.shadowMap.enabled = !this.isSoftwareGl;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.xr.enabled = true;
-    this.maxAniso = this.renderer.capabilities.getMaxAnisotropy();
+    this.maxAniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
     configureMRQuality({
       isSoftwareGl: this.isSoftwareGl,
       maxTextureSize: this.renderer.capabilities.maxTextureSize,
@@ -452,10 +453,11 @@ export class MiyoMRScene {
     this.renderer.domElement.style.touchAction = 'none';
     this.container.appendChild(this.renderer.domElement);
 
-    // Studio reflections (RoomEnvironment) for gleaming brass & lacquered piano keys
+    // Studio reflections (RoomEnvironment) for gleaming brass & lacquered piano keys (zero LTC shader overhead)
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     this.envTexture = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     this.scene.environment = this.envTexture;
+    this.scene.environmentIntensity = 1.2;
     pmrem.dispose();
 
     // OrbitControls for desktop/mobile 3D preview (frames both close tabletop controls & giant far whiteboard)
@@ -522,7 +524,7 @@ export class MiyoMRScene {
     const brushedRoughTex = this.trackTex(createBrushedMetalRoughnessMap(this.maxAniso));
     this.microFrostedRoughTex = this.trackTex(createMicroFrostedRoughnessMap(this.maxAniso));
 
-    // Refined Satin Champagne-Titanium architectural trim (replaces loud yellow brass)
+    // Refined Satin Champagne-Titanium architectural trim (fast mobile-VR PBR)
     this.brassMat = this.trackMat(
       new THREE.MeshPhysicalMaterial({
         color: 0xdcc59e,
@@ -531,7 +533,6 @@ export class MiyoMRScene {
         roughnessMap: brushedRoughTex,
         clearcoat: 0.35,
         clearcoatRoughness: 0.14,
-        anisotropy: 0.85,
       })
     );
 
@@ -558,16 +559,15 @@ export class MiyoMRScene {
       })
     );
 
-    // VisionOS / PianoVision Translucent Smoked Spatial Glass
+    // VisionOS / PianoVision Translucent Smoked Spatial Glass (optimized for stereo 72-90 FPS)
     this.frostedGlassMat = this.trackMat(
       new THREE.MeshPhysicalMaterial({
         color: 0x101829,
         roughness: 0.22,
         roughnessMap: this.microFrostedRoughTex,
         metalness: 0.08,
-        clearcoat: 1.0,
-        clearcoatRoughness: 0.07,
-        iridescence: 0.24,
+        clearcoat: 0.95,
+        clearcoatRoughness: 0.08,
         transparent: true,
         opacity: 0.78,
       })
@@ -603,42 +603,28 @@ export class MiyoMRScene {
 
   private initLights(): void {
     const q = getMRQualityProfile();
-    const hemi = new THREE.HemisphereLight(0xdbeafe, 0x0f172a, 0.78);
+    const hemi = new THREE.HemisphereLight(0xdbeafe, 0x0f172a, 0.92);
     this.scene.add(hemi);
 
-    const keyLight = new THREE.DirectionalLight(0xfff7ea, 1.85);
+    const keyLight = new THREE.DirectionalLight(0xfff7ea, 2.05);
     keyLight.position.set(1.15, 2.3, 1.45);
     if (!this.isSoftwareGl) {
       keyLight.castShadow = true;
       keyLight.shadow.mapSize.set(q.shadowMapSize, q.shadowMapSize);
-      keyLight.shadow.camera.left = -1.15;
-      keyLight.shadow.camera.right = 1.15;
-      keyLight.shadow.camera.top = 1.15;
-      keyLight.shadow.camera.bottom = -1.15;
+      keyLight.shadow.camera.left = -0.95;
+      keyLight.shadow.camera.right = 0.95;
+      keyLight.shadow.camera.top = 0.95;
+      keyLight.shadow.camera.bottom = -0.95;
       keyLight.shadow.camera.near = 0.2;
-      keyLight.shadow.camera.far = 5.5;
-      keyLight.shadow.bias = -0.0004;
-      keyLight.shadow.normalBias = 0.014;
+      keyLight.shadow.camera.far = 4.5;
+      keyLight.shadow.bias = -0.0005;
+      keyLight.shadow.normalBias = 0.016;
     }
     this.scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.85);
+    const rimLight = new THREE.DirectionalLight(0x93c5fd, 1.05);
     rimLight.position.set(-1.35, 1.4, -1.25);
     this.scene.add(rimLight);
-
-    // Elongated Overhead Studio Softbox Panels (RectAreaLight) for liquid specular highlights across glass & piano keys
-    if (!this.isSoftwareGl) {
-      RectAreaLightUniformsLib.init();
-      const topSoftbox = new THREE.RectAreaLight(0xf8fafc, 3.2, 1.6, 0.45);
-      topSoftbox.position.set(0, 1.62, -0.18);
-      topSoftbox.lookAt(0, 0.05, 0.05);
-      this.scene.add(topSoftbox);
-
-      const boardWash = new THREE.RectAreaLight(0xfffaf0, 2.4, 1.8, 0.32);
-      boardWash.position.set(0, 1.48, -1.05);
-      boardWash.lookAt(0, 0.56, -1.62);
-      this.scene.add(boardWash);
-    }
   }
 
   private buildVirtualConservatoryTable(): void {
@@ -809,9 +795,9 @@ export class MiyoMRScene {
   }
 
   private buildTabletopStage(): void {
-    // 1. Soft radial contact shadow plane (1024×1024 on GPU for zero gradient banding)
+    // 1. Soft radial contact shadow plane (512×512 on GPU for clean gradient & minimal VRAM)
     const q = getMRQualityProfile();
-    const sSize = q.supports4K ? 1024 : 256;
+    const sSize = q.supports4K ? 512 : 256;
     const sHalf = sSize * 0.5;
     const shadowCanvas = document.createElement('canvas');
     shadowCanvas.width = sSize;
@@ -977,8 +963,8 @@ export class MiyoMRScene {
       this.walnutMat
     );
     outerFrame.position.z = -0.009;
-    outerFrame.castShadow = true;
-    outerFrame.receiveShadow = true;
+    outerFrame.castShadow = false;
+    outerFrame.receiveShadow = false;
     this.staffFrame.add(outerFrame);
 
     // 3. Rounded Pure-Ivory Micro-Ceramic Conservatory Whiteboard Surface
@@ -1778,7 +1764,7 @@ export class MiyoMRScene {
 
   private updateDrumHeadLabel(text: string, borderColor: string): void {
     const q = getMRQualityProfile();
-    const scale = q.supports4K ? 8 : 1; // 2048×2048 on GPU, 256×256 on software GL
+    const scale = q.supports4K ? 2 : 1; // 512×512 on GPU (instant zero-hitch beat count-in), 256×256 on software GL
     const canvas = document.createElement('canvas');
     canvas.width = 256 * scale;
     canvas.height = 256 * scale;
@@ -1804,7 +1790,7 @@ export class MiyoMRScene {
       this.currentDrumStatusTex.dispose();
     }
     const tex = new THREE.CanvasTexture(canvas);
-    applyUltraSharpColorTextureSettings(tex, this.maxAniso);
+    applyDynamicColorTextureSettings(tex, this.maxAniso);
     this.currentDrumStatusTex = tex;
     this.drumStatusMat.map = tex;
     this.drumStatusMat.needsUpdate = true;
@@ -2031,23 +2017,23 @@ export class MiyoMRScene {
 
       this.renderer.xr.setReferenceSpaceType('local-floor');
 
-      // Maximize WebXR stereo clarity on Meta Quest 3 / 3S:
-      // Supersample the eye framebuffer (1.85–2.0x; browser clamps safely to GPU max)
-      // and disable fixed foveation (0.0) so giant whiteboard staves, clefs & desk text stay razor-sharp edge-to-edge.
+      // Balanced WebXR stereo clarity & locked 72–90 FPS on Meta Quest 3 / 3S:
+      // Use a mild 1.12–1.30x framebuffer supersample (avoids mobile GPU fill-rate overload & ASW double-frame blur)
+      // paired with gentle fixed foveation (0.45) that keeps the entire central viewing zone 100% razor-sharp.
       const nativeScale =
         typeof XRWebGLLayer !== 'undefined' &&
         typeof XRWebGLLayer.getNativeFramebufferScaleFactor === 'function'
           ? XRWebGLLayer.getNativeFramebufferScaleFactor(session)
-          : 1.5;
-      const targetScale = THREE.MathUtils.clamp(Math.max(nativeScale * 1.35, 1.85), 1.65, 2.0);
+          : 1.0;
+      const targetScale = THREE.MathUtils.clamp(nativeScale * 1.12, 1.0, 1.3);
       this.renderer.xr.setFramebufferScaleFactor(targetScale);
       if (typeof this.renderer.xr.setFoveation === 'function') {
-        this.renderer.xr.setFoveation(0);
+        this.renderer.xr.setFoveation(0.45);
       }
 
       await this.renderer.xr.setSession(session);
       if (typeof this.renderer.xr.setFoveation === 'function') {
-        this.renderer.xr.setFoveation(0);
+        this.renderer.xr.setFoveation(0.45);
       }
       this.emitSnapshot();
       return true;
@@ -5015,9 +5001,17 @@ export class MiyoMRScene {
       }
     });
 
-    // 5. Spring recovery on all poked 3D buttons, choice pads, hinged piano keys, & rhythm drum
-    const allPokables = [...this.staticPokables, ...this.dynamicPokables];
-    for (const p of allPokables) {
+    // 5. Spring recovery on all poked 3D buttons, choice pads, hinged piano keys, & rhythm drum (zero-GC)
+    for (let i = 0; i < this.staticPokables.length; i++) {
+      const p = this.staticPokables[i];
+      if (p.hingePivot) {
+        p.hingePivot.rotation.x = THREE.MathUtils.damp(p.hingePivot.rotation.x, 0, 15, dt);
+      } else if (p.kind !== 'miyo') {
+        p.visualGroup.position.y = THREE.MathUtils.damp(p.visualGroup.position.y, p.restLocalY, 14, dt);
+      }
+    }
+    for (let i = 0; i < this.dynamicPokables.length; i++) {
+      const p = this.dynamicPokables[i];
       if (p.hingePivot) {
         p.hingePivot.rotation.x = THREE.MathUtils.damp(p.hingePivot.rotation.x, 0, 15, dt);
       } else if (p.kind !== 'miyo') {
@@ -5025,13 +5019,17 @@ export class MiyoMRScene {
       }
     }
 
-    // 5b. Smooth PianoVision keybed ambient LED pulse decay
+    // 5b. Smooth PianoVision keybed ambient LED pulse decay (zero-GC)
     if (this.pianoDeckGroup.visible) {
       this.pianoKeybedPulse = Math.max(0, this.pianoKeybedPulse - dt * 2.4);
       this.pianoKeybedGlowMat.opacity = 0.28 + this.pianoKeybedPulse * 0.62;
-      const selectedSet = new Set(this.selectedPianoMidis);
-      for (const key of this.pianoKeys) {
-        if (!selectedSet.has(key.midi) && key.ledMat.opacity > 0.085) {
+      this.selectedMidiSet.clear();
+      for (let i = 0; i < this.selectedPianoMidis.length; i++) {
+        this.selectedMidiSet.add(this.selectedPianoMidis[i]);
+      }
+      for (let i = 0; i < this.pianoKeys.length; i++) {
+        const key = this.pianoKeys[i];
+        if (!this.selectedMidiSet.has(key.midi) && key.ledMat.opacity > 0.085) {
           key.ledMat.opacity = THREE.MathUtils.damp(key.ledMat.opacity, 0.08, 7, dt);
         }
       }

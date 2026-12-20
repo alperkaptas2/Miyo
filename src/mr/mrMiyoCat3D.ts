@@ -125,7 +125,6 @@ export class MiyoCat3D {
         metalness: 0.94,
         roughness: 0.16,
         clearcoat: 0.5,
-        anisotropy: 0.75,
       })
     );
 
@@ -669,7 +668,7 @@ export class MiyoCat3D {
 
   private createMedallionEmblemTexture(maxAniso: number): THREE.CanvasTexture {
     const q = getMRQualityProfile();
-    const scale = q.supports4K ? 8 : 2; // 1024×1024 on GPU, 256×256 on software GL
+    const scale = q.supports4K ? 4 : 2; // 512×512 on GPU, 256×256 on software GL
     const canvas = document.createElement('canvas');
     canvas.width = 128 * scale;
     canvas.height = 128 * scale;
