@@ -312,13 +312,13 @@ export const RhythmTapStage: React.FC<RhythmTapStageProps> = ({
           className={`rounded-xl border px-3 py-[clamp(0.35rem,0.9vh,0.55rem)] flex items-center justify-between gap-2 transition-all duration-150 ${
             phase === 'recording'
               ? 'bg-[#10B981]/18 border-[#34D399] text-[#ECFDF5] shadow-[0_0_24px_-6px_rgba(16,185,129,0.75)]'
-              : 'bg-[#F59E0B]/14 border-[#F59E0B]/55 text-[#FEF3C7]'
+              : 'bg-[#E2C07D]/12 border-[#E2C07D]/50 text-[#FAF0D7]'
           }`}
         >
           <div className="flex items-center gap-2 min-w-0">
             <span
               className={`w-2.5 h-2.5 rounded-full shrink-0 animate-pulse ${
-                phase === 'recording' ? 'bg-[#34D399]' : 'bg-[#FBBF24]'
+                phase === 'recording' ? 'bg-[#34D399]' : 'bg-[#E2C07D]'
               }`}
             />
             <span className="font-editorial text-[clamp(0.85rem,2.1vh,1.08rem)] font-bold tracking-wide truncate">
@@ -333,7 +333,7 @@ export const RhythmTapStage: React.FC<RhythmTapStageProps> = ({
           </div>
           <span
             className={`text-[clamp(0.65rem,1.45vh,0.78rem)] font-mono shrink-0 ${
-              phase === 'recording' ? 'text-[#6EE7B7]' : 'text-[#FCD34D]'
+              phase === 'recording' ? 'text-[#6EE7B7]' : 'text-[#F2DCAC]'
             }`}
           >
             {phase === 'recording'
@@ -351,7 +351,7 @@ export const RhythmTapStage: React.FC<RhythmTapStageProps> = ({
       <div className="card-recessed rounded-2xl p-[clamp(0.55rem,1.4vh,1rem)] space-y-[clamp(0.45rem,1.1vh,0.8rem)]">
         <div className="flex flex-wrap items-center justify-between gap-1.5 text-[clamp(0.66rem,1.45vh,0.78rem)]">
           <div className="flex items-center gap-1.5 font-mono text-[#CBD5E1]">
-            <span className="text-[#F59E0B] font-semibold">
+            <span className="text-[#E2C07D] font-semibold">
               {en ? `${rhythm.timeSignature} Meter` : `${rhythm.timeSignature} Ölçü`}
             </span>
             <span aria-hidden="true" className="text-[#475569]">·</span>
@@ -362,7 +362,7 @@ export const RhythmTapStage: React.FC<RhythmTapStageProps> = ({
               phase === 'recording'
                 ? 'text-[#34D399]'
                 : phase === 'count_in'
-                  ? 'text-[#FBBF24]'
+                  ? 'text-[#F2DCAC]'
                   : 'text-[#94A3B8]'
             }`}
           >
@@ -384,9 +384,9 @@ export const RhythmTapStage: React.FC<RhythmTapStageProps> = ({
                 className={`rounded-xl border py-[clamp(0.28rem,0.8vh,0.55rem)] text-center font-mono tabular-nums transition-all duration-100 ${
                   isActive
                     ? isCountPhase
-                      ? 'bg-[#F59E0B]/20 border-[#F59E0B] text-[#FBBF24]'
+                      ? 'bg-[#E2C07D]/18 border-[#E2C07D] text-[#F2DCAC]'
                       : 'bg-[#10B981]/20 border-[#10B981] text-[#34D399]'
-                    : 'bg-[#0F172A] border-[#F8FAFC]/8 text-[#64748B]'
+                    : 'bg-[#0A0F1A] border-white/8 text-[#64748B]'
                 }`}
               >
                 <div className="text-[clamp(0.82rem,1.9vh,1.05rem)] font-semibold leading-none">{bIdx + 1}</div>
@@ -400,7 +400,7 @@ export const RhythmTapStage: React.FC<RhythmTapStageProps> = ({
 
         {/* Live Beat Timeline (User Taps + Post-Answer Target Comparison) */}
         <div className="space-y-1.5">
-          <div className="relative h-[clamp(2.25rem,5.4vh,3.1rem)] rounded-xl bg-[#0F172A] border border-[#F8FAFC]/8 overflow-hidden px-3">
+          <div className="relative h-[clamp(2.25rem,5.4vh,3.1rem)] rounded-xl bg-[#0A0F1A] border border-white/8 overflow-hidden px-3">
             {/* Beat & Half-beat subtle vertical grid lines */}
             {Array.from({ length: rhythm.beatsPerMeasure * 2 }).map((_, subIdx) => {
               const pct = (subIdx / (rhythm.beatsPerMeasure * 2)) * 100;
@@ -447,9 +447,9 @@ export const RhythmTapStage: React.FC<RhythmTapStageProps> = ({
                   } -translate-x-1/2 w-3 h-3 rounded-full transition-transform ${
                     evaluated
                       ? matched
-                        ? 'bg-[#FBBF24] ring-2 ring-[#FBBF24]/30'
+                        ? 'bg-[#E2C07D] ring-2 ring-[#E2C07D]/30'
                         : 'bg-[#F43F5E] ring-2 ring-[#F43F5E]/30'
-                      : 'bg-[#F59E0B] ring-4 ring-[#F59E0B]/25'
+                      : 'bg-[#E2C07D] ring-4 ring-[#E2C07D]/25'
                   }`}
                 />
               );
@@ -472,7 +472,7 @@ export const RhythmTapStage: React.FC<RhythmTapStageProps> = ({
                   <span>{en ? 'Target' : 'Hedef'} ({rhythm.hitBeats.length})</span>
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-full bg-[#FBBF24]" />
+                  <span className="w-2 h-2 rounded-full bg-[#E2C07D]" />
                   <span>{en ? 'Yours' : 'Senin'} ({tappedBeats.length})</span>
                 </span>
               </div>
@@ -511,18 +511,18 @@ export const RhythmTapStage: React.FC<RhythmTapStageProps> = ({
               className={`w-full min-h-[clamp(4.8rem,12.5vh,7.4rem)] px-3 py-2 rounded-2xl border-2 flex flex-col items-center justify-center gap-1 select-none touch-manipulation transition-all duration-75 ${
                 phase === 'recording'
                   ? padFlash
-                    ? 'bg-gradient-to-b from-[#FCD34D] to-[#F59E0B] border-[#FEF3C7] text-[#0B1221] scale-[0.985] shadow-[0_0_28px_-4px_rgba(245,158,11,0.75)]'
+                    ? 'bg-gradient-to-b from-[#F2DCAC] to-[#C8A45D] border-[#FAF0D7] text-[#080B12] scale-[0.985] shadow-[0_0_28px_-4px_rgba(226,192,125,0.65)]'
                     : 'bg-[#10B981]/14 border-[#34D399] text-[#F8F6F1] shadow-[0_0_24px_-8px_rgba(16,185,129,0.55)] hover:border-[#6EE7B7]'
-                  : 'card-recessed border-[#F59E0B]/40 text-[#CBD5E1]'
+                  : 'card-recessed border-[#E2C07D]/40 text-[#CBD5E1]'
               }`}
             >
               <Drum
                 className={`w-[clamp(1.25rem,3vh,1.7rem)] h-[clamp(1.25rem,3vh,1.7rem)] ${
                   padFlash
-                    ? 'text-[#0B1221]'
+                    ? 'text-[#080B12]'
                     : phase === 'recording'
                       ? 'text-[#34D399]'
-                      : 'text-[#F59E0B]'
+                      : 'text-[#E2C07D]'
                 }`}
               />
               <span className="font-editorial text-[clamp(0.9rem,2.2vh,1.2rem)] font-bold text-center leading-tight">

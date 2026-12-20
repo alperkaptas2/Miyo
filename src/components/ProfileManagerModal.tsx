@@ -106,7 +106,7 @@ export const ProfileManagerModal: React.FC<ProfileManagerModalProps> = ({
 
   const modalContent = (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#020617]/75 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#04060B]/78 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label={en ? 'Student Profile' : 'Öğrenci Profili'}
@@ -114,7 +114,7 @@ export const ProfileManagerModal: React.FC<ProfileManagerModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-md rounded-[24px] bg-[#111B30] border border-[#F8F6F1]/12 shadow-2xl p-5 space-y-4 text-[#F8F6F1] max-h-[90dvh] overflow-y-auto">
+      <div className="w-full max-w-md rounded-[24px] bg-[#111622]/96 backdrop-blur-2xl border border-white/12 shadow-2xl p-5 space-y-4 text-[#F8F6F1] max-h-[90dvh] overflow-y-auto">
         {/* Modal Header */}
         <div className="flex items-center justify-between gap-2">
           <h2 className="font-editorial text-lg font-semibold text-[#F8F6F1]">
@@ -124,17 +124,17 @@ export const ProfileManagerModal: React.FC<ProfileManagerModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label={en ? 'Close' : 'Kapat'}
-            className="w-8 h-8 rounded-xl bg-[#152036] border border-[#F8F6F1]/10 flex items-center justify-center text-[#94A3B8] hover:text-[#F8F6F1]"
+            className="w-8 h-8 rounded-xl bg-[#181F2E] border border-white/10 flex items-center justify-center text-[#94A3B8] hover:text-[#F8F6F1]"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Active Profile Card */}
-        <div className="rounded-2xl bg-[#0B1221] border border-[#F59E0B]/25 p-4 space-y-3">
+        <div className="rounded-2xl bg-[#090D16] border border-[#E2C07D]/25 p-4 space-y-3">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0 flex-1">
-              <span className="w-11 h-11 rounded-xl bg-[#F59E0B]/18 border border-[#F59E0B]/35 text-[#FCD34D] text-sm font-mono font-bold flex items-center justify-center shrink-0">
+              <span className="w-11 h-11 rounded-xl bg-[#E2C07D]/15 border border-[#E2C07D]/32 text-[#F2DCAC] text-sm font-mono font-bold flex items-center justify-center shrink-0">
                 {getProfileInitials(profileName)}
               </span>
 
@@ -147,7 +147,7 @@ export const ProfileManagerModal: React.FC<ProfileManagerModalProps> = ({
                       maxLength={PROFILE_NAME_MAX_LENGTH}
                       autoFocus
                       onChange={(e) => setDraftName(e.target.value)}
-                      className="flex-1 min-w-0 h-8 px-2.5 rounded-lg bg-[#152036] border border-[#F59E0B]/50 text-sm text-[#F8F6F1] focus:outline-none select-text"
+                      className="flex-1 min-w-0 h-8 px-2.5 rounded-lg bg-[#181F2E] border border-[#E2C07D]/50 text-sm text-[#F8F6F1] focus:outline-none select-text"
                     />
                     <button
                       type="submit"
@@ -170,7 +170,7 @@ export const ProfileManagerModal: React.FC<ProfileManagerModalProps> = ({
                         setEditingName(true);
                       }}
                       aria-label={en ? 'Rename profile' : 'İsmi düzenle'}
-                      className="p-1 rounded-lg text-[#94A3B8] hover:text-[#FCD34D]"
+                      className="p-1 rounded-lg text-[#94A3B8] hover:text-[#F2DCAC]"
                     >
                       <Pencil className="w-3.5 h-3.5" />
                     </button>
@@ -201,7 +201,7 @@ export const ProfileManagerModal: React.FC<ProfileManagerModalProps> = ({
               <div className="text-[10px] text-[#94A3B8]">
                 {en ? 'Unlocked' : 'Açık Seviye'}
               </div>
-              <div className="text-sm font-mono font-semibold text-[#FCD34D] tabular-nums">
+              <div className="text-sm font-mono font-semibold text-[#F2DCAC] tabular-nums">
                 {progress.unlockedLevel}/{MAX_LEVEL_ID}
               </div>
             </div>
@@ -234,7 +234,7 @@ export const ProfileManagerModal: React.FC<ProfileManagerModalProps> = ({
             type="button"
             disabled={authBusy}
             onClick={onGoogleSignIn}
-            className="w-full min-h-[42px] px-4 rounded-xl bg-[#152036] hover:bg-[#1B2A47] border border-[#38BDF8]/30 text-xs font-semibold text-[#BAE6FD] inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60"
+            className="w-full min-h-[42px] px-4 rounded-xl bg-[#181F2E] hover:bg-[#232B3D] border border-[#38BDF8]/30 text-xs font-semibold text-[#BAE6FD] inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60"
           >
             {authBusy ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -253,7 +253,7 @@ export const ProfileManagerModal: React.FC<ProfileManagerModalProps> = ({
         {creatingNew ? (
           <form
             onSubmit={handleCreateNewSubmit}
-            className="rounded-2xl bg-[#0B1221] border border-[#F8F6F1]/10 p-3.5 space-y-2.5"
+            className="rounded-2xl bg-[#090D16] border border-white/10 p-3.5 space-y-2.5"
           >
             <div className="text-xs font-medium text-[#CBD5E1]">
               {en ? 'New Student Profile' : 'Yeni Öğrenci Profili'}
@@ -265,7 +265,7 @@ export const ProfileManagerModal: React.FC<ProfileManagerModalProps> = ({
               autoFocus
               onChange={(e) => setNewProfileName(e.target.value)}
               placeholder={en ? 'Enter profile name…' : 'Profil ismini gir…'}
-              className="w-full h-10 px-3 rounded-xl bg-[#152036] border border-[#F8F6F1]/14 text-sm text-[#F8F6F1] placeholder:text-[#64748B] focus:outline-none focus:border-[#F59E0B]/60 select-text"
+              className="w-full h-10 px-3 rounded-xl bg-[#181F2E] border border-white/12 text-sm text-[#F8F6F1] placeholder:text-[#64748B] focus:outline-none focus:border-[#E2C07D]/60 select-text"
             />
             <div className="flex items-center gap-2">
               <button
@@ -293,9 +293,9 @@ export const ProfileManagerModal: React.FC<ProfileManagerModalProps> = ({
               setCreatingNew(true);
               setFormError(null);
             }}
-            className="w-full min-h-[40px] px-3.5 rounded-xl bg-[#152036] hover:bg-[#1A2942] border border-[#F8F6F1]/10 text-xs font-semibold text-[#F8F6F1] inline-flex items-center justify-center gap-2 transition-colors"
+            className="w-full min-h-[40px] px-3.5 rounded-xl bg-[#181F2E] hover:bg-[#232B3D] border border-white/10 text-xs font-semibold text-[#F8F6F1] inline-flex items-center justify-center gap-2 transition-colors"
           >
-            <UserPlus className="w-3.5 h-3.5 text-[#F59E0B]" />
+            <UserPlus className="w-3.5 h-3.5 text-[#E2C07D]" />
             <span>
               {en ? 'Add New Profile' : 'Yeni Profil Oluştur'}
             </span>
@@ -304,7 +304,7 @@ export const ProfileManagerModal: React.FC<ProfileManagerModalProps> = ({
 
         {/* Other Saved Local Profiles */}
         {otherLocalProfiles.length > 0 && (
-          <div className="space-y-2 pt-1 border-t border-[#F8F6F1]/8">
+          <div className="space-y-2 pt-1 border-t border-white/8">
             <div className="text-[11px] font-semibold uppercase tracking-wide text-[#94A3B8]">
               {en ? 'Switch Saved Profile' : 'Diğer Kayıtlı Profiller'}
             </div>
@@ -317,10 +317,10 @@ export const ProfileManagerModal: React.FC<ProfileManagerModalProps> = ({
                     onSelectLocalProfile(prof.id);
                     onClose();
                   }}
-                  className="w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl bg-[#0B1221]/75 hover:bg-[#152036] border border-[#F8F6F1]/8 text-left transition-colors"
+                  className="w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl bg-[#090D16]/80 hover:bg-[#181F2E] border border-white/8 text-left transition-colors"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="w-7 h-7 rounded-lg bg-[#F59E0B]/14 text-[#FCD34D] text-[11px] font-mono font-bold flex items-center justify-center shrink-0">
+                    <span className="w-7 h-7 rounded-lg bg-[#E2C07D]/14 text-[#F2DCAC] text-[11px] font-mono font-bold flex items-center justify-center shrink-0">
                       {getProfileInitials(prof.name)}
                     </span>
                     <span className="text-sm font-medium text-[#F8F6F1] truncate">

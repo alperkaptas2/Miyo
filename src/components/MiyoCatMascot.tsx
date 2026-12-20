@@ -456,9 +456,16 @@ export const MiyoCatMascot: React.FC<MiyoCatMascotProps> = ({
   const isHappy = effectiveMood === 'happy';
   const isHint = effectiveMood === 'hint';
 
+  const isRowOnly = layout !== 'vertical' && size === 'sm';
+  const bubbleFlexClasses = isRowOnly
+    ? 'flex-1 min-w-0'
+    : layout === 'vertical'
+      ? 'w-full mland:w-auto mland:flex-1 min-w-0'
+      : 'w-full sm:w-auto sm:flex-1 mland:w-auto mland:flex-1 min-w-0';
+
   return (
     <div
-      className={`flex ${
+      className={`shrink-0 flex ${
         layout === 'vertical'
           ? 'flex-col mland:flex-row items-center text-center mland:text-left gap-3 sm:gap-4'
           : size === 'sm'
@@ -475,11 +482,11 @@ export const MiyoCatMascot: React.FC<MiyoCatMascotProps> = ({
           <>
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-2 rounded-full border border-[#FBBF24]/55 animate-miyo-purr"
+              className="pointer-events-none absolute inset-2 rounded-full border border-[#E2C07D]/55 animate-miyo-purr"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-2 rounded-full border border-[#F59E0B]/35 animate-miyo-purr"
+              className="pointer-events-none absolute inset-2 rounded-full border border-[#E2C07D]/32 animate-miyo-purr"
               style={{ animationDelay: '0.7s' }}
             />
           </>
@@ -492,7 +499,7 @@ export const MiyoCatMascot: React.FC<MiyoCatMascotProps> = ({
           onClick={handlePetMiyo}
           aria-label={en ? 'Pet Miyo and hear her purr' : "Miyo'yu sev ve mırlamasını dinle"}
           title={en ? 'Pet Miyo' : "Miyo'yu sev"}
-          className="relative w-full h-full rounded-full focus-visible:outline-2 focus-visible:outline-[#F59E0B] focus-visible:outline-offset-2 transition-transform active:scale-95"
+          className="relative w-full h-full rounded-full focus-visible:outline-2 focus-visible:outline-[#E2C07D] focus-visible:outline-offset-2 transition-transform active:scale-95"
         >
           <svg
             viewBox="0 0 240 240"
@@ -547,9 +554,9 @@ export const MiyoCatMascot: React.FC<MiyoCatMascotProps> = ({
 
               {/* Nocturnal Conservatory Halo */}
               <radialGradient id={`${uid}-aura`} cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#F59E0B" stopOpacity="0.9" />
-                <stop offset="62%" stopColor="#F59E0B" stopOpacity="0.22" />
-                <stop offset="100%" stopColor="#0F172A" stopOpacity="0" />
+                <stop offset="0%" stopColor="#E2C07D" stopOpacity="0.85" />
+                <stop offset="62%" stopColor="#E2C07D" stopOpacity="0.18" />
+                <stop offset="100%" stopColor="#0A0F1A" stopOpacity="0" />
               </radialGradient>
 
               {/* Soft Eye Clip Masks for Crisp Organic Blinking */}
@@ -576,10 +583,10 @@ export const MiyoCatMascot: React.FC<MiyoCatMascotProps> = ({
               cx="120"
               cy="124"
               r="94"
-              fill="#131E34"
-              fillOpacity="0.72"
-              stroke="#F59E0B"
-              strokeOpacity={isHappy ? '0.45' : '0.2'}
+              fill="#0E1422"
+              fillOpacity="0.78"
+              stroke="#E2C07D"
+              strokeOpacity={isHappy ? '0.48' : '0.22'}
               strokeWidth="1.5"
             />
 
@@ -590,7 +597,7 @@ export const MiyoCatMascot: React.FC<MiyoCatMascotProps> = ({
               cy="206"
               rx="52"
               ry="10"
-              fill="#060B16"
+              fill="#05080F"
               opacity="0.48"
             />
 
@@ -651,15 +658,15 @@ export const MiyoCatMascot: React.FC<MiyoCatMascotProps> = ({
               <g>
                 <path
                   d="M 84 137 Q 120 154 156 137"
-                  stroke="#131E36"
+                  stroke="#0E1422"
                   strokeWidth="9.5"
                   strokeLinecap="round"
                   fill="none"
                 />
                 <path
                   d="M 86 137 Q 120 153 154 137"
-                  stroke="#F59E0B"
-                  strokeOpacity="0.42"
+                  stroke="#E2C07D"
+                  strokeOpacity="0.45"
                   strokeWidth="1.3"
                   strokeDasharray="3 3"
                   strokeLinecap="round"
@@ -685,10 +692,10 @@ export const MiyoCatMascot: React.FC<MiyoCatMascotProps> = ({
                     fill={`url(#${uid}-gold)`}
                   />
                   {/* Inner Nocturnal Enamel Disc */}
-                  <circle cx="120" cy="161" r="9.8" fill="#101A2F" />
-                  {/* Crisp Inline SVG Golden Treble Clef */}
+                  <circle cx="120" cy="161" r="9.8" fill="#0B101C" />
+                  {/* Crisp Inline SVG Champagne Treble Clef */}
                   <g transform="translate(115.36, 151.72) scale(0.145)">
-                    <TrebleClefStaffGlyph color="#FCD34D" />
+                    <TrebleClefStaffGlyph color="#F2DCAC" />
                   </g>
                   {/* Specular Gold Glint */}
                   <circle cx="114.5" cy="153.5" r="1.6" fill="#FFFBEB" opacity="0.85" />
@@ -971,19 +978,19 @@ export const MiyoCatMascot: React.FC<MiyoCatMascotProps> = ({
         {isHappy && (
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-visible">
             <span
-              className="absolute top-1 left-2 text-lg text-[#FCD34D] drop-shadow-[0_2px_6px_rgba(245,158,11,0.65)] animate-miyo-note"
+              className="absolute top-1 left-2 text-lg text-[#F2DCAC] drop-shadow-[0_2px_6px_rgba(226,192,125,0.6)] animate-miyo-note"
               style={{ animationDelay: '0ms' }}
             >
               ♪
             </span>
             <span
-              className="absolute top-0 right-3 text-xl text-[#FBBF24] drop-shadow-[0_2px_6px_rgba(245,158,11,0.65)] animate-miyo-note"
+              className="absolute top-0 right-3 text-xl text-[#E2C07D] drop-shadow-[0_2px_6px_rgba(226,192,125,0.6)] animate-miyo-note"
               style={{ animationDelay: '520ms' }}
             >
               ♫
             </span>
             <span
-              className="absolute top-10 -right-1 text-sm text-[#FEF3C7] drop-shadow-[0_2px_6px_rgba(245,158,11,0.65)] animate-miyo-note"
+              className="absolute top-10 -right-1 text-sm text-[#FAF0D7] drop-shadow-[0_2px_6px_rgba(226,192,125,0.6)] animate-miyo-note"
               style={{ animationDelay: '1040ms' }}
             >
               ✦
@@ -994,13 +1001,13 @@ export const MiyoCatMascot: React.FC<MiyoCatMascotProps> = ({
         {isTalking && !isHappy && (
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-visible">
             <span
-              className="absolute top-2 right-2 text-base text-[#FCD34D] animate-miyo-note"
+              className="absolute top-2 right-2 text-base text-[#F2DCAC] animate-miyo-note"
               style={{ animationDelay: '100ms' }}
             >
               ♪
             </span>
             <span
-              className="absolute top-8 right-0 text-sm text-[#FBBF24] animate-miyo-note"
+              className="absolute top-8 right-0 text-sm text-[#E2C07D] animate-miyo-note"
               style={{ animationDelay: '950ms' }}
             >
               ♫
@@ -1011,7 +1018,7 @@ export const MiyoCatMascot: React.FC<MiyoCatMascotProps> = ({
         {isHint && !isHappy && (
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-visible">
             <span
-              className="absolute top-2 right-3 text-base text-[#FBBF24] animate-miyo-note"
+              className="absolute top-2 right-3 text-base text-[#E2C07D] animate-miyo-note"
               style={{ animationDelay: '150ms' }}
             >
               ♪
@@ -1023,20 +1030,20 @@ export const MiyoCatMascot: React.FC<MiyoCatMascotProps> = ({
       {/* Refined Conservatory Speech Bubble */}
       {speech && (
         <div
-          className={`relative flex-1 min-w-0 rounded-xl sm:rounded-2xl card-recessed transition-colors duration-200 ${
+          className={`relative ${bubbleFlexClasses} rounded-xl sm:rounded-2xl card-recessed transition-colors duration-200 ${
             compact
               ? 'px-2.5 py-1.5 sm:px-3 sm:py-2'
-              : 'px-3 py-2 sm:px-4 sm:py-3'
+              : 'px-3.5 py-2.5 sm:px-4 sm:py-3'
           } ${
             isHappy
               ? '!border-[#10B981]/40'
               : isHint
-                ? '!border-[#F59E0B]/45'
+                ? '!border-[#E2C07D]/45'
                 : ''
           }`}
         >
-          <div className="flex items-center gap-1.5 text-[clamp(0.625rem,1.35vh,0.72rem)] text-[#94A3B8] mb-0.5">
-            <span className="font-semibold text-[#FBBF24] shrink-0">Miyo</span>
+          <div className="flex items-center gap-1.5 text-[11px] sm:text-xs text-[#94A3B8] mb-1">
+            <span className="font-semibold text-[#E2C07D] shrink-0">Miyo</span>
             <span aria-hidden="true" className="text-[#475569]">
               ·
             </span>
@@ -1064,10 +1071,10 @@ export const MiyoCatMascot: React.FC<MiyoCatMascotProps> = ({
             </span>
           </div>
           <p
-            className={`leading-snug text-[#F8F6F1]/95 ${
+            className={`text-[#F8F6F1]/95 ${
               compact
-                ? 'text-[clamp(0.7rem,1.55vh,0.82rem)] line-clamp-2'
-                : 'text-[clamp(0.75rem,1.75vh,0.92rem)] line-clamp-3'
+                ? 'text-xs sm:text-[13px] leading-snug'
+                : 'text-xs sm:text-sm leading-relaxed'
             }`}
           >
             {speech}

@@ -347,12 +347,12 @@ export const FreePianoScreen: React.FC = () => {
                 type="button"
                 onClick={() => playLibraryInterval(item.id)}
                 className={`btn-answer rounded-2xl p-3.5 sm:p-4 text-left ${
-                  selectedLibraryId === item.id ? '!border-[#F59E0B]/60 !bg-[#1D2B4A]/90' : ''
+                  selectedLibraryId === item.id ? '!border-[#E2C07D]/55 !bg-[#1A2233]/92' : ''
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-semibold text-[#F8F6F1]">{item.label}</span>
-                  <span className="text-xs font-mono text-[#F59E0B]">{item.shortLabel}</span>
+                  <span className="text-xs font-mono text-[#E2C07D]">{item.shortLabel}</span>
                 </div>
                 <p className="text-xs text-[#94A3B8] mt-1.5 leading-relaxed">{item.characterTip}</p>
               </button>
@@ -368,14 +368,14 @@ export const FreePianoScreen: React.FC = () => {
                 type="button"
                 onClick={() => playLibraryChord(item.id)}
                 className={`btn-answer rounded-2xl p-3.5 sm:p-4 text-left ${
-                  selectedLibraryId === item.id ? '!border-[#F59E0B]/60 !bg-[#1D2B4A]/90' : ''
+                  selectedLibraryId === item.id ? '!border-[#E2C07D]/55 !bg-[#1A2233]/92' : ''
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-semibold text-[#F8F6F1]">
                     {noteNames[rootPitchClass]} {item.label}
                   </span>
-                  <span className="text-xs font-mono text-[#F59E0B]">{item.shortLabel}</span>
+                  <span className="text-xs font-mono text-[#E2C07D]">{item.shortLabel}</span>
                 </div>
                 <p className="text-xs text-[#94A3B8] mt-1.5 leading-relaxed">{item.characterTip}</p>
               </button>
@@ -391,12 +391,12 @@ export const FreePianoScreen: React.FC = () => {
                 type="button"
                 onClick={() => playLibraryCadence(item.id)}
                 className={`btn-answer rounded-2xl p-3.5 sm:p-4 text-left ${
-                  selectedLibraryId === item.id ? '!border-[#F59E0B]/60 !bg-[#1D2B4A]/90' : ''
+                  selectedLibraryId === item.id ? '!border-[#E2C07D]/55 !bg-[#1A2233]/92' : ''
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-semibold text-[#F8F6F1]">{item.label}</span>
-                  <span className="text-xs font-mono text-[#F59E0B]">{item.shortLabel}</span>
+                  <span className="text-xs font-mono text-[#E2C07D]">{item.shortLabel}</span>
                 </div>
                 <p className="text-xs text-[#94A3B8] mt-1.5 leading-relaxed">{item.characterTip}</p>
               </button>

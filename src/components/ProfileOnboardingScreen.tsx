@@ -82,12 +82,12 @@ export const ProfileOnboardingScreen: React.FC<ProfileOnboardingScreenProps> = (
       : 'Hoş geldin! Ben Miyo, konservatuvar rehberin. Sıfırdan başlayıp kendi ilerlemeni görmek ve ilerledikçe kapalı bölümleri açmak için profil ismini gir.';
 
   return (
-    <div className="min-h-[100dvh] w-full bg-[#0F172A] text-[#F8F6F1] flex flex-col overflow-y-auto">
+    <div className="min-h-[100dvh] w-full bg-[#0A0F1A] text-[#F8F6F1] flex flex-col overflow-y-auto">
       {/* Compact Header with Brand & TR | EN Language Switcher */}
-      <header className="shrink-0 pt-safe border-b border-[#F8F6F1]/8 bg-[#0B1221]/92 backdrop-blur-xl">
+      <header className="shrink-0 pt-safe border-b border-white/8 bg-[#070B13]/92 backdrop-blur-xl">
         <div className="max-w-3xl mx-auto h-14 px-4 sm:px-6 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-8 h-8 rounded-xl bg-[#F59E0B]/15 border border-[#F59E0B]/35 flex items-center justify-center text-[#FBBF24] shrink-0">
+            <span className="w-8 h-8 rounded-xl bg-[#E2C07D]/14 border border-[#E2C07D]/32 flex items-center justify-center text-[#F2DCAC] shrink-0">
               <TrebleClefIcon className="w-4 h-5" />
             </span>
             <div className="leading-tight min-w-0">
@@ -105,7 +105,7 @@ export const ProfileOnboardingScreen: React.FC<ProfileOnboardingScreenProps> = (
           <div
             role="group"
             aria-label={en ? 'Language selector' : 'Dil seçici'}
-            className="inline-flex items-center p-0.5 rounded-xl bg-[#152036] border border-[#F8F6F1]/10 shrink-0"
+            className="inline-flex items-center p-0.5 rounded-xl bg-[#151B28] border border-white/10 shrink-0"
           >
             <button
               type="button"
@@ -113,7 +113,7 @@ export const ProfileOnboardingScreen: React.FC<ProfileOnboardingScreenProps> = (
               aria-pressed={lang === 'tr'}
               className={`min-h-[28px] px-2 rounded-[9px] text-[11px] font-mono font-semibold tracking-wide transition-all ${
                 lang === 'tr'
-                  ? 'bg-[#F59E0B]/24 text-[#FCD34D] shadow-[inset_0_1px_0_rgba(253,230,138,0.2)]'
+                  ? 'bg-[#E2C07D]/20 text-[#F2DCAC] shadow-[inset_0_1px_0_rgba(242,220,172,0.2)]'
                   : 'text-[#94A3B8] hover:text-[#F8F6F1]'
               }`}
             >
@@ -128,7 +128,7 @@ export const ProfileOnboardingScreen: React.FC<ProfileOnboardingScreenProps> = (
               aria-pressed={lang === 'en'}
               className={`min-h-[28px] px-2 rounded-[9px] text-[11px] font-mono font-semibold tracking-wide transition-all ${
                 lang === 'en'
-                  ? 'bg-[#F59E0B]/24 text-[#FCD34D] shadow-[inset_0_1px_0_rgba(253,230,138,0.2)]'
+                  ? 'bg-[#E2C07D]/20 text-[#F2DCAC] shadow-[inset_0_1px_0_rgba(242,220,172,0.2)]'
                   : 'text-[#94A3B8] hover:text-[#F8F6F1]'
               }`}
             >
@@ -141,7 +141,7 @@ export const ProfileOnboardingScreen: React.FC<ProfileOnboardingScreenProps> = (
       {/* Main Centered Onboarding Card */}
       <main className="flex-1 flex items-center justify-center px-4 py-6 sm:py-10">
         <div className="w-full max-w-xl space-y-5">
-          <section className="card-atelier rounded-[26px] p-5 sm:p-7 space-y-5 border border-[#F59E0B]/20 shadow-[0_24px_64px_rgba(2,6,23,0.55)]">
+          <section className="card-atelier rounded-[26px] p-5 sm:p-7 space-y-5 border border-[#E2C07D]/22 shadow-[0_24px_64px_rgba(2,4,10,0.6)]">
             <MiyoCatMascot
               mood="talking"
               speech={miyoGreeting}
@@ -185,7 +185,7 @@ export const ProfileOnboardingScreen: React.FC<ProfileOnboardingScreenProps> = (
                       if (validationError) setValidationError(null);
                     }}
                     placeholder={en ? 'e.g. Emma, Lucas, Alper…' : 'Örn: Zeynep, Mert, Alper…'}
-                    className="w-full min-h-[48px] px-4 pr-14 rounded-xl bg-[#0B1221] border border-[#F8F6F1]/14 text-[#F8F6F1] placeholder:text-[#64748B] text-base focus:outline-none focus:border-[#F59E0B]/70 focus:ring-2 focus:ring-[#F59E0B]/20 transition-all select-text"
+                    className="w-full min-h-[48px] px-4 pr-14 rounded-xl bg-[#080C15] border border-white/12 text-[#F8F6F1] placeholder:text-[#64748B] text-base focus:outline-none focus:border-[#E2C07D]/65 focus:ring-2 focus:ring-[#E2C07D]/18 transition-all select-text"
                   />
                   <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[11px] font-mono tabular-nums text-[#64748B]">
                     {sanitizeProfileName(nameInput).length}/{PROFILE_NAME_MAX_LENGTH}
@@ -243,10 +243,10 @@ export const ProfileOnboardingScreen: React.FC<ProfileOnboardingScreenProps> = (
                   type="button"
                   disabled={authBusy}
                   onClick={onGoogleSignIn}
-                  className="w-full min-h-[44px] px-4 rounded-xl bg-[#152036] hover:bg-[#1A2942] border border-[#F8F6F1]/12 hover:border-[#F59E0B]/35 text-sm font-medium text-[#F8F6F1] inline-flex items-center justify-center gap-2.5 transition-all disabled:opacity-60"
+                  className="w-full min-h-[44px] px-4 rounded-xl bg-[#181F2E] hover:bg-[#232B3D] border border-white/12 hover:border-[#E2C07D]/35 text-sm font-medium text-[#F8F6F1] inline-flex items-center justify-center gap-2.5 transition-all disabled:opacity-60"
                 >
                   {authBusy ? (
-                    <Loader2 className="w-4 h-4 animate-spin text-[#F59E0B]" />
+                    <Loader2 className="w-4 h-4 animate-spin text-[#E2C07D]" />
                   ) : (
                     <Cloud className="w-4 h-4 text-[#38BDF8]" />
                   )}
@@ -259,7 +259,7 @@ export const ProfileOnboardingScreen: React.FC<ProfileOnboardingScreenProps> = (
 
                 <div className="flex items-center justify-center gap-4 text-[11px] text-[#94A3B8]">
                   <span className="inline-flex items-center gap-1">
-                    <Sparkles className="w-3 h-3 text-[#F59E0B]" />
+                    <Sparkles className="w-3 h-3 text-[#E2C07D]" />
                     {en ? 'Personal progress report' : 'Kişisel gelişim karnesi'}
                   </span>
                   <span className="inline-flex items-center gap-1">
@@ -296,14 +296,14 @@ export const ProfileOnboardingScreen: React.FC<ProfileOnboardingScreenProps> = (
                   return (
                     <div
                       key={prof.id}
-                      className="flex items-center gap-2 rounded-xl bg-[#0B1221]/80 border border-[#F8F6F1]/8 hover:border-[#F59E0B]/35 transition-colors p-2.5"
+                      className="flex items-center gap-2 rounded-xl bg-[#080C15]/80 border border-white/8 hover:border-[#E2C07D]/35 transition-colors p-2.5"
                     >
                       <button
                         type="button"
                         onClick={() => onSelectLocalProfile(prof.id)}
                         className="flex-1 min-w-0 flex items-center gap-3 text-left"
                       >
-                        <span className="w-9 h-9 rounded-xl bg-[#F59E0B]/16 border border-[#F59E0B]/30 text-[#FCD34D] text-xs font-mono font-bold flex items-center justify-center shrink-0">
+                        <span className="w-9 h-9 rounded-xl bg-[#E2C07D]/14 border border-[#E2C07D]/28 text-[#F2DCAC] text-xs font-mono font-bold flex items-center justify-center shrink-0">
                           {getProfileInitials(prof.name)}
                         </span>
                         <div className="min-w-0 flex-1">
@@ -324,7 +324,7 @@ export const ProfileOnboardingScreen: React.FC<ProfileOnboardingScreenProps> = (
                             {acc !== null && <span>· {formatPercent(acc, lang)}</span>}
                           </div>
                         </div>
-                        <ArrowRight className="w-4 h-4 text-[#F59E0B] shrink-0" />
+                        <ArrowRight className="w-4 h-4 text-[#E2C07D] shrink-0" />
                       </button>
 
                       {confirmDeleteId === prof.id ? (

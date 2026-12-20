@@ -33,9 +33,9 @@ export class ErrorBoundary extends React.Component<
 
     const en = getLanguage() === 'en';
     return (
-      <div className="min-h-[100dvh] w-full bg-[#0F172A] text-[#F8F6F1] flex items-center justify-center p-6">
-        <div className="max-w-md w-full rounded-[26px] bg-[#131D33] border border-[#F59E0B]/30 p-6 space-y-4 text-center shadow-2xl">
-          <h1 className="font-editorial text-xl font-semibold text-[#FCD34D]">
+      <div className="min-h-[100dvh] w-full bg-[#0A0F1A] text-[#F8F6F1] flex items-center justify-center p-6">
+        <div className="max-w-md w-full rounded-[26px] card-atelier-active p-6 space-y-4 text-center shadow-2xl">
+          <h1 className="font-editorial text-xl font-semibold text-[#F2DCAC]">
             {en ? 'Something went wrong' : 'Beklenmeyen bir sorun oluştu'}
           </h1>
           <p className="text-sm text-[#CBD5E1] leading-relaxed">

@@ -156,21 +156,21 @@ export const RhythmMeasureNotation: React.FC<RhythmMeasureNotationProps> = ({
     measure.difficulty === 'easy'
       ? 'text-[#34D399]'
       : measure.difficulty === 'medium'
-        ? 'text-[#FBBF24]'
+        ? 'text-[#F2DCAC]'
         : 'text-[#FB7185]';
 
   return (
-    <div className={`rounded-xl sm:rounded-2xl bg-[#111B30] border border-[#F8FAFC]/8 px-2.5 py-1.5 sm:px-3 sm:py-2 space-y-1 ${className}`}>
+    <div className={`shrink-0 landscape:my-auto rounded-2xl bg-[#070B13]/55 border border-white/[0.06] px-2 py-2 sm:px-3 sm:py-2.5 space-y-1.5 text-[#F8F6F1] ${className}`}>
       {/* Unboxed Conservatory Metadata Header */}
-      <div className="flex flex-wrap items-center justify-between gap-1.5 text-[clamp(0.625rem,1.4vh,0.75rem)] text-[#94A3B8]">
+      <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px] sm:text-xs text-[#94A3B8]">
         <div className="flex items-center gap-1.5 min-w-0">
           <span
             className={`font-semibold shrink-0 ${
               revealed
                 ? isCorrect
                   ? 'text-[#34D399]'
-                  : 'text-[#FCD34D]'
-                : 'text-[#FCD34D]'
+                  : 'text-[#F2DCAC]'
+                : 'text-[#E2C07D]'
             }`}
           >
             {headerTitle ?? (en ? 'Meter Reading' : 'Ölçü Okuma')}
@@ -188,12 +188,12 @@ export const RhythmMeasureNotation: React.FC<RhythmMeasureNotationProps> = ({
       {/* Crisp Scroll-Safe Engraved Measure SVG */}
       <div className="w-full overflow-x-auto touch-pan-x">
         <svg
-          viewBox={`0 0 ${SVG_W} ${SVG_H}`}
-          className="w-full min-w-[260px] h-[clamp(74px,13.5vh,126px)] landscape:h-[clamp(80px,22vh,138px)] max-h-[17.5vh] landscape:max-h-[28vh] select-none"
+          viewBox={`8 14 ${SVG_W - 16} ${SVG_H - 22}`}
+          className="w-full min-w-[280px] h-[clamp(124px,21vh,190px)] landscape:h-[clamp(132px,31vh,206px)] select-none"
           role="img"
           aria-label={en ? 'Rhythm measure notation' : 'Ritim ölçüsü nota gösterimi'}
         >
-          {/* 5 Ivory Staff Lines */}
+          {/* 5 Crisp Luminous Ivory Staff Lines */}
           {LINE_YS.map((ly) => (
             <line
               key={ly}
@@ -201,20 +201,20 @@ export const RhythmMeasureNotation: React.FC<RhythmMeasureNotationProps> = ({
               y1={ly}
               x2={SVG_W - 16}
               y2={ly}
-              stroke="#F8FAFC"
-              strokeOpacity="0.25"
-              strokeWidth="1.25"
+              stroke="#E2E8F0"
+              strokeOpacity="0.44"
+              strokeWidth="1.3"
             />
           ))}
 
           {/* Left Opening Barline & Right Closing Double Barline */}
-          <line x1="16" y1="54" x2="16" y2="102" stroke="#F8FAFC" strokeOpacity="0.4" strokeWidth="1.8" />
-          <line x1={SVG_W - 22} y1="54" x2={SVG_W - 22} y2="102" stroke="#F8FAFC" strokeOpacity="0.32" strokeWidth="1.3" />
-          <line x1={SVG_W - 16} y1="54" x2={SVG_W - 16} y2="102" stroke="#F8FAFC" strokeOpacity="0.55" strokeWidth="2.8" />
+          <line x1="16" y1="54" x2="16" y2="102" stroke="#F8F6F1" strokeOpacity="0.68" strokeWidth="1.8" />
+          <line x1={SVG_W - 22} y1="54" x2={SVG_W - 22} y2="102" stroke="#F8F6F1" strokeOpacity="0.54" strokeWidth="1.3" />
+          <line x1={SVG_W - 16} y1="54" x2={SVG_W - 16} y2="102" stroke="#F8F6F1" strokeOpacity="0.9" strokeWidth="2.8" />
 
           {/* Clean Inline SVG Sol Anahtarı anchored mathematically to Line 2 (y = 90) */}
           <g transform="translate(20, 24.86) scale(0.8571)" aria-hidden="true">
-            <TrebleClefStaffGlyph color="#F59E0B" opacity={0.94} />
+            <TrebleClefStaffGlyph color="#F8F6F1" opacity={0.96} />
           </g>
 
           {/* Time Signature Slot: Mystery '?' before answer, Stacked 4/4 · 3/4 · 2/4 after answer */}
@@ -226,8 +226,8 @@ export const RhythmMeasureNotation: React.FC<RhythmMeasureNotationProps> = ({
                 width="36"
                 height="58"
                 rx="8"
-                fill={isCorrect ? 'rgba(16, 185, 129, 0.14)' : 'rgba(245, 158, 11, 0.16)'}
-                stroke={isCorrect ? 'rgba(52, 211, 153, 0.5)' : 'rgba(251, 191, 36, 0.55)'}
+                fill={isCorrect ? 'rgba(52, 211, 153, 0.14)' : 'rgba(226, 192, 125, 0.14)'}
+                stroke={isCorrect ? 'rgba(52, 211, 153, 0.58)' : 'rgba(226, 192, 125, 0.58)'}
                 strokeWidth="1.2"
               />
               <text
@@ -236,7 +236,7 @@ export const RhythmMeasureNotation: React.FC<RhythmMeasureNotationProps> = ({
                 textAnchor="middle"
                 fontSize="26"
                 fontWeight="700"
-                fill={isCorrect ? '#34D399' : '#FCD34D'}
+                fill={isCorrect ? '#34D399' : '#F2DCAC'}
                 fontFamily="Fraunces, Georgia, serif"
               >
                 {topNum}
@@ -247,7 +247,7 @@ export const RhythmMeasureNotation: React.FC<RhythmMeasureNotationProps> = ({
                 textAnchor="middle"
                 fontSize="26"
                 fontWeight="700"
-                fill={isCorrect ? '#34D399' : '#FCD34D'}
+                fill={isCorrect ? '#34D399' : '#F2DCAC'}
                 fontFamily="Fraunces, Georgia, serif"
               >
                 {botNum}
@@ -261,9 +261,9 @@ export const RhythmMeasureNotation: React.FC<RhythmMeasureNotationProps> = ({
                 width="36"
                 height="56"
                 rx="9"
-                fill="rgba(245, 158, 11, 0.12)"
-                stroke="#F59E0B"
-                strokeOpacity="0.58"
+                fill="rgba(226, 192, 125, 0.12)"
+                stroke="#E2C07D"
+                strokeOpacity="0.65"
                 strokeWidth="1.5"
                 strokeDasharray="4 3"
               />
@@ -273,7 +273,7 @@ export const RhythmMeasureNotation: React.FC<RhythmMeasureNotationProps> = ({
                 textAnchor="middle"
                 fontSize="28"
                 fontWeight="700"
-                fill="#FBBF24"
+                fill="#F2DCAC"
                 fontFamily="Fraunces, Georgia, serif"
               >
                 ?
@@ -323,7 +323,7 @@ export const RhythmMeasureNotation: React.FC<RhythmMeasureNotationProps> = ({
             const groupActive = notes.some(
               (n) => n.soundIndex !== null && n.soundIndex === activeNoteIndex
             );
-            const beamStroke = groupActive ? '#FDE68A' : '#F8FAFC';
+            const beamStroke = groupActive ? '#F2DCAC' : '#F8F6F1';
 
             return (
               <g key={`grp-${gIdx}`}>
@@ -365,7 +365,7 @@ export const RhythmMeasureNotation: React.FC<RhythmMeasureNotationProps> = ({
                               L ${firstNote.stemX - 4} ${STEM_TOP_Y - 17}
                               L ${(firstNote.stemX + lastNote.stemX) / 2 - 11} ${STEM_TOP_Y - 17}`}
                           fill="none"
-                          stroke="#FBBF24"
+                          stroke="#E2C07D"
                           strokeWidth="1.6"
                           strokeLinecap="round"
                         />
@@ -374,7 +374,7 @@ export const RhythmMeasureNotation: React.FC<RhythmMeasureNotationProps> = ({
                               L ${lastNote.stemX + 4} ${STEM_TOP_Y - 17}
                               L ${lastNote.stemX + 4} ${STEM_TOP_Y - 8}`}
                           fill="none"
-                          stroke="#FBBF24"
+                          stroke="#E2C07D"
                           strokeWidth="1.6"
                           strokeLinecap="round"
                         />
@@ -385,7 +385,7 @@ export const RhythmMeasureNotation: React.FC<RhythmMeasureNotationProps> = ({
                           fontSize="14"
                           fontWeight="700"
                           fontStyle="italic"
-                          fill="#FCD34D"
+                          fill="#F2DCAC"
                           fontFamily="Fraunces, Georgia, serif"
                         >
                           3
@@ -399,8 +399,8 @@ export const RhythmMeasureNotation: React.FC<RhythmMeasureNotationProps> = ({
                           y1={STEM_TOP_Y - 12}
                           x2={(firstNote.stemX + lastNote.stemX) / 2 - 9}
                           y2={STEM_TOP_Y - 12}
-                          stroke="#FBBF24"
-                          strokeOpacity="0.6"
+                          stroke="#E2C07D"
+                          strokeOpacity="0.68"
                           strokeWidth="1.3"
                         />
                         <line
@@ -408,8 +408,8 @@ export const RhythmMeasureNotation: React.FC<RhythmMeasureNotationProps> = ({
                           y1={STEM_TOP_Y - 12}
                           x2={lastNote.stemX}
                           y2={STEM_TOP_Y - 12}
-                          stroke="#FBBF24"
-                          strokeOpacity="0.6"
+                          stroke="#E2C07D"
+                          strokeOpacity="0.68"
                           strokeWidth="1.3"
                         />
                         <text
@@ -419,7 +419,7 @@ export const RhythmMeasureNotation: React.FC<RhythmMeasureNotationProps> = ({
                           fontSize="14"
                           fontWeight="700"
                           fontStyle="italic"
-                          fill="#FCD34D"
+                          fill="#F2DCAC"
                           fontFamily="Fraunces, Georgia, serif"
                         >
                           3
@@ -443,7 +443,7 @@ export const RhythmMeasureNotation: React.FC<RhythmMeasureNotationProps> = ({
                               C ${n.x - 1.5} 88.5, ${n.x - 5.5} 92.5, ${n.x - 2.5} 98.5
                               C ${n.x - 1} 101.2, ${n.x + 2.5} 102, ${n.x + 4.5} 101`}
                           fill="none"
-                          stroke="#FBBF24"
+                          stroke="#F8F6F1"
                           strokeWidth="2.9"
                           strokeLinecap="round"
                           strokeLinejoin="round"
@@ -455,20 +455,20 @@ export const RhythmMeasureNotation: React.FC<RhythmMeasureNotationProps> = ({
                   const isActive = n.soundIndex !== null && n.soundIndex === activeNoteIndex;
                   const hollow = isHollowNote(n.value);
                   const dotted = hasDot(n.value);
-                  const noteColor = isActive ? '#FDE68A' : '#F8FAFC';
-                  const noteAccent = isActive ? '#F59E0B' : '#F8FAFC';
+                  const noteColor = isActive ? '#F2DCAC' : '#F8F6F1';
+                  const noteAccent = isActive ? '#E2C07D' : '#FFFFFF';
                   const standaloneFlags = !isBeamedGroup ? beamCountOf(n.value) : 0;
 
                   return (
                     <g key={`n-${n.flatIndex}`}>
-                      {/* Soft Golden Playback Halo */}
+                      {/* Soft Champagne Playback Halo */}
                       {isActive && (
                         <ellipse
                           cx={n.x}
                           cy={NOTE_Y}
                           rx="13.5"
                           ry="9.5"
-                          fill="rgba(251, 191, 36, 0.35)"
+                          fill="rgba(226, 192, 125, 0.44)"
                         />
                       )}
 
@@ -524,7 +524,7 @@ export const RhythmMeasureNotation: React.FC<RhythmMeasureNotationProps> = ({
                             rx="4.6"
                             ry="3.8"
                             transform={`rotate(24 ${n.x} ${NOTE_Y})`}
-                            fill="#111B30"
+                            fill="#090E18"
                           />
                         </g>
                       ) : hollow ? (
@@ -534,7 +534,7 @@ export const RhythmMeasureNotation: React.FC<RhythmMeasureNotationProps> = ({
                           rx="7.8"
                           ry="5.5"
                           transform={`rotate(-18 ${n.x} ${NOTE_Y})`}
-                          fill="#111B30"
+                          fill="#090E18"
                           stroke={noteColor}
                           strokeWidth="2.3"
                         />
@@ -557,7 +557,7 @@ export const RhythmMeasureNotation: React.FC<RhythmMeasureNotationProps> = ({
                           cx={n.x + 13.5}
                           cy={NOTE_Y - 5}
                           r="2.6"
-                          fill={isActive ? '#FDE68A' : '#FBBF24'}
+                          fill={isActive ? '#F2DCAC' : '#F8F6F1'}
                         />
                       )}
                     </g>
@@ -571,8 +571,8 @@ export const RhythmMeasureNotation: React.FC<RhythmMeasureNotationProps> = ({
                       <path
                         d={`M ${firstNote.x - 5} 118 L ${firstNote.x - 5} 123 L ${lastNote.x + 5} 123 L ${lastNote.x + 5} 118`}
                         fill="none"
-                        stroke="#F59E0B"
-                        strokeOpacity="0.45"
+                        stroke="#E2C07D"
+                        strokeOpacity="0.58"
                         strokeWidth="1.2"
                       />
                     )}
@@ -582,7 +582,7 @@ export const RhythmMeasureNotation: React.FC<RhythmMeasureNotationProps> = ({
                       textAnchor="middle"
                       fontSize="11.5"
                       fontWeight="600"
-                      fill="#FCD34D"
+                      fill="#F2DCAC"
                       fontFamily="JetBrains Mono, monospace"
                     >
                       {group.breakdownLabel}
@@ -596,8 +596,8 @@ export const RhythmMeasureNotation: React.FC<RhythmMeasureNotationProps> = ({
       </div>
 
       {/* Quiet Unboxed Educational Footnote */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 border-t border-[#F8FAFC]/6 text-[clamp(0.625rem,1.35vh,0.75rem)] text-[#94A3B8]">
-        <span className="truncate">
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/8 text-[11px] sm:text-xs text-[#94A3B8]">
+        <span className="leading-snug">
           {footerText ??
             (revealed
               ? measure.formulaText

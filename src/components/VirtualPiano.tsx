@@ -114,7 +114,7 @@ export const VirtualPiano: React.FC<VirtualPianoProps> = ({
             onClick={() => scrollPianoTo('start')}
             className="btn-surface min-h-[34px] px-2.5 rounded-lg inline-flex items-center gap-1 text-[#CBD5E1]"
           >
-            <ChevronLeft className="w-3.5 h-3.5 text-[#F59E0B]" />
+            <ChevronLeft className="w-3.5 h-3.5 text-[#E2C07D]" />
             <span>{en ? `C${startOctaveNum}` : `Do${startOctaveNum}`}</span>
           </button>
           <button
@@ -130,21 +130,22 @@ export const VirtualPiano: React.FC<VirtualPianoProps> = ({
             className="btn-surface min-h-[34px] px-2.5 rounded-lg inline-flex items-center gap-1 text-[#CBD5E1]"
           >
             <span>{en ? `C${startOctaveNum + octaves}` : `Do${startOctaveNum + octaves}`}</span>
-            <ChevronRight className="w-3.5 h-3.5 text-[#F59E0B]" />
+            <ChevronRight className="w-3.5 h-3.5 text-[#E2C07D]" />
           </button>
         </div>
       )}
 
       <div ref={scrollRef} className="w-full overflow-x-auto pb-1 touch-pan-x">
         <div
-          className={`relative select-none rounded-2xl bg-[#090F1D] border border-[#F8F6F1]/12 p-2 sm:p-3 mland:p-2 shadow-[inset_0_2px_10px_rgba(2,6,23,0.85),0_14px_32px_-16px_rgba(2,6,23,0.9)] ${
+          className={`relative select-none rounded-2xl bg-[#070A11] border border-white/12 p-2 sm:p-3 mland:p-2 shadow-[inset_0_2px_12px_rgba(0,0,0,0.9),0_16px_36px_-16px_rgba(2,4,10,0.95)] ${
             compact
               ? 'min-w-[520px] mland:min-w-0 mland:w-full'
               : 'min-w-[560px] mland:min-w-0 mland:w-full'
           }`}
         >
-          {/* Classic concert grand burgundy felt strip */}
-          <div className="h-2 mland:h-1.5 w-full rounded-t-md bg-gradient-to-r from-[#5B1420] via-[#8F2133] to-[#5B1420] shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] mb-0.5" />
+          {/* Classic concert grand burgundy felt strip + subtle PianoVision champagne keybed light */}
+          <div className="h-2 mland:h-1.5 w-full rounded-t-md bg-gradient-to-r from-[#5B1420] via-[#8F2133] to-[#5B1420] shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]" />
+          <div className="h-[2px] w-full bg-gradient-to-r from-transparent via-[#E2C07D]/55 to-transparent mb-0.5" />
 
           <div
             className={`relative w-full ${
@@ -170,10 +171,10 @@ export const VirtualPiano: React.FC<VirtualPianoProps> = ({
                   'bg-gradient-to-b from-[#FDA4AF] via-[#FB7185] to-[#E11D48] text-white shadow-[inset_0_-3px_0_rgba(76,5,25,0.28)]';
               } else if (state === 'selected') {
                 surfaceClass =
-                  'bg-gradient-to-b from-[#FEF08A] via-[#FBBF24] to-[#D97706] text-[#0B1221] shadow-[inset_0_-3px_0_rgba(120,53,15,0.28)]';
+                  'bg-gradient-to-b from-[#FAF0D7] via-[#E2C07D] to-[#C8A45D] text-[#080B12] shadow-[inset_0_-3px_0_rgba(92,68,26,0.3)]';
               } else if (state === 'playing') {
                 surfaceClass =
-                  'bg-gradient-to-b from-[#FEF3C7] via-[#FCD34D] to-[#F59E0B] text-[#0B1221] translate-y-[2px] shadow-[inset_0_2px_4px_rgba(120,53,15,0.25)]';
+                  'bg-gradient-to-b from-[#FFF7E2] via-[#F2DCAC] to-[#E2C07D] text-[#080B12] translate-y-[2px] shadow-[inset_0_2px_4px_rgba(92,68,26,0.25),0_0_14px_rgba(226,192,125,0.4)]';
               }
 
               return (
@@ -187,7 +188,7 @@ export const VirtualPiano: React.FC<VirtualPianoProps> = ({
                     if (!disabled) onKeyPress(k.midi);
                   }}
                   aria-label={`${k.solfege}${k.octave}`}
-                  className={`relative flex-1 h-full rounded-b-[9px] border border-[#0F172A]/25 flex flex-col items-center justify-end pb-2.5 sm:pb-3 mland:pb-1.5 transition-all duration-100 active:translate-y-[2px] ${surfaceClass} ${
+                  className={`relative flex-1 h-full rounded-b-[9px] border border-[#080B12]/25 flex flex-col items-center justify-end pb-2.5 sm:pb-3 mland:pb-1.5 transition-all duration-100 active:translate-y-[2px] ${surfaceClass} ${
                     disabled ? 'cursor-default' : ''
                   }`}
                 >
@@ -216,7 +217,7 @@ export const VirtualPiano: React.FC<VirtualPianoProps> = ({
             const shortcut = keyboardMap?.[k.midi];
 
             let surfaceClass =
-              'bg-gradient-to-b from-[#27344E] via-[#131C30] to-[#070B14] text-[#CBD5E1] border-[#334155]/80 shadow-[inset_0_-5px_0_rgba(0,0,0,0.7),inset_0_1px_0_rgba(255,255,255,0.16),0_8px_14px_-4px_rgba(2,6,23,0.8)] hover:from-[#324261]';
+              'bg-gradient-to-b from-[#1E2534] via-[#0E131D] to-[#05070C] text-[#CBD5E1] border-white/12 shadow-[inset_0_-5px_0_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.14),0_8px_14px_-4px_rgba(2,4,10,0.85)] hover:from-[#273042]';
             if (state === 'correct') {
               surfaceClass =
                 'bg-gradient-to-b from-[#34D399] to-[#059669] text-white border-[#6EE7B7] shadow-[inset_0_-4px_0_rgba(5,46,22,0.45)]';
@@ -225,10 +226,10 @@ export const VirtualPiano: React.FC<VirtualPianoProps> = ({
                 'bg-gradient-to-b from-[#FB7185] to-[#BE123C] text-white border-[#FDA4AF] shadow-[inset_0_-4px_0_rgba(76,5,25,0.5)]';
             } else if (state === 'selected') {
               surfaceClass =
-                'bg-gradient-to-b from-[#FBBF24] to-[#B45309] text-[#0B1221] border-[#FDE68A] shadow-[inset_0_-4px_0_rgba(120,53,15,0.45)]';
+                'bg-gradient-to-b from-[#E2C07D] to-[#A68342] text-[#080B12] border-[#F2DCAC] shadow-[inset_0_-4px_0_rgba(68,49,17,0.5)]';
             } else if (state === 'playing') {
               surfaceClass =
-                'bg-gradient-to-b from-[#FCD34D] to-[#D97706] text-[#0B1221] border-[#FEF3C7] translate-y-[2px]';
+                'bg-gradient-to-b from-[#F2DCAC] to-[#C8A45D] text-[#080B12] border-[#FAF0D7] translate-y-[2px]';
             }
 
             return (

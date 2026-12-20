@@ -393,7 +393,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
   if (examSummary) {
     const nextLevelId = examSummary.newlyUnlockedLevel;
     return (
-      <div className="flex-1 min-h-0 max-w-3xl w-full mx-auto flex flex-col justify-between gap-[clamp(0.35rem,1vh,0.75rem)] overflow-hidden">
+      <div className="flex-1 min-h-0 max-w-3xl w-full mx-auto flex flex-col gap-3 overflow-hidden">
         <button
           type="button"
           onClick={onBackToMap}
@@ -403,7 +403,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
           <span>{en ? 'Back to Level Map' : 'Seviye Haritasına Dön'}</span>
         </button>
 
-        <div className="flex-1 min-h-0 card-atelier rounded-2xl sm:rounded-3xl p-[clamp(0.75rem,2vh,1.75rem)] flex flex-col justify-between gap-[clamp(0.45rem,1.3vh,1rem)] overflow-hidden">
+        <div className="flex-1 min-h-0 card-atelier rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-7 flex flex-col gap-4 sm:gap-5 overflow-y-auto">
           <MiyoCatMascot
             mood={examSummary.passed ? 'happy' : 'hint'}
             speech={miyoSpeech}
@@ -422,17 +422,17 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
 
           <div className="divider-hairline shrink-0" />
 
-          <div className="text-center space-y-1">
-            <div className="text-[clamp(0.7rem,1.6vh,0.8rem)] text-[#94A3B8]">
+          <div className="shrink-0 text-center space-y-1.5 py-1">
+            <div className="text-xs sm:text-sm text-[#94A3B8]">
               {level.numberLabel} · {level.title} · {en ? 'Level Exam' : 'Bölüm Sonu Testi'}
             </div>
-            <div className="font-mono tabular-nums text-[clamp(2rem,5.5vh,3rem)] font-semibold text-[#F8F6F1] leading-none">
+            <div className="font-mono tabular-nums text-4xl sm:text-5xl font-semibold text-[#F8F6F1] leading-none">
               {examSummary.score}
-              <span className="text-[clamp(1rem,2.4vh,1.35rem)] text-[#64748B]"> / {examSummary.total}</span>
+              <span className="text-xl sm:text-2xl text-[#64748B]"> / {examSummary.total}</span>
             </div>
             <div
-              className={`inline-flex items-center gap-1.5 text-[clamp(0.75rem,1.8vh,0.9rem)] font-semibold ${
-                examSummary.passed ? 'text-[#34D399]' : 'text-[#FBBF24]'
+              className={`inline-flex items-center justify-center flex-wrap gap-1.5 text-xs sm:text-sm font-semibold pt-1 ${
+                examSummary.passed ? 'text-[#34D399]' : 'text-[#F2DCAC]'
               }`}
             >
               {examSummary.passed ? (
@@ -458,12 +458,12 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
           </div>
 
           {nextLevelId && (
-            <div className="card-atelier-active rounded-2xl p-[clamp(0.5rem,1.4vh,1rem)] text-center space-y-0.5 shrink-0">
-              <div className="inline-flex items-center justify-center gap-1.5 text-xs text-[#F59E0B] font-semibold">
-                <TrebleClefIcon className="w-3.5 h-3.5 text-[#FBBF24]" />
+            <div className="card-atelier-active rounded-2xl p-3.5 sm:p-4 text-center space-y-1 shrink-0">
+              <div className="inline-flex items-center justify-center gap-1.5 text-xs text-[#E2C07D] font-semibold">
+                <TrebleClefIcon className="w-3.5 h-3.5 text-[#F2DCAC]" />
                 <span>{en ? 'New Level Unlocked' : 'Yeni Kademe Açıldı'}</span>
               </div>
-              <div className="font-editorial text-[clamp(0.95rem,2.2vh,1.25rem)] text-[#F8F6F1]">
+              <div className="font-editorial text-base sm:text-xl text-[#F8F6F1]">
                 {en
                   ? `Level ${String(nextLevelId).padStart(2, '0')} is now unlocked!`
                   : `Seviye ${String(nextLevelId).padStart(2, '0')} artık erişime açık!`}
@@ -471,7 +471,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
             </div>
           )}
 
-          <div className="flex flex-wrap items-center justify-center gap-2.5 shrink-0">
+          <div className="flex flex-wrap items-center justify-center gap-2.5 shrink-0 mt-auto pt-2">
             {nextLevelId ? (
               <button
                 type="button"
@@ -512,7 +512,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
   // 2. MIYO LEVEL INTRODUCTION VIEW
   if (showLevelIntro) {
     return (
-      <div className="flex-1 min-h-0 max-w-4xl w-full mx-auto flex flex-col justify-between gap-[clamp(0.35rem,1vh,0.75rem)] overflow-hidden">
+      <div className="flex-1 min-h-0 max-w-4xl w-full mx-auto flex flex-col gap-3 overflow-hidden">
         <div className="shrink-0 flex flex-wrap items-center justify-between gap-2">
           <button
             type="button"
@@ -549,10 +549,10 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
           </div>
         </div>
 
-        <div className="flex-1 min-h-0 card-atelier rounded-2xl sm:rounded-3xl p-[clamp(0.75rem,2vh,1.75rem)] flex flex-col justify-between gap-[clamp(0.45rem,1.4vh,1.1rem)] overflow-hidden">
-          <div className="space-y-1 shrink-0">
-            <div className="flex flex-wrap items-center gap-2 text-[clamp(0.68rem,1.5vh,0.78rem)] text-[#94A3B8]">
-              <span className="font-mono text-[#F59E0B] font-semibold">{level.numberLabel}</span>
+        <div className="flex-1 min-h-0 card-atelier rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-7 flex flex-col gap-4 sm:gap-5 overflow-y-auto">
+          <div className="space-y-1.5 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-[#94A3B8]">
+              <span className="font-mono text-[#E2C07D] font-semibold">{level.numberLabel}</span>
               <span aria-hidden="true" className="text-[#475569]">·</span>
               <span>
                 {mode === 'exam'
@@ -564,7 +564,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                     : 'Rehberli Pratik'}
               </span>
             </div>
-            <h1 className="font-editorial text-[clamp(1.15rem,3vh,2rem)] font-semibold text-[#F8F6F1] leading-tight">
+            <h1 className="font-editorial text-xl sm:text-2xl md:text-3xl font-semibold text-[#F8F6F1] leading-snug">
               {level.miyoIntroTitle}
             </h1>
           </div>
@@ -579,20 +579,20 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
 
           <div className="divider-hairline shrink-0" />
 
-          <div className="grid grid-cols-1 landscape:grid-cols-2 md:grid-cols-2 gap-[clamp(0.5rem,1.4vh,1.25rem)] min-h-0">
-            <div className="space-y-1">
-              <div className="text-[clamp(0.7rem,1.6vh,0.8rem)] font-semibold text-[#F59E0B]">
+          <div className="shrink-0 grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+            <div className="space-y-1.5">
+              <div className="text-xs sm:text-sm font-semibold text-[#E2C07D]">
                 {en ? 'What to Focus On' : 'Bu Bölümde Neye Dikkat Etmeli?'}
               </div>
-              <p className="text-[clamp(0.72rem,1.7vh,0.875rem)] text-[#CBD5E1] leading-snug line-clamp-3">
+              <p className="text-xs sm:text-sm text-[#CBD5E1] leading-relaxed">
                 {level.miyoFocusTip}
               </p>
             </div>
-            <div className="space-y-1">
-              <div className="text-[clamp(0.7rem,1.6vh,0.8rem)] font-semibold text-[#CBD5E1]">
+            <div className="space-y-1.5">
+              <div className="text-xs sm:text-sm font-semibold text-[#CBD5E1]">
                 {en ? 'Topics Covered' : 'Kapsanan Kavramlar'}
               </div>
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[clamp(0.72rem,1.65vh,0.85rem)] text-[#94A3B8]">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
                 {level.topics.map((t, i) => (
                   <React.Fragment key={t}>
                     {i > 0 && (
@@ -605,8 +605,8 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
             </div>
           </div>
 
-          <div className="shrink-0 flex flex-col sm:flex-row landscape:flex-row sm:items-center landscape:items-center justify-between gap-2.5 pt-1">
-            <div className="text-[clamp(0.68rem,1.5vh,0.78rem)] text-[#94A3B8] line-clamp-2">
+          <div className="shrink-0 mt-auto pt-3 border-t border-white/8 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="text-xs text-[#94A3B8] leading-relaxed">
               {mode === 'exam'
                 ? en
                   ? `Score at least ${Math.ceil(level.examQuestionCount * level.examPassThreshold)} out of ${level.examQuestionCount} on the exam to complete this level and unlock the next one.`
@@ -618,7 +618,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
             <button
               type="button"
               onClick={onBeginFromIntro}
-              className="btn-gold w-full sm:w-auto landscape:w-auto min-h-[clamp(2.5rem,5.5vh,3rem)] px-6 py-2 rounded-xl text-[clamp(0.8rem,1.8vh,0.9rem)] inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
+              className="btn-gold w-full sm:w-auto min-h-[44px] sm:min-h-[48px] px-6 py-2.5 rounded-xl text-sm inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
             >
               <span>
                 {mode === 'exam'
@@ -682,7 +682,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
     dictationNotes.every((n) => n !== null);
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col justify-between gap-[clamp(0.3rem,0.9vh,0.65rem)] overflow-hidden">
+    <div className="flex-1 min-h-0 flex flex-col gap-2.5 sm:gap-3 overflow-hidden">
       {/* Compact Quiz Progress Top Bar (shrink-0) */}
       <div className="shrink-0 flex items-center gap-2">
         <button
@@ -695,21 +695,21 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
         </button>
 
         <div className="flex-1 min-w-0 space-y-0.5">
-          <div className="flex items-center justify-between gap-2 text-[clamp(0.7rem,1.6vh,0.8rem)]">
+          <div className="flex items-center justify-between gap-2 text-xs sm:text-sm">
             <span className="font-semibold text-[#F8F6F1] truncate">
               {level.numberLabel} · {level.title}
             </span>
             <span className="font-mono tabular-nums text-[#CBD5E1] shrink-0">
               {mode === 'exam' ? (
                 <>
-                  <span className="text-[#F59E0B] font-semibold">{questionIndex + 1}</span>/{examTotal}
+                  <span className="text-[#E2C07D] font-semibold">{questionIndex + 1}</span>/{examTotal}
                 </>
               ) : (
                 <>
                   <span className="text-[#34D399] font-semibold">{sessionCorrectCount}</span>{' '}
                   {en ? 'correct' : 'doğru'}
                   {liveAnswerStreak > 1 && (
-                    <span className="text-[#F59E0B] ml-1">
+                    <span className="text-[#E2C07D] ml-1">
                       · {en ? `Streak ${liveAnswerStreak}` : `Seri ${liveAnswerStreak}`}
                     </span>
                   )}
@@ -719,14 +719,14 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
           </div>
 
           {mode === 'exam' ? (
-            <div className="h-1.5 w-full rounded-full bg-[#090F1E] border border-[#F8F6F1]/8 overflow-hidden">
+            <div className="h-1.5 w-full rounded-full bg-[#070B13] border border-white/8 overflow-hidden">
               <div
-                className="h-full bg-gradient-to-r from-[#D97706] via-[#F59E0B] to-[#FCD34D] transition-all duration-300"
+                className="h-full bg-gradient-to-r from-[#A68342] via-[#E2C07D] to-[#F2DCAC] transition-all duration-300"
                 style={{ width: `${((questionIndex + (feedback ? 1 : 0)) / examTotal) * 100}%` }}
               />
             </div>
           ) : (
-            <div className="text-[clamp(0.625rem,1.4vh,0.72rem)] text-[#94A3B8] truncate">
+            <div className="text-[11px] sm:text-xs text-[#94A3B8] truncate">
               {question.presentationBadge}
             </div>
           )}
@@ -744,11 +744,11 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
         )}
       </div>
 
-      {/* Main Responsive Stage: Portrait = Stacked (Question Top, Answers Bottom) | Landscape = 2-Column Side-by-Side */}
-      <div className="flex-1 min-h-0 grid grid-cols-1 landscape:grid-cols-2 gap-[clamp(0.4rem,1.1vh,0.85rem)] items-stretch overflow-hidden">
+      {/* Main Responsive Stage: Portrait = Scroll-Safe Stacked | Landscape = 2-Column Side-by-Side */}
+      <div className="flex-1 min-h-0 overflow-y-auto landscape:overflow-hidden grid grid-cols-1 landscape:grid-cols-2 gap-3 sm:gap-4 content-start landscape:content-stretch landscape:items-stretch pb-1 landscape:pb-0">
         {/* Question / Visual Monitor / Audio Playback Zone */}
         <div className="min-h-0 flex flex-col">
-          <div className="flex-1 min-h-0 card-atelier rounded-2xl p-[clamp(0.5rem,1.3vh,1rem)] flex flex-col justify-between gap-[clamp(0.3rem,0.9vh,0.7rem)] overflow-hidden">
+          <div className="card-atelier rounded-2xl p-3 sm:p-4 flex flex-col gap-3 landscape:h-full landscape:overflow-y-auto">
             <MiyoCatMascot
               mood={miyoMood}
               speech={miyoSpeech}
@@ -769,7 +769,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                         key={idx}
                         className={`rounded-xl border py-[clamp(0.3rem,1vh,0.65rem)] text-center transition-all duration-150 ${
                           isActive
-                            ? 'bg-[#F59E0B]/20 border-[#F59E0B] text-[#FCD34D] shadow-[0_0_16px_-6px_rgba(245,158,11,0.5)]'
+                            ? 'bg-[#E2C07D]/16 border-[#E2C07D] text-[#F2DCAC] shadow-[0_0_16px_-6px_rgba(226,192,125,0.45)]'
                             : 'card-recessed text-[#94A3B8]'
                         }`}
                       >
@@ -857,7 +857,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
             )}
 
             {/* Audio Playback & Practice-Only Skip Controls */}
-            <div className="shrink-0 space-y-1.5">
+            <div className="shrink-0 landscape:mt-auto space-y-1.5">
               <div className={canSkipQuestion ? 'grid grid-cols-2 gap-1.5' : ''}>
                 <button
                   type="button"
@@ -905,9 +905,9 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                   <button
                     type="button"
                     onClick={onSkipQuestion}
-                    className="btn-surface w-full min-h-[clamp(2.25rem,5vh,2.75rem)] px-3 py-1.5 rounded-xl text-[clamp(0.76rem,1.75vh,0.88rem)] text-[#CBD5E1] hover:text-[#F8F6F1] hover:border-[#F59E0B]/40 flex items-center justify-center gap-1.5 whitespace-nowrap"
+                    className="btn-surface w-full min-h-[clamp(2.25rem,5vh,2.75rem)] px-3 py-1.5 rounded-xl text-[clamp(0.76rem,1.75vh,0.88rem)] text-[#CBD5E1] hover:text-[#F8F6F1] hover:border-[#E2C07D]/40 flex items-center justify-center gap-1.5 whitespace-nowrap"
                   >
-                    <SkipForward className="w-4 h-4 text-[#F59E0B] shrink-0" />
+                    <SkipForward className="w-4 h-4 text-[#E2C07D] shrink-0" />
                     <span className="truncate">{en ? 'Skip Question' : 'Bu Soruyu Atla'}</span>
                   </button>
                 )}
@@ -921,7 +921,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                   onClick={() => onPlayQuestion(question, 'slow_melodic')}
                   className="btn-surface w-full min-h-[clamp(2rem,4.4vh,2.45rem)] px-3 py-1 rounded-xl text-[clamp(0.72rem,1.65vh,0.82rem)] flex items-center justify-center gap-1.5"
                 >
-                  <ListMusic className="w-3.5 h-3.5 text-[#F59E0B] shrink-0" />
+                  <ListMusic className="w-3.5 h-3.5 text-[#E2C07D] shrink-0" />
                   <span>
                     {isScale
                       ? en
@@ -939,7 +939,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                     onClick={() => onPlayQuestion(question, 'slow_melodic')}
                     className="btn-surface min-h-[clamp(2rem,4.4vh,2.45rem)] px-2 py-1 rounded-xl text-[clamp(0.7rem,1.6vh,0.8rem)] flex items-center justify-center gap-1 whitespace-nowrap min-w-0"
                   >
-                    <ListMusic className="w-3.5 h-3.5 text-[#F59E0B] shrink-0" />
+                    <ListMusic className="w-3.5 h-3.5 text-[#E2C07D] shrink-0" />
                     <span className="truncate">{en ? 'Play Slow' : 'Yavaş Çal'}</span>
                   </button>
                   <button
@@ -960,7 +960,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                     onClick={() => onPlayQuestion(question, 'slow_melodic')}
                     className="btn-surface min-h-[clamp(2rem,4.4vh,2.45rem)] px-2 py-1 rounded-xl text-[clamp(0.7rem,1.6vh,0.8rem)] flex items-center justify-center gap-1 whitespace-nowrap min-w-0"
                   >
-                    <ListMusic className="w-3.5 h-3.5 text-[#F59E0B] shrink-0" />
+                    <ListMusic className="w-3.5 h-3.5 text-[#E2C07D] shrink-0" />
                     <span className="truncate">{en ? 'Slow / Melodic' : 'Yavaş / Melodik'}</span>
                   </button>
 
@@ -969,7 +969,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                     onClick={() => onPlayQuestion(question, 'harmonic')}
                     className="btn-surface min-h-[clamp(2rem,4.4vh,2.45rem)] px-2 py-1 rounded-xl text-[clamp(0.7rem,1.6vh,0.8rem)] flex items-center justify-center gap-1 whitespace-nowrap min-w-0"
                   >
-                    <Layers className="w-3.5 h-3.5 text-[#F59E0B] shrink-0" />
+                    <Layers className="w-3.5 h-3.5 text-[#E2C07D] shrink-0" />
                     <span className="truncate">{en ? 'Play Harmonic' : 'Armonik Çal'}</span>
                   </button>
                 </div>
@@ -1004,13 +1004,13 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
 
         {/* Interactive Answer Deck Zone */}
         <div className="min-h-0 flex flex-col">
-          <div className="flex-1 min-h-0 card-atelier rounded-2xl p-[clamp(0.5rem,1.3vh,1rem)] flex flex-col justify-between gap-[clamp(0.35rem,1vh,0.75rem)] overflow-hidden">
+          <div className="card-atelier rounded-2xl p-3 sm:p-4 flex flex-col gap-3 landscape:h-full landscape:overflow-y-auto">
             <div className="shrink-0 flex items-center justify-between gap-2">
-              <h2 className="font-editorial text-[clamp(0.875rem,2.1vh,1.25rem)] font-semibold text-[#F8F6F1] leading-snug line-clamp-2">
+              <h2 className="font-editorial text-base sm:text-lg md:text-xl font-semibold text-[#F8F6F1] leading-snug">
                 {question.prompt}
               </h2>
               {isMultiNote && (
-                <span className="text-[11px] font-mono tabular-nums text-[#F59E0B] shrink-0">
+                <span className="text-xs font-mono tabular-nums text-[#E2C07D] shrink-0">
                   {selectedNotes.length}/{targetNoteCount}
                 </span>
               )}
@@ -1037,7 +1037,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                       cardClasses =
                         'bg-[#F43F5E]/16 border-[#F43F5E] text-[#F8F6F1] shadow-[0_6px_16px_-8px_rgba(244,63,94,0.45)]';
                     } else {
-                      cardClasses = 'bg-[#0B1221]/60 border-[#F8F6F1]/6 text-[#64748B]';
+                      cardClasses = 'bg-[#090D16]/60 border-white/6 text-[#64748B]';
                     }
                   }
 
@@ -1057,7 +1057,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                                 ? 'bg-[#10B981]/25 border-[#34D399]/60 text-[#34D399]'
                                 : feedback && isSelected && !feedback.isCorrect
                                   ? 'bg-[#F43F5E]/25 border-[#FB7185]/60 text-[#FB7185]'
-                                  : 'bg-[#0B1221]/80 border-[#F59E0B]/30 text-[#FCD34D]'
+                                  : 'bg-[#0A0F1A]/85 border-[#E2C07D]/32 text-[#F2DCAC]'
                             }`}
                           >
                             {opt.letter}
@@ -1108,7 +1108,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                       {en ? 'Selected:' : 'Seçim:'}
                     </span>
                     {selectedNotes.length > 0 ? (
-                      <span className="font-mono font-medium text-[#FCD34D]">
+                      <span className="font-mono font-medium text-[#F2DCAC]">
                         {selectedNotes.map((m) => midiToSolfege(m, true, lang)).join(' · ')}
                       </span>
                     ) : (
@@ -1189,29 +1189,29 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
               </div>
             )}
 
-            {/* Compact Zero-Scroll Inline Post-Answer Feedback Banner */}
+            {/* Compact Post-Answer Feedback Banner */}
             {feedback && (
               <div
-                className={`shrink-0 rounded-xl border px-3 py-2 flex items-center justify-between gap-2 ${
+                className={`shrink-0 landscape:mt-auto rounded-xl border px-3 py-2.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 ${
                   feedback.isCorrect
                     ? 'bg-[#10B981]/12 border-[#10B981]/45'
-                    : 'bg-[#F59E0B]/12 border-[#F59E0B]/45'
+                    : 'bg-[#E2C07D]/12 border-[#E2C07D]/42'
                 }`}
               >
-                <div className="min-w-0 space-y-0.5">
+                <div className="min-w-0 flex-1 space-y-0.5">
                   <div
-                    className={`inline-flex items-center gap-1.5 text-[clamp(0.72rem,1.65vh,0.85rem)] font-semibold ${
-                      feedback.isCorrect ? 'text-[#34D399]' : 'text-[#FCD34D]'
+                    className={`inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold ${
+                      feedback.isCorrect ? 'text-[#34D399]' : 'text-[#F2DCAC]'
                     }`}
                   >
                     {feedback.isCorrect ? (
-                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                      <CheckCircle2 className="w-4 h-4 shrink-0" />
                     ) : (
-                      <HelpCircle className="w-3.5 h-3.5 shrink-0" />
+                      <HelpCircle className="w-4 h-4 shrink-0" />
                     )}
-                    <span className="truncate">{feedback.headline}</span>
+                    <span>{feedback.headline}</span>
                   </div>
-                  <p className="text-[clamp(0.65rem,1.45vh,0.78rem)] text-[#CBD5E1] leading-snug line-clamp-2">
+                  <p className="text-xs text-[#CBD5E1] leading-relaxed">
                     {feedback.detail}
                   </p>
                 </div>
@@ -1221,9 +1221,9 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                     <button
                       type="button"
                       onClick={onRetryQuestion}
-                      className="btn-surface min-h-[38px] px-2.5 sm:px-3 py-1.5 rounded-xl text-[clamp(0.7rem,1.6vh,0.82rem)] text-[#F8F6F1] hover:border-[#F59E0B]/45 inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0"
+                      className="btn-surface min-h-[38px] px-2.5 sm:px-3 py-1.5 rounded-xl text-[clamp(0.7rem,1.6vh,0.82rem)] text-[#F8F6F1] hover:border-[#E2C07D]/45 inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0"
                     >
-                      <RotateCcw className="w-3.5 h-3.5 text-[#F59E0B]" />
+                      <RotateCcw className="w-3.5 h-3.5 text-[#E2C07D]" />
                       <span>{en ? 'Try Again' : 'Tekrar Dene'}</span>
                     </button>
                   )}

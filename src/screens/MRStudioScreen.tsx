@@ -162,7 +162,7 @@ export const MRStudioScreen: React.FC<MRStudioScreenProps> = ({
     <section
       ref={overlayRef}
       aria-label={en ? 'MİYO Quest 3S MR Conservatory Tabletop' : 'MİYO Quest 3S MR Konservatuvar Masası'}
-      className="relative w-full h-[calc(100dvh-124px-env(safe-area-inset-top)-env(safe-area-inset-bottom))] sm:h-[calc(100dvh-136px)] mland:h-[calc(100dvh-58px-env(safe-area-inset-top))] min-h-[300px] sm:min-h-[440px] mland:min-h-[240px] rounded-2xl overflow-hidden border border-[#F8F6F1]/10 bg-[#0B1221]"
+      className="relative w-full h-[calc(100dvh-124px-env(safe-area-inset-top)-env(safe-area-inset-bottom))] sm:h-[calc(100dvh-136px)] mland:h-[calc(100dvh-58px-env(safe-area-inset-top))] min-h-[300px] sm:min-h-[440px] mland:min-h-[240px] rounded-2xl overflow-hidden border border-white/10 bg-[#070B13]"
     >
       {/* Isolated WebGL / WebXR Canvas Container */}
       <div ref={canvasMountRef} className="absolute inset-0 w-full h-full touch-none" />
@@ -213,7 +213,7 @@ export const MRStudioScreen: React.FC<MRStudioScreenProps> = ({
                 ? 'bg-[#881337]/92 border-[#FB7185]/70 text-white'
                 : snapshot?.isXRSupported
                   ? 'bg-[#E2C07D] border-[#FEF3C7]/70 text-[#090D16]'
-                  : 'bg-[#0F172A]/92 border-[#E2C07D]/40 text-[#F8FAFC]'
+                  : 'bg-[#0A0F1A]/92 border-[#E2C07D]/40 text-[#F8FAFC]'
             }`}
           >
             <Glasses className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
@@ -247,14 +247,14 @@ export const MRStudioScreen: React.FC<MRStudioScreenProps> = ({
 
       {/* VR Exam Completion Banner (unlocks next level in BOTH VR and 2D app!) */}
       {snapshot?.examFinished && (
-        <div className="pointer-events-auto absolute top-14 sm:top-16 left-1/2 -translate-x-1/2 z-30 w-[min(420px,calc(100%-1.5rem))] p-3.5 rounded-2xl bg-[#0B1221]/96 border border-[#F59E0B]/60 shadow-2xl space-y-2.5">
+        <div className="pointer-events-auto absolute top-14 sm:top-16 left-1/2 -translate-x-1/2 z-30 w-[min(420px,calc(100%-1.5rem))] p-3.5 rounded-2xl bg-[#0B0F1A]/96 border border-[#E2C07D]/55 shadow-2xl space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Award
-                className={`w-5 h-5 ${snapshot.examPassed ? 'text-[#34D399]' : 'text-[#F59E0B]'}`}
+                className={`w-5 h-5 ${snapshot.examPassed ? 'text-[#34D399]' : 'text-[#E2C07D]'}`}
               />
               <div>
-                <div className="text-xs font-mono uppercase tracking-wider text-[#F59E0B]">
+                <div className="text-xs font-mono uppercase tracking-wider text-[#E2C07D]">
                   {en ? 'Level Exam Completed' : 'Bölüm Sonu Testi Tamamlandı'}
                 </div>
                 <div className="text-sm font-semibold text-[#F8F6F1]">
@@ -267,7 +267,7 @@ export const MRStudioScreen: React.FC<MRStudioScreenProps> = ({
               className={`px-2 py-0.5 rounded-lg text-[11px] font-semibold border ${
                 snapshot.examPassed
                   ? 'bg-[#10B981]/20 border-[#34D399]/50 text-[#6EE7B7]'
-                  : 'bg-[#F59E0B]/20 border-[#F59E0B]/50 text-[#FCD34D]'
+                  : 'bg-[#E2C07D]/18 border-[#E2C07D]/50 text-[#F2DCAC]'
               }`}
             >
               {snapshot.examPassed
@@ -300,7 +300,7 @@ export const MRStudioScreen: React.FC<MRStudioScreenProps> = ({
             <button
               type="button"
               onClick={() => sceneRef.current?.setMode('practice')}
-              className="min-h-[34px] px-3 rounded-xl bg-[#152036] border border-[#F8F6F1]/14 text-xs text-[#CBD5E1]"
+              className="min-h-[34px] px-3 rounded-xl bg-[#181F2E] border border-white/12 text-xs text-[#CBD5E1]"
             >
               {en ? 'Back to Practice' : 'Egzersize Dön'}
             </button>
@@ -310,7 +310,7 @@ export const MRStudioScreen: React.FC<MRStudioScreenProps> = ({
                 onClick={() =>
                   sceneRef.current?.selectExercise(snapshot.examNewlyUnlockedLevel!, true, 'practice')
                 }
-                className="min-h-[34px] px-3.5 rounded-xl bg-[#F59E0B] text-[#0F172A] text-xs font-semibold"
+                className="min-h-[34px] px-3.5 rounded-xl bg-[#E2C07D] text-[#080B12] text-xs font-semibold"
               >
                 {en
                   ? `Go to Level ${String(snapshot.examNewlyUnlockedLevel).padStart(2, '0')}`
@@ -320,7 +320,7 @@ export const MRStudioScreen: React.FC<MRStudioScreenProps> = ({
               <button
                 type="button"
                 onClick={() => sceneRef.current?.setMode('exam')}
-                className="min-h-[34px] px-3.5 rounded-xl bg-[#F59E0B] text-[#0F172A] text-xs font-semibold"
+                className="min-h-[34px] px-3.5 rounded-xl bg-[#E2C07D] text-[#080B12] text-xs font-semibold"
               >
                 {en ? 'Retake Exam' : 'Testi Tekrarla'}
               </button>
@@ -331,7 +331,7 @@ export const MRStudioScreen: React.FC<MRStudioScreenProps> = ({
 
       {/* Placement Mode Instruction (Table Desk OR Giant Wall Whiteboard) */}
       {(snapshot?.isPlacementMode || snapshot?.isBoardPlacementMode) && (
-        <div className="pointer-events-none absolute top-14 sm:top-16 left-1/2 -translate-x-1/2 z-20 max-w-[92%] px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-[#78350F]/95 border border-[#F59E0B] text-[11px] sm:text-xs font-medium text-[#FEF3C7] text-center">
+        <div className="pointer-events-none absolute top-14 sm:top-16 left-1/2 -translate-x-1/2 z-20 max-w-[92%] px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-[#181510]/95 border border-[#E2C07D]/70 text-[11px] sm:text-xs font-medium text-[#FAF0D7] text-center">
           {snapshot.isBoardPlacementMode
             ? snapshot.isXRSessionActive
               ? en
@@ -352,9 +352,9 @@ export const MRStudioScreen: React.FC<MRStudioScreenProps> = ({
 
       {/* Optional Quest 3S Bare-Hand Guide Drawer */}
       {showQuestGuide && (
-        <div className="absolute top-14 sm:top-16 right-2 sm:right-3 z-30 w-[min(360px,calc(100%-1rem))] max-h-[calc(100%-5rem)] overflow-y-auto p-3.5 sm:p-4 rounded-2xl bg-[#0F172A]/96 border border-[#F59E0B]/35 text-xs text-[#E2E8F0] space-y-2.5 shadow-2xl">
+        <div className="absolute top-14 sm:top-16 right-2 sm:right-3 z-30 w-[min(360px,calc(100%-1rem))] max-h-[calc(100%-5rem)] overflow-y-auto p-3.5 sm:p-4 rounded-2xl bg-[#0B0F1A]/96 border border-[#E2C07D]/35 text-xs text-[#E2E8F0] space-y-2.5 shadow-2xl">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 font-semibold text-[#FCD34D]">
+            <div className="flex items-center gap-1.5 font-semibold text-[#F2DCAC]">
               <Hand className="w-4 h-4" />
               <span>
                 {en ? 'Controller-Free Quest 3S MR' : 'Kumandasız El Takibiyle Quest 3S MR'}

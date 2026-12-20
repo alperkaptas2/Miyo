@@ -48,7 +48,7 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
       {showGuide &&
         createPortal(
           <div
-            className="fixed inset-0 z-[60] flex items-center justify-center bg-[#040812]/75 backdrop-blur-md p-3 sm:p-4 pl-safe pr-safe"
+            className="fixed inset-0 z-[60] flex items-center justify-center bg-[#04060B]/78 backdrop-blur-md p-3 sm:p-4 pl-safe pr-safe"
             role="dialog"
             aria-modal="true"
             aria-labelledby="pwa-guide-title"
@@ -60,7 +60,7 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
             >
             <div className="flex items-start justify-between gap-4">
               <div>
-                <div className="text-xs font-medium text-[#FBBF24]">
+                <div className="text-xs font-medium text-[#E2C07D]">
                   {en ? 'Offline & Fullscreen' : 'Çevrimdışı & Tam Ekran'}
                 </div>
                 <h3
@@ -134,12 +134,12 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
                     <>
                       Publish the app to a public URL and generate an Android{' '}
                       <span className="font-mono text-[#F8F6F1]">.apk</span> package in one click via{' '}
-                      <span className="font-mono text-[#FCD34D]">pwabuilder.com</span>.
+                      <span className="font-mono text-[#F2DCAC]">pwabuilder.com</span>.
                     </>
                   ) : (
                     <>
                       Uygulamayı herkese açık bir adrese yayınlayıp{' '}
-                      <span className="font-mono text-[#FCD34D]">pwabuilder.com</span> üzerinden tek tıkla Android{' '}
+                      <span className="font-mono text-[#F2DCAC]">pwabuilder.com</span> üzerinden tek tıkla Android{' '}
                       <span className="font-mono text-[#F8F6F1]">.apk</span> paketi üretebilirsin.
                     </>
                   )}
@@ -173,9 +173,9 @@ export const OfflineIndicator: React.FC = () => {
     <div
       role="status"
       title={en ? 'Offline Mode · Piano and exercises are active' : 'Çevrimdışı Mod · Piyano ve egzersizler aktif'}
-      className="inline-flex items-center gap-1.5 min-h-[38px] px-2.5 rounded-xl bg-[#F59E0B]/16 border border-[#F59E0B]/45 text-xs font-medium text-[#FCD34D] whitespace-nowrap"
+      className="inline-flex items-center gap-1.5 min-h-[38px] px-2.5 rounded-xl bg-[#E2C07D]/14 border border-[#E2C07D]/40 text-xs font-medium text-[#F2DCAC] whitespace-nowrap"
     >
-      <WifiOff className="w-3.5 h-3.5 text-[#F59E0B] shrink-0" />
+      <WifiOff className="w-3.5 h-3.5 text-[#E2C07D] shrink-0" />
       <span>{en ? 'Offline' : 'Çevrimdışı'}</span>
       <span className="hidden md:inline">{en ? 'Mode' : 'Mod'}</span>
     </div>

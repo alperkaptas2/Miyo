@@ -124,7 +124,7 @@ export const StatsScreen: React.FC<StatsScreenProps> = ({
           <div className="text-[11px] text-[#94A3B8]">
             {en ? 'Overall Accuracy' : 'Genel Doğruluk'}
           </div>
-          <div className="mt-1 sm:mt-1.5 text-xl sm:text-3xl mland:text-xl font-semibold font-mono tabular-nums text-[#FBBF24]">
+          <div className="mt-1 sm:mt-1.5 text-xl sm:text-3xl mland:text-xl font-semibold font-mono tabular-nums text-[#E2C07D]">
             {progress.totalAnswered > 0 ? formatPercent(accuracy, lang) : '—'}
           </div>
           <div className="text-[11px] text-[#64748B] mt-0.5">
@@ -190,12 +190,12 @@ export const StatsScreen: React.FC<StatsScreenProps> = ({
                           : 'Henüz yok'}
                     </span>
                   </div>
-                  <div className="h-2 w-full rounded-full bg-[#090F1E] overflow-hidden">
+                  <div className="h-2 w-full rounded-full bg-[#070B13] border border-white/5 overflow-hidden">
                     <div
                       className={`h-full rounded-full transition-all duration-300 ${
                         pct >= 80
                           ? 'bg-gradient-to-r from-[#10B981] to-[#34D399]'
-                          : 'bg-gradient-to-r from-[#D97706] to-[#FBBF24]'
+                          : 'bg-gradient-to-r from-[#A68342] to-[#E2C07D]'
                       }`}
                       style={{ width: `${stat.attempts > 0 ? Math.max(4, pct) : 0}%` }}
                     />
@@ -233,7 +233,7 @@ export const StatsScreen: React.FC<StatsScreenProps> = ({
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 text-xs text-[#94A3B8]">
-                      <span className="font-mono text-[#F59E0B]">{lvl.numberLabel}</span>
+                      <span className="font-mono text-[#E2C07D]">{lvl.numberLabel}</span>
                       <span aria-hidden="true" className="text-[#475569]">
                         ·
                       </span>
@@ -256,7 +256,7 @@ export const StatsScreen: React.FC<StatsScreenProps> = ({
                       <div className="inline-flex items-center gap-1.5 text-xs font-mono tabular-nums text-[#CBD5E1]">
                         {lp.examAttempts > 0 ? (
                           <>
-                            <Award className="w-3.5 h-3.5 text-[#F59E0B]" />
+                            <Award className="w-3.5 h-3.5 text-[#E2C07D]" />
                             <span>
                               {en ? 'Best:' : 'En iyi:'} {lp.bestExamScore}/{lvl.examQuestionCount}
                             </span>

@@ -60,7 +60,7 @@ const CircularNodeRing: React.FC<{
             cy="24"
             r={r}
             fill="none"
-            stroke={passed ? '#34D399' : '#F59E0B'}
+            stroke={passed ? '#34D399' : '#E2C07D'}
             strokeWidth="3.2"
             strokeLinecap="round"
             strokeDasharray={circ}
@@ -74,10 +74,10 @@ const CircularNodeRing: React.FC<{
           passed
             ? 'bg-[#10B981]/18 text-[#34D399]'
             : active
-              ? 'bg-[#F59E0B]/18 text-[#FCD34D]'
+              ? 'bg-[#E2C07D]/16 text-[#F2DCAC]'
               : locked
-                ? 'bg-[#0B1221] text-[#475569]'
-                : 'bg-[#131D33] text-[#CBD5E1]'
+                ? 'bg-[#080C15] text-[#475569]'
+                : 'bg-[#131926] text-[#CBD5E1]'
         }`}
       >
         {passed ? (
@@ -153,7 +153,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         <section className="mland:col-span-5 lg:col-span-5 card-atelier-active rounded-[22px] sm:rounded-[26px] p-4 sm:p-5 mland:p-3.5 flex flex-col justify-between gap-3 sm:gap-4 mland:gap-2.5">
           <div className="flex items-start justify-between gap-2.5 sm:gap-3">
             <div className="space-y-0.5 sm:space-y-1 min-w-0">
-              <div className="text-[10.5px] sm:text-[11px] font-mono uppercase tracking-[0.12em] text-[#F59E0B] font-semibold">
+              <div className="text-[10.5px] sm:text-[11px] font-mono uppercase tracking-[0.12em] text-[#E2C07D] font-semibold">
                 {en ? 'Next Level' : 'Sıradaki Kademe'} · {activeRecommendedLevel.numberLabel}
               </div>
               <h1 className="font-editorial text-lg sm:text-2xl mland:text-lg font-semibold text-[#F8F6F1] leading-snug truncate">
@@ -189,7 +189,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           <h2 className="text-xs sm:text-sm font-semibold text-[#CBD5E1] tracking-wide uppercase">
             {en ? 'Quick Workshops' : 'Hızlı Atölyeler'}
           </h2>
-          <span className="text-[11px] font-mono text-[#F59E0B]">
+          <span className="text-[11px] font-mono text-[#E2C07D]">
             {en ? 'Open Access' : 'Doğrudan Açık'}
           </span>
         </div>
@@ -236,10 +236,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 key={level.id}
                 type="button"
                 onClick={() => handleOpenLevel(level)}
-                className="m3-card-press card-atelier hover:border-[#F59E0B]/40 rounded-[20px] sm:rounded-[22px] p-3.5 sm:p-5 mland:p-3 text-left flex flex-col justify-between gap-2.5 sm:gap-3.5 mland:gap-2"
+                className="m3-card-press card-atelier hover:border-[#E2C07D]/40 rounded-[20px] sm:rounded-[22px] p-3.5 sm:p-5 mland:p-3 text-left flex flex-col justify-between gap-2.5 sm:gap-3.5 mland:gap-2"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <div className="w-9 h-9 sm:w-11 sm:h-11 mland:w-9 mland:h-9 rounded-xl sm:rounded-2xl bg-[#F59E0B]/14 border border-[#F59E0B]/30 flex items-center justify-center text-[#FCD34D]">
+                  <div className="w-9 h-9 sm:w-11 sm:h-11 mland:w-9 mland:h-9 rounded-xl sm:rounded-2xl bg-[#E2C07D]/12 border border-[#E2C07D]/28 flex items-center justify-center text-[#F2DCAC]">
                     {isNoteReading ? (
                       <TrebleClefIcon className="w-4 h-4 sm:w-5 sm:h-5" />
                     ) : isRhythm ? (
@@ -260,7 +260,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 </div>
 
                 <div>
-                  <div className="text-[10.5px] sm:text-[11px] font-mono text-[#F59E0B]">{level.numberLabel}</div>
+                  <div className="text-[10.5px] sm:text-[11px] font-mono text-[#E2C07D]">{level.numberLabel}</div>
                   <div className="font-editorial text-[15px] sm:text-lg mland:text-sm font-semibold text-[#F8F6F1] leading-snug mt-0.5 truncate">
                     {shortTitle}
                   </div>
@@ -293,7 +293,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           {/* Vertical Path Connector Spine (Portrait & Desktop single-column path) */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute left-[35px] sm:left-[39px] top-10 bottom-10 w-[2px] bg-gradient-to-b from-[#F59E0B]/40 via-[#334155]/45 to-[#1E293B]/30 mland:hidden lg:block"
+            className="pointer-events-none absolute left-[35px] sm:left-[39px] top-10 bottom-10 w-[2px] bg-gradient-to-b from-[#E2C07D]/40 via-[#334155]/45 to-[#181F2E]/30 mland:hidden lg:block"
           />
 
           {sequentialLevels.map((level) => {
@@ -320,7 +320,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   isCurrent
                     ? 'm3-card-press card-atelier-active'
                     : isUnlocked
-                      ? 'm3-card-press card-atelier hover:border-[#F59E0B]/30'
+                      ? 'm3-card-press card-atelier hover:border-[#E2C07D]/30'
                       : 'card-recessed opacity-65 cursor-not-allowed'
                 }`}
               >
@@ -334,7 +334,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5 text-[11px] font-mono">
-                    <span className={isUnlocked ? 'text-[#F59E0B] font-semibold' : 'text-[#64748B]'}>
+                    <span className={isUnlocked ? 'text-[#E2C07D] font-semibold' : 'text-[#64748B]'}>
                       {level.numberLabel}
                     </span>
                     <span aria-hidden="true" className="text-[#475569]">
@@ -345,7 +345,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                         {en ? 'Passed' : 'Geçildi'} ({lp.bestExamScore}/{level.examQuestionCount})
                       </span>
                     ) : isCurrent ? (
-                      <span className="text-[#FCD34D] font-sans font-medium">
+                      <span className="text-[#F2DCAC] font-sans font-medium">
                         {en ? 'Active Level' : 'Aktif Kademe'}
                       </span>
                     ) : isUnlocked ? (
@@ -394,22 +394,22 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       {sheetLevel &&
         createPortal(
           <div
-            className="fixed inset-0 z-[60] flex items-end mland:items-center sm:items-center justify-center bg-[#040812]/74 backdrop-blur-sm sm:p-4 mland:p-3 pl-safe pr-safe"
+            className="fixed inset-0 z-[60] flex items-end mland:items-center sm:items-center justify-center bg-[#04060B]/78 backdrop-blur-sm sm:p-4 mland:p-3 pl-safe pr-safe"
             role="dialog"
             aria-modal="true"
             aria-labelledby="level-sheet-title"
             onClick={() => setSheetLevelId(null)}
           >
             <div
-              className="animate-sheet-up w-full sm:max-w-md mland:max-w-lg max-h-[88dvh] overflow-y-auto bg-[#121C32] border-t mland:border sm:border border-[#F8F6F1]/14 rounded-t-[26px] mland:rounded-[24px] sm:rounded-[28px] p-5 sm:p-6 mland:p-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] mland:pb-4 sm:pb-6 shadow-[0_-18px_48px_rgba(2,6,23,0.9)] space-y-4 sm:space-y-5 mland:space-y-3"
+              className="animate-sheet-up w-full sm:max-w-md mland:max-w-lg max-h-[88dvh] overflow-y-auto bg-[#111622]/96 backdrop-blur-2xl border-t mland:border sm:border border-white/12 rounded-t-[26px] mland:rounded-[24px] sm:rounded-[28px] p-5 sm:p-6 mland:p-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] mland:pb-4 sm:pb-6 shadow-[0_-18px_48px_rgba(2,4,10,0.92)] space-y-4 sm:space-y-5 mland:space-y-3"
               onClick={(e) => e.stopPropagation()}
             >
               {/* Material 3 Drag Handle */}
-              <div className="w-10 h-1.5 rounded-full bg-[#475569]/65 mx-auto sm:hidden mland:hidden" />
+              <div className="w-10 h-1.5 rounded-full bg-white/20 mx-auto sm:hidden mland:hidden" />
 
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2 text-xs font-mono text-[#F59E0B] font-semibold">
+                  <div className="flex items-center gap-2 text-xs font-mono text-[#E2C07D] font-semibold">
                     <span>{sheetLevel.numberLabel}</span>
                     {progress.levels[sheetLevel.id].bestExamScore > 0 && (
                       <>
@@ -417,7 +417,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                           ·
                         </span>
                         <span className="inline-flex items-center gap-1 text-[#CBD5E1] font-normal">
-                          <Award className="w-3.5 h-3.5 text-[#F59E0B]" />
+                          <Award className="w-3.5 h-3.5 text-[#E2C07D]" />
                           {en ? 'Best:' : 'En İyi:'} {progress.levels[sheetLevel.id].bestExamScore}/
                           {sheetLevel.examQuestionCount}
                         </span>
@@ -436,7 +436,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   type="button"
                   onClick={() => setSheetLevelId(null)}
                   aria-label={en ? 'Close' : 'Kapat'}
-                  className="min-h-[40px] min-w-[40px] rounded-full bg-[#1B2845] text-[#CBD5E1] flex items-center justify-center active:scale-90 transition-transform shrink-0"
+                  className="min-h-[40px] min-w-[40px] rounded-full bg-[#181F2E] border border-white/10 text-[#CBD5E1] flex items-center justify-center active:scale-90 transition-transform shrink-0"
                 >
                   <X className="w-4 h-4" />
                 </button>

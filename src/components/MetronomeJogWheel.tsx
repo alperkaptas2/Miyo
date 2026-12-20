@@ -199,7 +199,7 @@ export const MetronomeJogWheel: React.FC<MetronomeJogWheelProps> = ({
         <path
           d="M 40 26 A 104 104 0 0 1 180 26"
           fill="none"
-          stroke={isDragging ? '#FBBF24' : 'rgba(248, 246, 241, 0.34)'}
+          stroke={isDragging ? '#E2C07D' : 'rgba(248, 246, 241, 0.34)'}
           strokeWidth="1.45"
           strokeLinecap="round"
           className="transition-colors duration-200"
@@ -208,7 +208,7 @@ export const MetronomeJogWheel: React.FC<MetronomeJogWheelProps> = ({
         <path
           d="M 46 19.5 L 38.5 26.2 L 47.8 29.2"
           fill="none"
-          stroke={isDragging ? '#FBBF24' : 'rgba(248, 246, 241, 0.42)'}
+          stroke={isDragging ? '#E2C07D' : 'rgba(248, 246, 241, 0.42)'}
           strokeWidth="1.45"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -218,7 +218,7 @@ export const MetronomeJogWheel: React.FC<MetronomeJogWheelProps> = ({
         <path
           d="M 174 19.5 L 181.5 26.2 L 172.2 29.2"
           fill="none"
-          stroke={isDragging ? '#FBBF24' : 'rgba(248, 246, 241, 0.42)'}
+          stroke={isDragging ? '#E2C07D' : 'rgba(248, 246, 241, 0.42)'}
           strokeWidth="1.45"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -242,7 +242,7 @@ export const MetronomeJogWheel: React.FC<MetronomeJogWheelProps> = ({
         onPointerCancel={finishDrag}
         onWheel={handleWheel}
         onKeyDown={handleKeyDown}
-        className={`relative w-[clamp(140px,26vh,232px)] h-[clamp(140px,26vh,232px)] landscape:w-[clamp(132px,44vh,236px)] landscape:h-[clamp(132px,44vh,236px)] max-h-[32vh] landscape:max-h-[54vh] aspect-square rounded-full touch-none focus-visible:outline-2 focus-visible:outline-[#F59E0B] focus-visible:outline-offset-4 ${
+        className={`relative w-[clamp(140px,26vh,232px)] h-[clamp(140px,26vh,232px)] landscape:w-[clamp(132px,44vh,236px)] landscape:h-[clamp(132px,44vh,236px)] max-h-[32vh] landscape:max-h-[54vh] aspect-square rounded-full touch-none focus-visible:outline-2 focus-visible:outline-[#E2C07D] focus-visible:outline-offset-4 ${
           isDragging ? 'cursor-grabbing' : 'cursor-grab'
         }`}
       >
@@ -253,35 +253,35 @@ export const MetronomeJogWheel: React.FC<MetronomeJogWheelProps> = ({
           className={`pointer-events-none absolute -inset-2 rounded-full transition-opacity duration-200 ${
             isPlaying
               ? isStrongBeat
-                ? 'opacity-90 bg-[radial-gradient(circle,rgba(245,158,11,0.28)_0%,rgba(245,158,11,0.06)_56%,transparent_74%)]'
-                : 'opacity-55 bg-[radial-gradient(circle,rgba(245,158,11,0.16)_0%,transparent_70%)]'
+                ? 'opacity-90 bg-[radial-gradient(circle,rgba(226,192,125,0.26)_0%,rgba(226,192,125,0.06)_56%,transparent_74%)]'
+                : 'opacity-55 bg-[radial-gradient(circle,rgba(226,192,125,0.14)_0%,transparent_70%)]'
               : isDragging
-                ? 'opacity-70 bg-[radial-gradient(circle,rgba(245,158,11,0.18)_0%,transparent_72%)]'
+                ? 'opacity-70 bg-[radial-gradient(circle,rgba(226,192,125,0.16)_0%,transparent_72%)]'
                 : 'opacity-0'
           }`}
         />
 
-        <svg viewBox="0 0 280 280" className="w-full h-full overflow-visible drop-shadow-[0_20px_34px_rgba(2,6,23,0.78)]">
+        <svg viewBox="0 0 280 280" className="w-full h-full overflow-visible drop-shadow-[0_20px_34px_rgba(2,4,10,0.82)]">
           <defs>
-            {/* Outer brushed nocturnal bezel */}
+            {/* Outer brushed obsidian-graphite bezel */}
             <radialGradient id={`${uid}-bezel`} cx="35%" cy="25%" r="78%">
-              <stop offset="0%" stopColor="#263759" />
-              <stop offset="55%" stopColor="#152036" />
-              <stop offset="100%" stopColor="#0B1221" />
+              <stop offset="0%" stopColor="#242B3B" />
+              <stop offset="55%" stopColor="#131824" />
+              <stop offset="100%" stopColor="#070A12" />
             </radialGradient>
 
             {/* Recessed tactile jog surface with brushed concentric metallic feel */}
             <radialGradient id={`${uid}-face`} cx="42%" cy="32%" r="72%">
-              <stop offset="0%" stopColor="#1E2D4B" />
-              <stop offset="58%" stopColor="#121C32" />
-              <stop offset="100%" stopColor="#0A101E" />
+              <stop offset="0%" stopColor="#1A2130" />
+              <stop offset="58%" stopColor="#101521" />
+              <stop offset="100%" stopColor="#070A11" />
             </radialGradient>
 
-            {/* Subtle champagne-gold metallic specular rim */}
+            {/* Subtle satin champagne titanium specular rim */}
             <linearGradient id={`${uid}-goldRim`} x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="rgba(253, 230, 138, 0.45)" />
-              <stop offset="45%" stopColor="rgba(245, 158, 11, 0.14)" />
-              <stop offset="100%" stopColor="rgba(248, 246, 241, 0.08)" />
+              <stop offset="0%" stopColor="rgba(242, 220, 172, 0.44)" />
+              <stop offset="45%" stopColor="rgba(226, 192, 125, 0.14)" />
+              <stop offset="100%" stopColor="rgba(255, 255, 255, 0.08)" />
             </linearGradient>
 
             {/* Glow filter for the active indicator dot */}
@@ -300,17 +300,17 @@ export const MetronomeJogWheel: React.FC<MetronomeJogWheelProps> = ({
             cy="140"
             r="128"
             fill={`url(#${uid}-bezel)`}
-            stroke={isDragging ? 'rgba(245, 158, 11, 0.52)' : 'rgba(248, 246, 241, 0.12)'}
+            stroke={isDragging ? 'rgba(226, 192, 125, 0.55)' : 'rgba(255, 255, 255, 0.12)'}
             strokeWidth="1.5"
           />
 
-          {/* Subtle Inner Tempo Range Arc (tracks 20-300 BPM softly in champagne gold) */}
+          {/* Subtle Inner Tempo Range Arc (tracks 20-300 BPM softly in satin champagne) */}
           <circle
             cx="140"
             cy="140"
             r={ringRadius}
             fill="none"
-            stroke="rgba(248, 246, 241, 0.06)"
+            stroke="rgba(255, 255, 255, 0.06)"
             strokeWidth="2.5"
           />
           <circle
@@ -318,8 +318,8 @@ export const MetronomeJogWheel: React.FC<MetronomeJogWheelProps> = ({
             cy="140"
             r={ringRadius}
             fill="none"
-            stroke="#F59E0B"
-            strokeOpacity={isDragging || isPlaying ? 0.85 : 0.48}
+            stroke="#E2C07D"
+            strokeOpacity={isDragging || isPlaying ? 0.88 : 0.48}
             strokeWidth="2.6"
             strokeLinecap="round"
             strokeDasharray={ringCircumference}
@@ -327,7 +327,7 @@ export const MetronomeJogWheel: React.FC<MetronomeJogWheelProps> = ({
             transform="rotate(-90 140 140)"
           />
 
-          {/* Rotating Knurled Ticks + Brushed Dial Face + Gold Indicator Dot */}
+          {/* Rotating Knurled Ticks + Brushed Dial Face + Champagne Indicator Dot */}
           <g transform={`rotate(${dialAngle} 140 140)`}>
             {/* Knurled Perimeter Tick Marks */}
             {ticks.map((t, idx) => (
@@ -340,7 +340,7 @@ export const MetronomeJogWheel: React.FC<MetronomeJogWheelProps> = ({
                 stroke={
                   t.isMajor
                     ? isDragging
-                      ? 'rgba(253, 230, 138, 0.68)'
+                      ? 'rgba(242, 220, 172, 0.72)'
                       : 'rgba(248, 246, 241, 0.34)'
                     : 'rgba(148, 163, 184, 0.22)'
                 }
@@ -377,34 +377,34 @@ export const MetronomeJogWheel: React.FC<MetronomeJogWheelProps> = ({
               cx="140"
               cy="140"
               r="18"
-              fill="rgba(11, 18, 33, 0.65)"
-              stroke="rgba(248, 246, 241, 0.09)"
+              fill="rgba(7, 11, 19, 0.75)"
+              stroke="rgba(255, 255, 255, 0.09)"
               strokeWidth="1"
             />
             <circle
               cx="140"
               cy="140"
               r="4.5"
-              fill={isPlaying ? '#F59E0B' : 'rgba(248, 246, 241, 0.22)'}
+              fill={isPlaying ? '#E2C07D' : 'rgba(248, 246, 241, 0.22)'}
             />
 
-            {/* Tactile Finger Dimple & Champagne-Gold Indicator Dot */}
+            {/* Tactile Finger Dimple & Satin Champagne Indicator Dot */}
             <circle
               cx="140"
               cy="61"
               r="15"
-              fill="rgba(8, 13, 24, 0.62)"
-              stroke={isDragging ? 'rgba(251, 191, 36, 0.55)' : 'rgba(248, 246, 241, 0.11)'}
+              fill="rgba(6, 9, 16, 0.72)"
+              stroke={isDragging ? 'rgba(226, 192, 125, 0.6)' : 'rgba(255, 255, 255, 0.12)'}
               strokeWidth="1.1"
             />
             <circle
               cx="140"
               cy="61"
               r="5.5"
-              fill="#FBBF24"
+              fill="#E2C07D"
               filter={`url(#${uid}-dotGlow)`}
             />
-            <circle cx="138.4" cy="59.3" r="1.6" fill="#FEF3C7" opacity="0.88" />
+            <circle cx="138.4" cy="59.3" r="1.6" fill="#FAF0D7" opacity="0.9" />
           </g>
         </svg>
       </div>

@@ -98,10 +98,10 @@ export const InteractiveDictationStaff: React.FC<InteractiveDictationStaffProps>
           {hoverMidi !== null && !evaluated ? (
             <span>
               {en ? 'Note to place:' : 'İşaretlenecek ses:'}{' '}
-              <strong className="text-[#FBBF24]">{midiToSolfege(hoverMidi, true, lang)}</strong>
+              <strong className="text-[#F2DCAC]">{midiToSolfege(hoverMidi, true, lang)}</strong>
             </span>
           ) : (
-            <span className="text-[#94A3B8]">
+            <span className="text-[#8E9AB0]">
               {en
                 ? `Tap staff lines or spaces · ${filledCount}/${slotCount} notes`
                 : `Dizekteki çizgi veya aralıklara dokun · ${filledCount}/${slotCount} nota`}
@@ -110,12 +110,12 @@ export const InteractiveDictationStaff: React.FC<InteractiveDictationStaffProps>
         </div>
       </div>
 
-      {/* Interactive SVG Staff Canvas */}
+      {/* Interactive Obsidian Conservatory Staff Canvas */}
       <div className="w-full overflow-x-auto touch-pan-x">
-        <div className="min-w-[380px] sm:min-w-[460px] mland:min-w-0 card-recessed rounded-2xl px-2 sm:px-3 py-1.5 sm:py-2">
+        <div className="min-w-[380px] sm:min-w-[460px] mland:min-w-0 rounded-2xl bg-[#070B13]/55 border border-white/[0.06] px-1.5 sm:px-2.5 py-2">
           <svg
-            viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-            className="w-full h-[clamp(108px,18.5vh,184px)] landscape:h-[clamp(116px,30vh,196px)] max-h-[24vh] landscape:max-h-[38vh] select-none touch-manipulation"
+            viewBox={`10 4 ${svgWidth - 20} ${svgHeight - 8}`}
+            className="w-full h-[clamp(160px,27vh,248px)] landscape:h-[clamp(164px,38vh,260px)] select-none touch-manipulation"
             role="img"
             aria-label={en ? 'Interactive melodic dictation staff' : 'Etkileşimli ezgi diktesi dizeği'}
             onMouseLeave={() => setHoverCell(null)}
@@ -138,16 +138,16 @@ export const InteractiveDictationStaff: React.FC<InteractiveDictationStaffProps>
                     fill={
                       evaluated
                         ? isCorrectSlot
-                          ? 'rgba(16, 185, 129, 0.07)'
-                          : 'rgba(244, 63, 94, 0.07)'
+                          ? 'rgba(52, 211, 153, 0.11)'
+                          : 'rgba(251, 113, 133, 0.1)'
                         : isHoveredCol
-                          ? 'rgba(245, 158, 11, 0.07)'
-                          : 'rgba(248, 250, 252, 0.02)'
+                          ? 'rgba(226, 192, 125, 0.14)'
+                          : 'rgba(255, 255, 255, 0.025)'
                     }
                     stroke={
                       isHoveredCol
-                        ? 'rgba(245, 158, 11, 0.28)'
-                        : 'rgba(248, 250, 252, 0.05)'
+                        ? 'rgba(226, 192, 125, 0.5)'
+                        : 'rgba(255, 255, 255, 0.08)'
                     }
                     strokeWidth="1"
                   />
@@ -165,7 +165,7 @@ export const InteractiveDictationStaff: React.FC<InteractiveDictationStaffProps>
               );
             })}
 
-            {/* 5 Crisp Ivory Treble Staff Lines */}
+            {/* 5 Crisp Luminous Ivory Staff Lines */}
             {STAFF_LINE_STEPS.map((step) => {
               const y = getStepY(step);
               return (
@@ -175,9 +175,9 @@ export const InteractiveDictationStaff: React.FC<InteractiveDictationStaffProps>
                   y1={y}
                   x2={svgWidth - 18}
                   y2={y}
-                  stroke="#F8FAFC"
-                  strokeOpacity="0.28"
-                  strokeWidth="1.35"
+                  stroke="#E2E8F0"
+                  strokeOpacity="0.44"
+                  strokeWidth="1.4"
                 />
               );
             })}
@@ -188,8 +188,8 @@ export const InteractiveDictationStaff: React.FC<InteractiveDictationStaffProps>
               y1={getStepY(8)}
               x2="20"
               y2={getStepY(0)}
-              stroke="#F8FAFC"
-              strokeOpacity="0.4"
+              stroke="#F8F6F1"
+              strokeOpacity="0.68"
               strokeWidth="1.8"
             />
             <line
@@ -197,8 +197,8 @@ export const InteractiveDictationStaff: React.FC<InteractiveDictationStaffProps>
               y1={getStepY(8)}
               x2={svgWidth - 23}
               y2={getStepY(0)}
-              stroke="#F8FAFC"
-              strokeOpacity="0.3"
+              stroke="#F8F6F1"
+              strokeOpacity="0.52"
               strokeWidth="1.3"
             />
             <line
@@ -206,39 +206,39 @@ export const InteractiveDictationStaff: React.FC<InteractiveDictationStaffProps>
               y1={getStepY(8)}
               x2={svgWidth - 18}
               y2={getStepY(0)}
-              stroke="#F8FAFC"
-              strokeOpacity="0.5"
+              stroke="#F8F6F1"
+              strokeOpacity="0.9"
               strokeWidth="2.6"
             />
 
             {/* Vector-Engraved Treble or Bass Clef */}
             {activeClef === 'bass' ? (
               <g transform="translate(0, -16) scale(1.4167)" aria-hidden="true">
-                <circle cx="33.5" cy="68" r="5.1" fill="#F59E0B" fillOpacity="0.94" />
+                <circle cx="33.5" cy="68" r="5.1" fill="#F8F6F1" fillOpacity="0.96" />
                 <path
                   d="M 28.8 67.6 C 28.2 57.5, 38.2 54.0, 47.2 56.2 C 57.8 58.8, 61.2 71.5, 55.6 83.4 C 50.4 94.2, 39.0 101.2, 26.2 104.8 Q 24.8 105.0 25.4 103.5 C 36.4 98.8, 45.6 91.2, 49.2 81.4 C 53.0 71.2, 50.6 61.6, 43.8 59.6 C 37.6 57.8, 32.4 61.2, 32.8 67.2 Z"
-                  fill="#F59E0B"
-                  fillOpacity="0.94"
+                  fill="#F8F6F1"
+                  fillOpacity="0.96"
                 />
-                <circle cx="64.2" cy="62" r="2.75" fill="#F59E0B" fillOpacity="0.94" />
-                <circle cx="64.2" cy="74" r="2.75" fill="#F59E0B" fillOpacity="0.94" />
+                <circle cx="64.2" cy="62" r="2.75" fill="#F8F6F1" fillOpacity="0.96" />
+                <circle cx="64.2" cy="74" r="2.75" fill="#F8F6F1" fillOpacity="0.96" />
               </g>
             ) : (
               <g transform="translate(26, 22.71) scale(1.2143)" aria-hidden="true">
-                <TrebleClefStaffGlyph color="#F59E0B" opacity={0.94} />
+                <TrebleClefStaffGlyph color="#F8F6F1" opacity={0.96} />
               </g>
             )}
 
             {/* Ghost Hover Preview Note */}
             {hoverCell && !evaluated && (
-              <g pointerEvents="none" opacity="0.55">
+              <g pointerEvents="none" opacity="0.62">
                 {(hoverCell.step === -2 || hoverCell.step === 10) && (
                   <line
                     x1={getSlotCenterX(hoverCell.slot) - 16}
                     y1={getStepY(hoverCell.step)}
                     x2={getSlotCenterX(hoverCell.slot) + 16}
                     y2={getStepY(hoverCell.step)}
-                    stroke="#FBBF24"
+                    stroke="#E2C07D"
                     strokeWidth="1.5"
                   />
                 )}
@@ -249,7 +249,7 @@ export const InteractiveDictationStaff: React.FC<InteractiveDictationStaffProps>
                     textAnchor="middle"
                     fontSize="16"
                     fontWeight="600"
-                    fill="#FBBF24"
+                    fill="#F2DCAC"
                   >
                     {accidental === 'sharp' ? '♯' : '♭'}
                   </text>
@@ -260,7 +260,7 @@ export const InteractiveDictationStaff: React.FC<InteractiveDictationStaffProps>
                   rx="8.5"
                   ry="6.2"
                   transform={`rotate(-18 ${getSlotCenterX(hoverCell.slot)} ${getStepY(hoverCell.step)})`}
-                  fill="#F59E0B"
+                  fill="#E2C07D"
                 />
               </g>
             )}
@@ -281,15 +281,15 @@ export const InteractiveDictationStaff: React.FC<InteractiveDictationStaffProps>
 
               const userColor = evaluated
                 ? isMatch
-                  ? '#10B981'
-                  : '#F43F5E'
+                  ? '#34D399'
+                  : '#FB7185'
                 : userMidi !== null && playingNotes.includes(userMidi)
-                  ? '#FDE68A'
-                  : '#F59E0B';
+                  ? '#F2DCAC'
+                  : '#F8F6F1';
 
               return (
                 <g key={`notes-${slotIdx}`} pointerEvents="none">
-                  {/* Show true target note in amber outline beside missed user note */}
+                  {/* Show true target note in satin champagne outline beside missed user note */}
                   {evaluated && !isMatch && targetPos && (
                     <g>
                       {(targetPos.diatonicStep <= -2 || targetPos.diatonicStep >= 10) && (
@@ -298,7 +298,7 @@ export const InteractiveDictationStaff: React.FC<InteractiveDictationStaffProps>
                           y1={getStepY(targetPos.diatonicStep <= -2 ? -2 : 10)}
                           x2={cx + 12 + 14}
                           y2={getStepY(targetPos.diatonicStep <= -2 ? -2 : 10)}
-                          stroke="#FBBF24"
+                          stroke="#E2C07D"
                           strokeWidth="1.5"
                         />
                       )}
@@ -309,7 +309,7 @@ export const InteractiveDictationStaff: React.FC<InteractiveDictationStaffProps>
                           textAnchor="middle"
                           fontSize="14"
                           fontWeight="700"
-                          fill="#FBBF24"
+                          fill="#F2DCAC"
                         >
                           {targetPos.accidental === 'sharp' ? '♯' : '♭'}
                         </text>
@@ -320,8 +320,8 @@ export const InteractiveDictationStaff: React.FC<InteractiveDictationStaffProps>
                         rx="8"
                         ry="5.8"
                         transform={`rotate(-18 ${cx + 12} ${getStepY(targetPos.diatonicStep)})`}
-                        fill="rgba(245, 158, 11, 0.22)"
-                        stroke="#FBBF24"
+                        fill="rgba(226, 192, 125, 0.24)"
+                        stroke="#E2C07D"
                         strokeWidth="2"
                       />
                     </g>
@@ -336,8 +336,8 @@ export const InteractiveDictationStaff: React.FC<InteractiveDictationStaffProps>
                           y1={getStepY(userPos.diatonicStep <= -2 ? -2 : 10)}
                           x2={cx - (evaluated && !isMatch ? 10 : 0) + 15}
                           y2={getStepY(userPos.diatonicStep <= -2 ? -2 : 10)}
-                          stroke="#F8FAFC"
-                          strokeOpacity="0.6"
+                          stroke="#F8F6F1"
+                          strokeOpacity="0.72"
                           strokeWidth="1.5"
                         />
                       )}
@@ -395,10 +395,10 @@ export const InteractiveDictationStaff: React.FC<InteractiveDictationStaffProps>
                       evaluated
                         ? isMatch
                           ? '#34D399'
-                          : '#FBBF24'
+                          : '#F2DCAC'
                         : userPos
-                          ? '#FBBF24'
-                          : '#475569'
+                          ? '#F8F6F1'
+                          : '#64748B'
                     }
                     fontFamily="JetBrains Mono, monospace"
                   >
@@ -449,7 +449,7 @@ export const InteractiveDictationStaff: React.FC<InteractiveDictationStaffProps>
           onClick={onPlayUserMelody}
           className="btn-surface min-h-[42px] px-4 py-2 rounded-xl text-xs sm:text-sm inline-flex items-center gap-2 whitespace-nowrap"
         >
-          <Play className="w-3.5 h-3.5 text-[#F59E0B] fill-current" />
+          <Play className="w-3.5 h-3.5 text-[#E2C07D] fill-current" />
           <span>{en ? 'Play My Melody' : 'Yazdığımı Dinle'}</span>
         </button>
 
