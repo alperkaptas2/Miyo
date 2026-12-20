@@ -3525,11 +3525,20 @@ export class MiyoMRScene {
       this.updateEaselHeader(title, this.currentQuestion?.presentationBadge ?? (en ? 'Great!' : 'Harika!'));
     }
 
-    // Launch 3D Fireworks, 3D Pop-Up Stars, Confetti & Banner right above the desk & giant whiteboard!
-    const fireworkOrigin = this.getStaffPointInStageLocal(0, 0.14, 0.08).lerp(
-      new THREE.Vector3(0.04, 0.34, -0.35),
-      0.55
-    );
+    // Launch extravagant 3D Fireworks, Banner, Stars, Musical Notes & Confetti RIGHT IN FRONT OF THE USER'S EYES!
+    let fireworkOrigin: THREE.Vector3;
+    if (this.xrSession) {
+      this.camera.getWorldPosition(_vec3A);
+      this.camera.getWorldDirection(_vec3B);
+      // Place hero burst ~0.68m directly ahead of the user's gaze (vivid stereo depth right in front of the eyes)
+      _vec3C.copy(_vec3A).addScaledVector(_vec3B, 0.68);
+      _vec3C.y += 0.04;
+      this.stageRoot.updateWorldMatrix(true, false);
+      fireworkOrigin = this.stageRoot.worldToLocal(_vec3C.clone());
+    } else {
+      // Desktop 3D preview: foreground directly above the front-center of the desk close to the camera
+      fireworkOrigin = new THREE.Vector3(0.0, 0.3, 0.14);
+    }
     this.celebrationFX.triggerFullCelebration(fireworkOrigin, this.streakCount);
     this.emitSnapshot();
     return cancelApplause;

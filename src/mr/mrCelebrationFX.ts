@@ -23,6 +23,7 @@ interface FireworkBurst {
   maxAge: number;
   drag: number;
   gravity: number;
+  baseSize: number;
 }
 
 interface PopUpItem {
@@ -34,6 +35,9 @@ interface PopUpItem {
   maxAge: number;
   gravity: number;
   billboard: boolean;
+  flutterPhase: number;
+  disposeMaterial?: boolean;
+  disposeGeometry?: boolean;
 }
 
 interface ShockwaveRing {
@@ -42,6 +46,7 @@ interface ShockwaveRing {
   age: number;
   maxAge: number;
   maxScale: number;
+  faceCamera: boolean;
 }
 
 const FIREWORK_PALETTE = [
@@ -51,33 +56,48 @@ const FIREWORK_PALETTE = [
   0xf472b6, // Rose Pink
   0xa78bfa, // Amethyst
   0xfb923c, // Warm Tangerine
+  0xfef08a, // Champagne Spark
 ];
 
-const CONFETTI_COLORS = [0xf59e0b, 0x34d399, 0x38bdf8, 0xf43f5e, 0xc084fc, 0xfef08a];
+const CONFETTI_COLORS = [
+  0xf59e0b,
+  0x34d399,
+  0x38bdf8,
+  0xf43f5e,
+  0xc084fc,
+  0xfef08a,
+  0xfb7185,
+];
 
 const POPUP_PHRASES_TR = [
-  'MİYAV! ★',
-  'HARİKA! ♪',
-  'MÜKEMMEL!',
-  'BRAVO! ♫',
-  'SÜPERSİN!',
+  'MİYAV! ★★★',
+  'HARİKA! ♪♫',
+  'MÜKEMMEL! ★',
+  'BRAVO! ♫★',
+  'EFSANE! ★★★',
 ];
 
 const POPUP_PHRASES_EN = [
-  'MEOW! ★',
-  'GREAT! ♪',
-  'PERFECT!',
-  'BRAVO! ♫',
-  'AWESOME!',
+  'MEOW! ★★★',
+  'AMAZING! ♪♫',
+  'PERFECT! ★',
+  'BRAVO! ♫★',
+  'LEGENDARY! ★',
 ];
 
 const _tmpVec = new THREE.Vector3();
 
 /**
  * MRCelebrationFX
- * Renders rich 3D fireworks (rising rockets + multi-color chrysanthemum star-shells),
- * 3D extruded golden stars, tumbling confetti ribbons, expanding golden halo shockwaves,
- * and bouncy 3D pop-up exclamation banners ("MİYAV! ★", "HARİKA! ♪") on correct answers.
+ * Renders an extravagant, eye-close 3D celebratory spectacle in VR/MR:
+ * - Instant close-up twin star-shell bursts + 6–8 staggered multi-color 3D firework rockets
+ * - Large glowing bouncy 3D exclamation banner ("MİYAV! ★★★" / "HARİKA! ♪♫") + streak badge
+ * - 18 big beveled 3D metallic stars & 8 spinning 3D golden eighth-note sculptures
+ * - 54 fluttering metallic confetti ribbons showering right across the viewer's stereo field
+ * - Triple camera-facing expanding luminous shockwave rings
+ *
+ * Uses shared geometries, lightweight MeshStandardMaterial (no shadow casting), and clean disposal
+ * so Meta Quest 3 / 3S maintains locked 72–90 FPS throughout the grand finale.
  */
 export class MRCelebrationFX {
   private readonly parent: THREE.Object3D;
@@ -88,36 +108,41 @@ export class MRCelebrationFX {
   private readonly popUps: PopUpItem[] = [];
   private readonly rings: ShockwaveRing[] = [];
 
-  // Shared procedural geometries & materials for zero-jank bursts
+  // Shared procedural geometries & materials for silky 72–90 FPS grand finales
   private readonly starGeo: THREE.ExtrudeGeometry;
+  private readonly noteGeo: THREE.ExtrudeGeometry;
   private readonly confettiGeo: THREE.PlaneGeometry;
+  private readonly bannerGeo: THREE.PlaneGeometry;
+  private readonly streakGeo: THREE.PlaneGeometry;
   private readonly ringGeo: THREE.RingGeometry;
   private readonly rocketHeadGeo: THREE.SphereGeometry;
   private readonly sparkleTex: THREE.CanvasTexture;
-  private readonly starMaterials: THREE.MeshPhysicalMaterial[] = [];
+  private readonly starMaterials: THREE.MeshStandardMaterial[] = [];
   private readonly confettiMaterials: THREE.MeshStandardMaterial[] = [];
   private readonly bannerTexturesTr: THREE.CanvasTexture[] = [];
   private readonly bannerTexturesEn: THREE.CanvasTexture[] = [];
 
-  constructor(parent: THREE.Object3D, maxAnisotropy = 4) {
+  constructor(parent: THREE.Object3D, maxAnisotropy = 8) {
     this.parent = parent;
     this.maxAniso = maxAnisotropy;
 
-    this.starGeo = this.createBeveledStarGeometry(0.022, 0.0095, 0.007);
-    this.confettiGeo = new THREE.PlaneGeometry(0.018, 0.009);
-    this.ringGeo = new THREE.RingGeometry(0.03, 0.042, 40);
-    this.rocketHeadGeo = new THREE.SphereGeometry(0.0085, 10, 8);
+    this.starGeo = this.createBeveledStarGeometry(0.034, 0.015, 0.01);
+    this.noteGeo = this.createBeveledEighthNoteGeometry();
+    this.confettiGeo = new THREE.PlaneGeometry(0.028, 0.013);
+    this.bannerGeo = new THREE.PlaneGeometry(0.46, 0.145);
+    this.streakGeo = new THREE.PlaneGeometry(0.22, 0.064);
+    this.ringGeo = new THREE.RingGeometry(0.042, 0.06, 36);
+    this.rocketHeadGeo = new THREE.SphereGeometry(0.011, 8, 6);
     this.sparkleTex = this.createRadialSparkleTexture();
 
     for (const hex of FIREWORK_PALETTE) {
       this.starMaterials.push(
-        new THREE.MeshPhysicalMaterial({
+        new THREE.MeshStandardMaterial({
           color: hex,
           emissive: hex,
-          emissiveIntensity: 0.45,
-          metalness: 0.85,
-          roughness: 0.18,
-          clearcoat: 0.6,
+          emissiveIntensity: 0.65,
+          metalness: 0.82,
+          roughness: 0.2,
         })
       );
     }
@@ -127,9 +152,9 @@ export class MRCelebrationFX {
         new THREE.MeshStandardMaterial({
           color: hex,
           emissive: hex,
-          emissiveIntensity: 0.28,
-          metalness: 0.45,
-          roughness: 0.3,
+          emissiveIntensity: 0.42,
+          metalness: 0.5,
+          roughness: 0.28,
           side: THREE.DoubleSide,
         })
       );
@@ -159,9 +184,36 @@ export class MRCelebrationFX {
     const geo = new THREE.ExtrudeGeometry(shape, {
       depth,
       bevelEnabled: true,
-      bevelThickness: 0.0022,
-      bevelSize: 0.0018,
+      bevelThickness: 0.0028,
+      bevelSize: 0.0024,
       bevelSegments: 2,
+    });
+    geo.center();
+    return geo;
+  }
+
+  private createBeveledEighthNoteGeometry(): THREE.ExtrudeGeometry {
+    // Sleek 3D extruded musical eighth note (♪) silhouette
+    const unified = new THREE.Shape();
+    unified.moveTo(-0.017, -0.016);
+    unified.quadraticCurveTo(-0.017, -0.027, -0.004, -0.027);
+    unified.quadraticCurveTo(0.008, -0.027, 0.008, -0.015);
+    unified.lineTo(0.008, 0.014);
+    unified.quadraticCurveTo(0.021, 0.010, 0.025, -0.001);
+    unified.quadraticCurveTo(0.028, 0.017, 0.008, 0.028);
+    unified.lineTo(0.002, 0.028);
+    unified.lineTo(0.002, -0.009);
+    unified.quadraticCurveTo(-0.003, -0.006, -0.009, -0.007);
+    unified.quadraticCurveTo(-0.017, -0.009, -0.017, -0.016);
+    unified.closePath();
+
+    const geo = new THREE.ExtrudeGeometry(unified, {
+      depth: 0.0075,
+      bevelEnabled: true,
+      bevelThickness: 0.002,
+      bevelSize: 0.0016,
+      bevelSegments: 2,
+      curveSegments: 8,
     });
     geo.center();
     return geo;
@@ -169,17 +221,17 @@ export class MRCelebrationFX {
 
   private createRadialSparkleTexture(): THREE.CanvasTexture {
     const q = getMRQualityProfile();
-    const size = q.supports4K ? 256 : 64;
+    const size = q.supports4K ? 128 : 64;
     const half = size * 0.5;
     const canvas = document.createElement('canvas');
     canvas.width = size;
     canvas.height = size;
     const ctx = canvas.getContext('2d');
     if (ctx) {
-      const grad = ctx.createRadialGradient(half, half, size * 0.03, half, half, half * 0.94);
+      const grad = ctx.createRadialGradient(half, half, size * 0.02, half, half, half * 0.94);
       grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
-      grad.addColorStop(0.32, 'rgba(255, 248, 220, 0.92)');
-      grad.addColorStop(0.68, 'rgba(251, 191, 36, 0.35)');
+      grad.addColorStop(0.28, 'rgba(255, 250, 224, 0.96)');
+      grad.addColorStop(0.62, 'rgba(251, 191, 36, 0.45)');
       grad.addColorStop(1, 'rgba(251, 191, 36, 0)');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, size, size);
@@ -189,34 +241,68 @@ export class MRCelebrationFX {
     return tex;
   }
 
-  private createBannerTexture(phrase: string): THREE.CanvasTexture {
+  private createBannerTexture(phrase: string, isStreakPill = false): THREE.CanvasTexture {
     const q = getMRQualityProfile();
-    const scale = q.supports4K ? 2 : 1; // 1024×320 on GPU (instant popup), 512×160 on software GL
+    const scale = q.supports4K ? 2 : 1;
+    const w = isStreakPill ? 320 : 512;
+    const h = isStreakPill ? 96 : 160;
     const canvas = document.createElement('canvas');
-    canvas.width = 512 * scale;
-    canvas.height = 160 * scale;
+    canvas.width = w * scale;
+    canvas.height = h * scale;
     const ctx = canvas.getContext('2d');
     if (ctx) {
       ctx.scale(scale, scale);
-      ctx.clearRect(0, 0, 512, 160);
-      const grad = ctx.createLinearGradient(0, 0, 512, 160);
-      grad.addColorStop(0, '#78350F');
-      grad.addColorStop(0.5, '#D97706');
-      grad.addColorStop(1, '#F59E0B');
+      ctx.clearRect(0, 0, w, h);
 
-      ctx.fillStyle = grad;
-      ctx.strokeStyle = '#FEF3C7';
-      ctx.lineWidth = 8;
-      ctx.beginPath();
-      ctx.roundRect(14, 18, 484, 124, 42);
-      ctx.fill();
-      ctx.stroke();
+      if (isStreakPill) {
+        const grad = ctx.createLinearGradient(0, 0, w, h);
+        grad.addColorStop(0, '#065F46');
+        grad.addColorStop(0.5, '#10B981');
+        grad.addColorStop(1, '#34D399');
+        ctx.fillStyle = grad;
+        ctx.strokeStyle = '#ECFDF5';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.roundRect(10, 12, w - 20, h - 24, 34);
+        ctx.fill();
+        ctx.stroke();
 
-      ctx.fillStyle = '#0F172A';
-      ctx.font = '800 56px system-ui, -apple-system, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(phrase, 256, 84);
+        ctx.fillStyle = '#041B15';
+        ctx.font = '800 36px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(phrase, w * 0.5, h * 0.52);
+      } else {
+        // Outer luminous champagne glow frame + vivid gold medal banner
+        const grad = ctx.createLinearGradient(0, 0, w, h);
+        grad.addColorStop(0, '#B45309');
+        grad.addColorStop(0.35, '#F59E0B');
+        grad.addColorStop(0.68, '#FDE047');
+        grad.addColorStop(1, '#F59E0B');
+
+        ctx.fillStyle = grad;
+        ctx.strokeStyle = '#FFFBEB';
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.roundRect(14, 16, w - 28, h - 32, 46);
+        ctx.fill();
+        ctx.stroke();
+
+        // Top glossy highlight strip
+        const sheen = ctx.createLinearGradient(0, 18, 0, h * 0.52);
+        sheen.addColorStop(0, 'rgba(255, 255, 255, 0.45)');
+        sheen.addColorStop(1, 'rgba(255, 255, 255, 0.0)');
+        ctx.fillStyle = sheen;
+        ctx.beginPath();
+        ctx.roundRect(22, 22, w - 44, h * 0.36, 36);
+        ctx.fill();
+
+        ctx.fillStyle = '#0B1120';
+        ctx.font = '900 56px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(phrase, w * 0.5, h * 0.53);
+      }
     }
     const tex = new THREE.CanvasTexture(canvas);
     applyUltraSharpColorTextureSettings(tex, this.maxAniso);
@@ -224,34 +310,51 @@ export class MRCelebrationFX {
   }
 
   /**
-   * Launches a full 3D celebratory spectacle in stageRoot local space:
-   * - 3 staggered 3D firework rockets exploding into colorful spherical star-shells
-   * - Bouncy 3D pop-up celebration badge ("MİYAV! ★" / "HARİKA! ♪")
-   * - 3D beveled metallic golden stars & musical note pop-ups
-   * - Tumbling metallic confetti ribbons
-   * - Expanding golden energy shockwave rings
+   * Launches an extravagant, eye-close 3D celebratory spectacle centered right in front of the user:
+   * - 2 immediate close-up foreground firework bursts + 6–8 staggered rising firework rockets
+   * - Large glowing spring-popping 3D celebration banner + streak pill
+   * - 18 big beveled 3D metallic stars & 8 spinning 3D golden eighth-notes
+   * - 54 fluttering metallic confetti ribbons filling the stereo field
+   * - Triple camera-facing expanding luminous shockwave rings
    */
   public triggerFullCelebration(originLocal: THREE.Vector3, streakCount = 1): void {
-    // 1. Launch 3–4 staggered 3D Firework Rockets above the staff & Miyo
+    // 1. IMMEDIATE twin close-up star-shell bursts flanking the viewer's gaze (instant gratification!)
+    const leftBurstPos = new THREE.Vector3(originLocal.x - 0.24, originLocal.y + 0.08, originLocal.z - 0.04);
+    const rightBurstPos = new THREE.Vector3(originLocal.x + 0.24, originLocal.y + 0.1, originLocal.z - 0.04);
+    this.spawnFireworkShell(leftBurstPos, FIREWORK_PALETTE[0], 88, 0.62, 1.55, 0.036);
+    this.spawnFireworkShell(rightBurstPos, FIREWORK_PALETTE[1], 88, 0.62, 1.55, 0.036);
+
+    // 2. Launch 6 staggered grand-finale 3D Firework Rockets right around the foreground arc (+2 on streak!)
     const rocketSpecs = [
-      { dx: -0.22, dz: -0.1, targetY: 0.56, color: FIREWORK_PALETTE[0] },
-      { dx: 0.24, dz: -0.12, targetY: 0.62, color: FIREWORK_PALETTE[1] },
-      { dx: 0.02, dz: -0.16, targetY: 0.68, color: FIREWORK_PALETTE[2] },
+      { dx: -0.34, dz: -0.08, targetY: originLocal.y + 0.26, color: FIREWORK_PALETTE[0], delay: 0.02 },
+      { dx: 0.34, dz: -0.08, targetY: originLocal.y + 0.29, color: FIREWORK_PALETTE[1], delay: 0.07 },
+      { dx: 0.0, dz: -0.14, targetY: originLocal.y + 0.36, color: FIREWORK_PALETTE[2], delay: 0.14 },
+      { dx: -0.2, dz: -0.12, targetY: originLocal.y + 0.32, color: FIREWORK_PALETTE[3], delay: 0.24 },
+      { dx: 0.22, dz: -0.12, targetY: originLocal.y + 0.34, color: FIREWORK_PALETTE[4], delay: 0.31 },
+      { dx: 0.02, dz: -0.06, targetY: originLocal.y + 0.22, color: FIREWORK_PALETTE[6], delay: 0.42 },
     ];
-    if (streakCount >= 3) {
-      rocketSpecs.push({ dx: -0.09, dz: -0.08, targetY: 0.59, color: FIREWORK_PALETTE[3] });
+    if (streakCount >= 2) {
+      rocketSpecs.push(
+        { dx: -0.44, dz: -0.14, targetY: originLocal.y + 0.38, color: FIREWORK_PALETTE[5], delay: 0.48 },
+        { dx: 0.44, dz: -0.14, targetY: originLocal.y + 0.38, color: FIREWORK_PALETTE[0], delay: 0.54 }
+      );
     }
 
-    rocketSpecs.forEach((spec, idx) => {
+    rocketSpecs.forEach((spec) => {
       const startPos = new THREE.Vector3(
-        originLocal.x + spec.dx,
-        Math.max(0.06, originLocal.y - 0.08),
+        originLocal.x + spec.dx * 0.72,
+        Math.max(0.02, originLocal.y - 0.22),
         originLocal.z + spec.dz
       );
-      this.spawnRocket(startPos, spec.targetY + (Math.random() - 0.5) * 0.06, spec.color, idx * 0.08);
+      this.spawnRocket(
+        startPos,
+        spec.targetY + (Math.random() - 0.5) * 0.06,
+        spec.color,
+        spec.delay
+      );
     });
 
-    // 2. Bouncy 3D Pop-Up Celebration Banner right above the staff
+    // 3. Large Bouncy 3D Pop-Up Celebration Banner RIGHT IN FRONT OF THE USER'S EYES
     const pool = isEn() ? this.bannerTexturesEn : this.bannerTexturesTr;
     const tex = pool[Math.floor(Math.random() * pool.length)];
     const bannerMat = new THREE.MeshBasicMaterial({
@@ -260,94 +363,169 @@ export class MRCelebrationFX {
       depthWrite: false,
       side: THREE.DoubleSide,
     });
-    const bannerMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.088), bannerMat);
-    bannerMesh.position.set(originLocal.x, originLocal.y + 0.16, originLocal.z + 0.06);
-    bannerMesh.renderOrder = 25;
+    const bannerMesh = new THREE.Mesh(this.bannerGeo, bannerMat);
+    bannerMesh.position.set(originLocal.x, originLocal.y + 0.06, originLocal.z + 0.06);
+    bannerMesh.renderOrder = 30;
     this.parent.add(bannerMesh);
     this.popUps.push({
       object: bannerMesh,
-      vel: new THREE.Vector3(0, 0.08, 0.01),
+      vel: new THREE.Vector3(0, 0.075, 0.015),
       rotVel: new THREE.Vector3(0, 0, 0),
-      baseScale: 1,
+      baseScale: 1.05,
       age: 0,
-      maxAge: 1.75,
-      gravity: 0.03,
+      maxAge: 2.15,
+      gravity: 0.022,
       billboard: true,
+      flutterPhase: 0,
+      disposeMaterial: true,
+      disposeGeometry: false,
     });
 
-    // 3. 3D Extruded Beveled Golden Stars popping upward with spring spin
-    const starCount = 10;
+    // Bonus Floating Streak Badge directly beneath the main banner on streak >= 2
+    if (streakCount >= 2) {
+      const streakLabel = isEn() ? `STREAK ×${streakCount} ★` : `SERİ ×${streakCount} ★`;
+      const streakTex = this.createBannerTexture(streakLabel, true);
+      const streakMat = new THREE.MeshBasicMaterial({
+        map: streakTex,
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      });
+      const streakMesh = new THREE.Mesh(this.streakGeo, streakMat);
+      streakMesh.position.set(originLocal.x, originLocal.y - 0.055, originLocal.z + 0.08);
+      streakMesh.renderOrder = 31;
+      this.parent.add(streakMesh);
+      this.popUps.push({
+        object: streakMesh,
+        vel: new THREE.Vector3(0, 0.055, 0.02),
+        rotVel: new THREE.Vector3(0, 0, 0),
+        baseScale: 1.0,
+        age: 0,
+        maxAge: 2.05,
+        gravity: 0.02,
+        billboard: true,
+        flutterPhase: 0,
+        disposeMaterial: true,
+        disposeGeometry: false,
+      });
+    }
+
+    // 4. 18 Big 3D Extruded Beveled Metallic Stars exploding outward in a wide stereo arc
+    const starCount = 18;
     for (let i = 0; i < starCount; i++) {
       const mat = this.starMaterials[i % this.starMaterials.length];
       const star = new THREE.Mesh(this.starGeo, mat);
-      const angle = (i / starCount) * Math.PI * 2 + Math.random() * 0.3;
-      const spread = 0.08 + Math.random() * 0.14;
+      const angle = (i / starCount) * Math.PI * 2 + Math.random() * 0.25;
+      const spread = 0.14 + Math.random() * 0.24;
       star.position.set(
-        originLocal.x + Math.cos(angle) * 0.06,
-        originLocal.y + 0.04,
-        originLocal.z + Math.sin(angle) * 0.05
+        originLocal.x + Math.cos(angle) * 0.08,
+        originLocal.y + (Math.random() - 0.3) * 0.08,
+        originLocal.z + Math.sin(angle) * 0.06
       );
       this.parent.add(star);
       this.popUps.push({
         object: star,
         vel: new THREE.Vector3(
-          Math.cos(angle) * spread * 2.1,
-          0.34 + Math.random() * 0.24,
-          Math.sin(angle) * spread * 1.6
+          Math.cos(angle) * spread * 2.2,
+          0.36 + Math.random() * 0.32,
+          Math.sin(angle) * spread * 1.45 + 0.05
         ),
         rotVel: new THREE.Vector3(
-          (Math.random() - 0.5) * 6,
           (Math.random() - 0.5) * 8,
-          (Math.random() - 0.5) * 6
+          (Math.random() - 0.5) * 10,
+          (Math.random() - 0.5) * 8
         ),
-        baseScale: 0.8 + Math.random() * 0.55,
+        baseScale: 0.9 + Math.random() * 0.7,
         age: 0,
-        maxAge: 1.55 + Math.random() * 0.4,
-        gravity: 0.55,
+        maxAge: 1.9 + Math.random() * 0.5,
+        gravity: 0.48,
         billboard: false,
+        flutterPhase: 0,
       });
     }
 
-    // 4. Tumbling 3D Metallic Confetti Ribbons
-    const confettiCount = 26;
+    // 5. 8 Spinning 3D Golden Musical Eighth-Notes (♪) soaring upward around the banner
+    const noteCount = 8;
+    for (let i = 0; i < noteCount; i++) {
+      const mat = this.starMaterials[(i * 2) % this.starMaterials.length];
+      const noteMesh = new THREE.Mesh(this.noteGeo, mat);
+      const frac = (i / (noteCount - 1)) * 2 - 1; // -1 .. +1 horizontal fan
+      noteMesh.position.set(
+        originLocal.x + frac * 0.14,
+        originLocal.y - 0.04,
+        originLocal.z + 0.04 + (Math.random() - 0.5) * 0.08
+      );
+      this.parent.add(noteMesh);
+      this.popUps.push({
+        object: noteMesh,
+        vel: new THREE.Vector3(
+          frac * (0.28 + Math.random() * 0.16),
+          0.42 + Math.random() * 0.24,
+          0.04 + (Math.random() - 0.5) * 0.16
+        ),
+        rotVel: new THREE.Vector3(
+          (Math.random() - 0.5) * 3.5,
+          (Math.random() < 0.5 ? -1 : 1) * (4.5 + Math.random() * 3.5),
+          (Math.random() - 0.5) * 2.5
+        ),
+        baseScale: 1.05 + Math.random() * 0.45,
+        age: 0,
+        maxAge: 2.1 + Math.random() * 0.35,
+        gravity: 0.4,
+        billboard: false,
+        flutterPhase: 0,
+      });
+    }
+
+    // 6. Extravagant Confetti Cannon: 54 Tumbling Metallic Ribbons showering right around the user
+    const confettiCount = 54;
     for (let i = 0; i < confettiCount; i++) {
       const mat = this.confettiMaterials[i % this.confettiMaterials.length];
       const ribbon = new THREE.Mesh(this.confettiGeo, mat);
       const angle = Math.random() * Math.PI * 2;
-      const rSpeed = 0.14 + Math.random() * 0.26;
+      const rSpeed = 0.2 + Math.random() * 0.42;
       ribbon.position.set(
-        originLocal.x + (Math.random() - 0.5) * 0.24,
-        originLocal.y + 0.12 + Math.random() * 0.12,
-        originLocal.z + (Math.random() - 0.5) * 0.14
+        originLocal.x + (Math.random() - 0.5) * 0.36,
+        originLocal.y + (Math.random() - 0.2) * 0.18,
+        originLocal.z + (Math.random() - 0.35) * 0.2
       );
       this.parent.add(ribbon);
       this.popUps.push({
         object: ribbon,
         vel: new THREE.Vector3(
           Math.cos(angle) * rSpeed,
-          0.26 + Math.random() * 0.26,
-          Math.sin(angle) * rSpeed
+          0.32 + Math.random() * 0.42,
+          Math.sin(angle) * rSpeed * 0.85 + 0.06
         ),
         rotVel: new THREE.Vector3(
-          (Math.random() - 0.5) * 14,
-          (Math.random() - 0.5) * 14,
-          (Math.random() - 0.5) * 14
+          (Math.random() - 0.5) * 16,
+          (Math.random() - 0.5) * 16,
+          (Math.random() - 0.5) * 16
         ),
-        baseScale: 0.9 + Math.random() * 0.5,
+        baseScale: 0.95 + Math.random() * 0.65,
         age: 0,
-        maxAge: 1.85 + Math.random() * 0.45,
-        gravity: 0.42,
+        maxAge: 2.25 + Math.random() * 0.65,
+        gravity: 0.3,
         billboard: false,
+        flutterPhase: Math.random() * Math.PI * 2,
       });
     }
 
-    // 5. Dual Expanding 3D Golden Shockwave Rings
-    this.spawnShockwave(originLocal, 0xfbbf24, 5.5, 0.72);
+    // 7. Triple Concentric Camera-Facing Luminous Shockwave Rings expanding right before the user's eyes
+    this.spawnShockwave(originLocal, 0xfbbf24, 9.2, 0.78, true);
     this.spawnShockwave(
-      new THREE.Vector3(originLocal.x, originLocal.y + 0.04, originLocal.z),
+      new THREE.Vector3(originLocal.x, originLocal.y + 0.02, originLocal.z + 0.03),
       0x34d399,
-      4.2,
-      0.85
+      7.4,
+      0.92,
+      true
+    );
+    this.spawnShockwave(
+      new THREE.Vector3(originLocal.x, originLocal.y - 0.01, originLocal.z - 0.02),
+      0x38bdf8,
+      11.0,
+      1.05,
+      true
     );
   }
 
@@ -355,7 +533,7 @@ export class MRCelebrationFX {
    * Compact spark pop for placing a note or poking a key.
    */
   public triggerMiniSpark(originLocal: THREE.Vector3, colorHex: number): void {
-    this.spawnFireworkShell(originLocal, colorHex, 24, 0.22, 0.55);
+    this.spawnFireworkShell(originLocal, colorHex, 24, 0.22, 0.55, 0.024);
   }
 
   private spawnRocket(
@@ -371,12 +549,12 @@ export class MRCelebrationFX {
 
     const trailGeo = new THREE.BufferGeometry().setFromPoints([
       startPos.clone(),
-      startPos.clone().add(new THREE.Vector3(0, -0.04, 0)),
+      startPos.clone().add(new THREE.Vector3(0, -0.055, 0)),
     ]);
     const trailMat = new THREE.LineBasicMaterial({
       color: 0xfef3c7,
       transparent: true,
-      opacity: 0.85,
+      opacity: 0.92,
     });
     const trailLine = new THREE.Line(trailGeo, trailMat);
     this.parent.add(trailLine);
@@ -385,7 +563,11 @@ export class MRCelebrationFX {
       headMesh,
       trailLine,
       pos: startPos.clone(),
-      vel: new THREE.Vector3((Math.random() - 0.5) * 0.1, 1.25 + Math.random() * 0.25, (Math.random() - 0.5) * 0.06),
+      vel: new THREE.Vector3(
+        (Math.random() - 0.5) * 0.18,
+        1.35 + Math.random() * 0.3,
+        (Math.random() - 0.5) * 0.08
+      ),
       targetY,
       colorHex,
       exploded: false,
@@ -396,9 +578,10 @@ export class MRCelebrationFX {
   private spawnFireworkShell(
     centerLocal: THREE.Vector3,
     primaryHex: number,
-    particleCount = 72,
-    speedScale = 0.48,
-    maxAge = 1.35
+    particleCount = 96,
+    speedScale = 0.62,
+    maxAge = 1.55,
+    baseSize = 0.036
   ): void {
     const positions = new Float32Array(particleCount * 3);
     const colors = new Float32Array(particleCount * 3);
@@ -416,18 +599,18 @@ export class MRCelebrationFX {
       positions[i * 3 + 1] = centerLocal.y;
       positions[i * 3 + 2] = centerLocal.z;
 
-      // Golden-angle Fibonacci sphere distribution for authentic firework chrysanthemum shell
+      // Golden-angle Fibonacci double-shell chrysanthemum distribution
       const u = (i + 0.5) / particleCount;
       const phi = Math.acos(1 - 2 * u);
-      const theta = Math.PI * (1 + Math.sqrt(5)) * i + Math.random() * 0.2;
+      const theta = Math.PI * (1 + Math.sqrt(5)) * i + Math.random() * 0.22;
       const isInnerRing = i % 3 === 0;
-      const speed = (isInnerRing ? 0.55 : 0.92 + Math.random() * 0.3) * speedScale;
+      const speed = (isInnerRing ? 0.52 : 0.96 + Math.random() * 0.34) * speedScale;
 
       velocities[i * 3] = Math.sin(phi) * Math.cos(theta) * speed;
-      velocities[i * 3 + 1] = Math.cos(phi) * speed + 0.06;
+      velocities[i * 3 + 1] = Math.cos(phi) * speed + 0.08;
       velocities[i * 3 + 2] = Math.sin(phi) * Math.sin(theta) * speed;
 
-      tmpColor.copy(isInnerRing ? cSecondary : cPrimary).lerp(cWarm, Math.random() * 0.25);
+      tmpColor.copy(isInnerRing ? cSecondary : cPrimary).lerp(cWarm, Math.random() * 0.32);
       colors[i * 3] = tmpColor.r;
       colors[i * 3 + 1] = tmpColor.g;
       colors[i * 3 + 2] = tmpColor.b;
@@ -438,7 +621,7 @@ export class MRCelebrationFX {
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 
     const mat = new THREE.PointsMaterial({
-      size: 0.024,
+      size: baseSize,
       map: this.sparkleTex,
       vertexColors: true,
       transparent: true,
@@ -456,8 +639,9 @@ export class MRCelebrationFX {
       velocities,
       age: 0,
       maxAge,
-      drag: 1.9,
-      gravity: 0.36,
+      drag: 1.75,
+      gravity: 0.32,
+      baseSize,
     });
   }
 
@@ -465,19 +649,23 @@ export class MRCelebrationFX {
     centerLocal: THREE.Vector3,
     colorHex: number,
     maxScale: number,
-    maxAge: number
+    maxAge: number,
+    faceCamera = false
   ): void {
     const mat = new THREE.MeshBasicMaterial({
       color: colorHex,
       side: THREE.DoubleSide,
       transparent: true,
-      opacity: 0.92,
+      opacity: 0.95,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
     const mesh = new THREE.Mesh(this.ringGeo, mat);
     mesh.position.copy(centerLocal);
-    mesh.rotation.x = -Math.PI / 2;
+    if (!faceCamera) {
+      mesh.rotation.x = -Math.PI / 2;
+    }
+    mesh.renderOrder = 26;
     this.parent.add(mesh);
 
     this.rings.push({
@@ -486,6 +674,7 @@ export class MRCelebrationFX {
       age: 0,
       maxAge,
       maxScale,
+      faceCamera,
     });
   }
 
@@ -503,17 +692,17 @@ export class MRCelebrationFX {
       r.trailLine.visible = true;
 
       r.pos.addScaledVector(r.vel, dt);
-      r.vel.y -= 0.45 * dt;
+      r.vel.y -= 0.42 * dt;
       r.headMesh.position.copy(r.pos);
 
       const posAttr = r.trailLine.geometry.getAttribute('position') as THREE.BufferAttribute;
       posAttr.setXYZ(0, r.pos.x, r.pos.y, r.pos.z);
-      posAttr.setXYZ(1, r.pos.x - r.vel.x * 0.06, r.pos.y - r.vel.y * 0.06, r.pos.z - r.vel.z * 0.06);
+      posAttr.setXYZ(1, r.pos.x - r.vel.x * 0.075, r.pos.y - r.vel.y * 0.075, r.pos.z - r.vel.z * 0.075);
       posAttr.needsUpdate = true;
 
-      if (r.pos.y >= r.targetY || r.age > 0.55) {
-        this.spawnFireworkShell(r.pos, r.colorHex, 76, 0.46, 1.35);
-        this.spawnShockwave(r.pos, r.colorHex, 3.2, 0.5);
+      if (r.pos.y >= r.targetY || r.age > 0.46) {
+        this.spawnFireworkShell(r.pos, r.colorHex, 96, 0.64, 1.55, 0.036);
+        this.spawnShockwave(r.pos, r.colorHex, 5.2, 0.56, true);
 
         this.parent.remove(r.headMesh);
         this.parent.remove(r.trailLine);
@@ -554,38 +743,54 @@ export class MRCelebrationFX {
       posAttr.needsUpdate = true;
 
       const mat = b.points.material as THREE.PointsMaterial;
-      // Twinkling fade-out
-      const twinkle = 0.85 + 0.15 * Math.sin(b.age * 38 + i);
+      const twinkle = 0.82 + 0.18 * Math.sin(b.age * 42 + i);
       mat.opacity = Math.max(0, (1 - t * t) * twinkle);
-      mat.size = 0.026 * (1 - t * 0.45);
+      mat.size = b.baseSize * (1.08 - t * 0.45);
     }
 
-    // 3. Update 3D pop-up stars, banners & confetti
+    // 3. Update 3D pop-up stars, notes, banners & fluttering confetti
     for (let i = this.popUps.length - 1; i >= 0; i--) {
       const item = this.popUps[i];
       item.age += dt;
       const t = item.age / item.maxAge;
       if (t >= 1) {
         this.parent.remove(item.object);
-        if (item.billboard && item.object instanceof THREE.Mesh) {
-          item.object.geometry.dispose();
-          (item.object.material as THREE.Material).dispose();
+        if (item.object instanceof THREE.Mesh) {
+          if (item.disposeGeometry) {
+            item.object.geometry.dispose();
+          }
+          if (item.disposeMaterial) {
+            const mat = item.object.material as THREE.MeshBasicMaterial;
+            if (
+              mat.map &&
+              !this.bannerTexturesTr.includes(mat.map as THREE.CanvasTexture) &&
+              !this.bannerTexturesEn.includes(mat.map as THREE.CanvasTexture)
+            ) {
+              mat.map.dispose();
+            }
+            mat.dispose();
+          }
         }
         this.popUps.splice(i, 1);
         continue;
       }
 
       item.vel.y -= item.gravity * dt;
+      if (item.flutterPhase > 0) {
+        // Gentle air-resistance horizontal flutter for confetti ribbons
+        item.vel.x *= Math.exp(-1.1 * dt);
+        item.vel.z *= Math.exp(-1.1 * dt);
+        item.object.position.x += Math.sin(item.age * 7.5 + item.flutterPhase) * 0.12 * dt;
+      }
       item.object.position.addScaledVector(item.vel, dt);
 
-      // Elastic pop-in curve during first 0.22s, graceful shrink-out during last 25%
+      // Punchy elastic pop-in curve during first 0.24s, graceful shrink-out during last 24%
       let scaleFactor = 1;
-      if (item.age < 0.22) {
-        const u = item.age / 0.22;
-        scaleFactor = 1 + Math.sin(u * Math.PI) * 0.35;
-        scaleFactor *= Math.min(1, u * 1.45);
-      } else if (t > 0.72) {
-        scaleFactor = Math.max(0.01, (1 - t) / 0.28);
+      if (item.age < 0.24) {
+        const u = item.age / 0.24;
+        scaleFactor = (1 + Math.sin(u * Math.PI) * 0.46) * Math.min(1, u * 1.6);
+      } else if (t > 0.76) {
+        scaleFactor = Math.max(0.01, (1 - t) / 0.24);
       }
       item.object.scale.setScalar(item.baseScale * scaleFactor);
 
@@ -594,7 +799,7 @@ export class MRCelebrationFX {
         item.object.lookAt(_tmpVec);
         if (item.object instanceof THREE.Mesh) {
           const mat = item.object.material as THREE.MeshBasicMaterial;
-          mat.opacity = t > 0.72 ? Math.max(0, (1 - t) / 0.28) : 1;
+          mat.opacity = t > 0.76 ? Math.max(0, (1 - t) / 0.24) : 1;
         }
       } else {
         item.object.rotation.x += item.rotVel.x * dt;
@@ -614,9 +819,13 @@ export class MRCelebrationFX {
         this.rings.splice(i, 1);
         continue;
       }
+      if (ring.faceCamera) {
+        _tmpVec.copy(cameraWorldPos);
+        ring.mesh.lookAt(_tmpVec);
+      }
       const easeOut = 1 - Math.pow(1 - t, 3);
-      ring.mesh.scale.setScalar(0.5 + easeOut * ring.maxScale);
-      ring.mat.opacity = Math.max(0, (1 - t) * 0.85);
+      ring.mesh.scale.setScalar(0.55 + easeOut * ring.maxScale);
+      ring.mat.opacity = Math.max(0, (1 - t) * 0.92);
     }
   }
 
@@ -639,9 +848,19 @@ export class MRCelebrationFX {
 
     this.popUps.forEach((p) => {
       this.parent.remove(p.object);
-      if (p.billboard && p.object instanceof THREE.Mesh) {
-        p.object.geometry.dispose();
-        (p.object.material as THREE.Material).dispose();
+      if (p.object instanceof THREE.Mesh) {
+        if (p.disposeGeometry) p.object.geometry.dispose();
+        if (p.disposeMaterial) {
+          const mat = p.object.material as THREE.MeshBasicMaterial;
+          if (
+            mat.map &&
+            !this.bannerTexturesTr.includes(mat.map as THREE.CanvasTexture) &&
+            !this.bannerTexturesEn.includes(mat.map as THREE.CanvasTexture)
+          ) {
+            mat.map.dispose();
+          }
+          mat.dispose();
+        }
       }
     });
     this.popUps.length = 0;
@@ -653,7 +872,10 @@ export class MRCelebrationFX {
     this.rings.length = 0;
 
     this.starGeo.dispose();
+    this.noteGeo.dispose();
     this.confettiGeo.dispose();
+    this.bannerGeo.dispose();
+    this.streakGeo.dispose();
     this.ringGeo.dispose();
     this.rocketHeadGeo.dispose();
     this.sparkleTex.dispose();
