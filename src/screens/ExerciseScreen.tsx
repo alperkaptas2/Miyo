@@ -744,11 +744,11 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
         )}
       </div>
 
-      {/* Main Responsive Stage: Portrait = Scroll-Safe Stacked | Landscape = 2-Column Side-by-Side */}
-      <div className="flex-1 min-h-0 overflow-y-auto landscape:overflow-hidden grid grid-cols-1 landscape:grid-cols-2 gap-3 sm:gap-4 content-start landscape:content-stretch landscape:items-stretch pb-1 landscape:pb-0">
+      {/* Main Responsive Stage: Portrait = Scroll-Safe Flex Stack | Landscape = 2-Column Side-by-Side */}
+      <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-3 sm:gap-4 pb-2 landscape:overflow-hidden landscape:grid landscape:grid-cols-2 landscape:items-stretch landscape:pb-0">
         {/* Question / Visual Monitor / Audio Playback Zone */}
-        <div className="min-h-0 flex flex-col">
-          <div className="card-atelier rounded-2xl p-3 sm:p-4 flex flex-col gap-3 landscape:h-full landscape:overflow-y-auto">
+        <div className="shrink-0 flex flex-col landscape:shrink landscape:min-h-0 landscape:h-full">
+          <div className="card-atelier rounded-2xl p-3 sm:p-4 flex flex-col gap-3 landscape:flex-1 landscape:min-h-0 landscape:overflow-y-auto">
             <MiyoCatMascot
               mood={miyoMood}
               speech={miyoSpeech}
@@ -1003,8 +1003,8 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
         </div>
 
         {/* Interactive Answer Deck Zone */}
-        <div className="min-h-0 flex flex-col">
-          <div className="card-atelier rounded-2xl p-3 sm:p-4 flex flex-col gap-3 landscape:h-full landscape:overflow-y-auto">
+        <div className="shrink-0 flex flex-col landscape:shrink landscape:min-h-0 landscape:h-full">
+          <div className="card-atelier rounded-2xl p-3 sm:p-4 flex flex-col gap-3 landscape:flex-1 landscape:min-h-0 landscape:overflow-y-auto">
             <div className="shrink-0 flex items-center justify-between gap-2">
               <h2 className="font-editorial text-base sm:text-lg md:text-xl font-semibold text-[#F8F6F1] leading-snug">
                 {question.prompt}
@@ -1019,7 +1019,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
             {/* Compact Multiple Choice Options Grid (2-col in portrait & landscape, 3-col for time signatures) */}
             {!isMultiNote && !isDictation && !isRhythm && question.options && (
               <div
-                className={`grid gap-[clamp(0.35rem,0.9vh,0.65rem)] my-auto ${
+                className={`shrink-0 grid gap-2 sm:gap-2.5 landscape:my-auto ${
                   isTimeSignature ? 'grid-cols-3' : 'grid-cols-2'
                 }`}
               >

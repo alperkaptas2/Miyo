@@ -46,7 +46,7 @@ export const InteractiveDictationStaff: React.FC<InteractiveDictationStaffProps>
 
   const activeClef: ClefType = clef === 'bass' ? 'bass' : 'treble';
   const svgWidth = slotCount >= 5 ? 580 : 520;
-  const svgHeight = 186;
+  const svgHeight = 196;
   const startX = 108;
   const endX = svgWidth - 28;
   const slotWidth = (endX - startX) / slotCount;
@@ -133,7 +133,7 @@ export const InteractiveDictationStaff: React.FC<InteractiveDictationStaffProps>
                     x={colX + 4}
                     y={24}
                     width={slotWidth - 8}
-                    height={146}
+                    height={142}
                     rx={12}
                     fill={
                       evaluated
@@ -387,7 +387,7 @@ export const InteractiveDictationStaff: React.FC<InteractiveDictationStaffProps>
                   {/* Bottom Solfège Readout per Slot */}
                   <text
                     x={cx}
-                    y={166}
+                    y={180}
                     textAnchor="middle"
                     fontSize="11"
                     fontWeight="600"

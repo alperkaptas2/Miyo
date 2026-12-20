@@ -187,8 +187,22 @@ export const MusicalStaff: React.FC<MusicalStaffProps> = ({
     return null;
   };
 
+  const emptyFooterText =
+    renderedNotes.length === 0
+      ? keySignature && keySigSteps.length === 0
+        ? en
+          ? 'No sharps or flats (0 ♯ / ♭)'
+          : 'Donanımsız (0 ♯ / ♭)'
+        : !keySignature && !expressionMark
+          ? emptyHint ??
+            (en ? 'Notes will appear here on the staff' : 'Sesler burada dizeğe yerleşir')
+          : keySignature && emptyHint
+            ? emptyHint
+            : null
+      : null;
+
   return (
-    <div className={`shrink-0 landscape:my-auto rounded-2xl bg-[#070B13]/55 border border-white/[0.06] px-2 py-2 sm:px-3 sm:py-2.5 text-[#F8F6F1] ${className}`}>
+    <div className={`shrink-0 rounded-2xl bg-[#070B13]/55 border border-white/[0.06] px-2 py-2 sm:px-3 sm:py-2.5 text-[#F8F6F1] ${className}`}>
       <div className="flex items-center justify-between gap-2 mb-1 text-[11px] sm:text-xs text-[#94A3B8]">
         <span className="font-semibold text-[#E2C07D] shrink-0">{clefLabel}</span>
         {caption && <span className="text-[#CBD5E1] font-medium truncate">{caption}</span>}
@@ -197,10 +211,10 @@ export const MusicalStaff: React.FC<MusicalStaffProps> = ({
       <div className="w-full overflow-hidden">
         <svg
           viewBox="8 14 324 134"
-          className={`w-full select-none ${
+          className={`w-full block select-none ${
             prominent
-              ? 'h-[clamp(148px,26vh,228px)] landscape:h-[clamp(156px,36vh,248px)]'
-              : 'h-[clamp(128px,22vh,196px)] landscape:h-[clamp(136px,30vh,214px)]'
+              ? 'h-[clamp(136px,23vh,212px)] landscape:h-[clamp(152px,35vh,244px)]'
+              : 'h-[clamp(120px,20vh,184px)] landscape:h-[clamp(134px,30vh,212px)]'
           }`}
           role="img"
           aria-label={clefLabel}
@@ -303,35 +317,7 @@ export const MusicalStaff: React.FC<MusicalStaffProps> = ({
             </g>
           )}
 
-          {/* Subtle center prompt for empty Key Signature (0 sharps/flats) or Empty Staff */}
-          {renderedNotes.length === 0 && keySignature && keySigSteps.length === 0 && (
-            <text
-              x="196"
-              y="84"
-              textAnchor="middle"
-              fontSize="12"
-              fill="#CBD5E1"
-              fillOpacity="0.88"
-              fontFamily="JetBrains Mono, monospace"
-            >
-              {en ? 'No sharps or flats (0 ♯ / ♭)' : 'Donanımsız (0 ♯ / ♭)'}
-            </text>
-          )}
-
-          {/* Empty state subtle hint */}
-          {renderedNotes.length === 0 && !keySignature && !expressionMark && (
-            <text
-              x="196"
-              y="84"
-              textAnchor="middle"
-              fontSize="12"
-              fill="#94A3B8"
-              fillOpacity="0.82"
-              fontFamily="Plus Jakarta Sans, sans-serif"
-            >
-              {emptyHint ?? (en ? 'Notes will appear here on the staff' : 'Sesler burada dizeğe yerleşir')}
-            </text>
-          )}
+          {/* Empty-state hint is rendered cleanly below the SVG so text never overlaps the 5 staff lines */}
 
           {/* Engraved Dynamics & Articulation Markings */}
           {expressionMark && (
@@ -510,9 +496,9 @@ export const MusicalStaff: React.FC<MusicalStaffProps> = ({
         </svg>
       </div>
 
-      {/* Clean Unboxed Solfège Summary Line */}
-      {!hideNoteLabels && renderedNotes.length > 0 && (
-        <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 pt-1.5 border-t border-white/8 text-xs font-mono tabular-nums text-[#CBD5E1]">
+      {/* Clean Unboxed Solfège Summary or Empty-Staff Hint Line */}
+      {!hideNoteLabels && renderedNotes.length > 0 ? (
+        <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 pt-1.5 mt-1 border-t border-white/8 text-xs font-mono tabular-nums text-[#CBD5E1]">
           {renderedNotes.map((n, idx) => (
             <React.Fragment key={`${n.midi}-lbl-${idx}`}>
               {idx > 0 && (
@@ -536,6 +522,12 @@ export const MusicalStaff: React.FC<MusicalStaffProps> = ({
             </React.Fragment>
           ))}
         </div>
+      ) : (
+        emptyFooterText && (
+          <div className="text-center pt-1.5 mt-1 border-t border-white/8 text-xs text-[#94A3B8]">
+            {emptyFooterText}
+          </div>
+        )
       )}
     </div>
   );
