@@ -2867,28 +2867,36 @@ export class MiyoMRScene {
       q.kind === 'cadence' ||
       q.kind === 'progression'
     ) {
-      this.setClefVisual('treble');
+      const isVisualInterval = q.kind === 'interval' && Boolean(q.visualOnly);
+      this.setClefVisual(q.clef ?? 'treble');
       this.choiceDeckGroup.visible = true;
       this.buildChoicePadsForQuestion(q);
+      if (isVisualInterval && q.spelledNotes && q.spelledNotes.length > 0) {
+        this.renderSpelledNotesOnStaff(q.spelledNotes, 0xf59e0b, q.defaultPlayback === 'melodic');
+      }
       this.setMiyoFeedback(
         'talking',
-        q.kind === 'cadence'
+        isVisualInterval
           ? en
-            ? 'Listen to the chord progression and tap the closing cadence!'
-            : 'Akor yürüyüşünü dinle ve bitiş kadansına elinle dokun!'
-          : q.kind === 'progression'
+            ? 'Look at the two notes on the stave and tap the matching interval! Tap Listen anytime to hear it.'
+            : 'Dizekteki iki notaya bak ve doğru aralığa parmağınla dokun! İstersen Dinle’ye basıp tınısını da duyabilirsin.'
+          : q.kind === 'cadence'
             ? en
-              ? 'Listen to all four chords and tap the matching Roman numeral progression!'
-              : 'Dört akorluk yürüyüşü dinle ve Romen rakamlı doğru seçeneğe dokun!'
-            : q.kind === 'chord'
+              ? 'Listen to the chord progression and tap the closing cadence!'
+              : 'Akor yürüyüşünü dinle ve bitiş kadansına elinle dokun!'
+            : q.kind === 'progression'
               ? en
-                ? 'Listen to the chord; tap Slow for its arpeggio, then choose the right answer!'
-                : 'Akoru dinle; istersen Yavaş ile arpejini duy ve doğru seçeneğe dokun!'
-              : en
-                ? 'Listen to the interval and tap the matching answer pad!'
-                : 'Aralığı dinle ve doğru seçeneğe parmağınla dokun!'
+                ? 'Listen to all four chords and tap the matching Roman numeral progression!'
+                : 'Dört akorluk yürüyüşü dinle ve Romen rakamlı doğru seçeneğe dokun!'
+              : q.kind === 'chord'
+                ? en
+                  ? 'Listen to the chord; tap Slow for its arpeggio, then choose the right answer!'
+                  : 'Akoru dinle; istersen Yavaş ile arpejini duy ve doğru seçeneğe dokun!'
+                : en
+                  ? 'Listen to the interval and tap the matching answer pad!'
+                  : 'Aralığı dinle ve doğru seçeneğe parmağınla dokun!'
       );
-      if (autoPlay) {
+      if (autoPlay && !isVisualInterval) {
         window.setTimeout(() => {
           if (!this.disposed) this.playCurrentAudio('default');
         }, 260);
@@ -3023,6 +3031,27 @@ export class MiyoMRScene {
     this.clearDisplayNotes();
     const noteObj = this.createStaffNoteVisual(0.025, diatonicStep, accidental, 0xf59e0b);
     this.displayNotesGroup.add(noteObj);
+  }
+
+  private renderSpelledNotesOnStaff(
+    spelledNotes: Array<{ diatonicStep: number; accidental: StaffAccidental }>,
+    accentHex: number,
+    melodic: boolean
+  ): void {
+    this.clearDisplayNotes();
+    spelledNotes.forEach((sn, idx) => {
+      let xOffset = 0.025;
+      if (melodic && spelledNotes.length > 1) {
+        xOffset = -0.015 + idx * 0.085;
+      } else if (!melodic && idx > 0) {
+        const prevStep = spelledNotes[idx - 1].diatonicStep;
+        if (Math.abs(sn.diatonicStep - prevStep) <= 1) {
+          xOffset = 0.056;
+        }
+      }
+      const noteObj = this.createStaffNoteVisual(xOffset, sn.diatonicStep, sn.accidental, accentHex);
+      this.displayNotesGroup.add(noteObj);
+    });
   }
 
   private renderKeySignatureOnStaff(
@@ -3657,7 +3686,15 @@ export class MiyoMRScene {
       q.kind === 'chord' ||
       q.kind === 'scale'
     ) {
-      this.renderMidiNotesOnStaff(q.notes, isCorrect ? 0x34d399 : 0xf59e0b);
+      if (q.spelledNotes && q.spelledNotes.length > 0) {
+        this.renderSpelledNotesOnStaff(
+          q.spelledNotes,
+          isCorrect ? 0x34d399 : 0xf59e0b,
+          q.defaultPlayback === 'melodic'
+        );
+      } else {
+        this.renderMidiNotesOnStaff(q.notes, isCorrect ? 0x34d399 : 0xf59e0b);
+      }
     } else if (q.kind === 'dynamics_articulation' && q.expressivePhrase) {
       this.renderExpressionBadgeOnStaff(
         q.expressivePhrase.symbol,

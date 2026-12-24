@@ -256,9 +256,11 @@ export function buildWrongChoiceExplanation(
     if (chosenSpec && correctSpec) {
       const diff = correctSpec.semitones - chosenSpec.semitones;
       const notePair =
-        question.notes.length >= 2
-          ? ` (${midiToSolfege(question.notes[0], false, lang)}–${midiToSolfege(question.notes[1], false, lang)})`
-          : '';
+        question.spelledNotes && question.spelledNotes.length >= 2
+          ? ` (${question.spelledNotes[0].solfege}–${question.spelledNotes[1].solfege})`
+          : question.notes.length >= 2
+            ? ` (${midiToSolfege(question.notes[0], false, lang)}–${midiToSolfege(question.notes[1], false, lang)})`
+            : '';
       if (en) {
         const stepWord = Math.abs(diff) === 1 ? 'semitone' : 'semitones';
         const compareText =

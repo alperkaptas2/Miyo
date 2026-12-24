@@ -365,6 +365,28 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
       };
     }
 
+    if (question.kind === 'interval' && question.visualOnly && question.spelledNotes?.length) {
+      return {
+        notes: question.spelledNotes.map((sn) => ({
+          midi: sn.midi,
+          state: playingNotes.includes(sn.midi)
+            ? 'playing'
+            : !feedback
+              ? 'selected'
+              : feedback.isCorrect
+                ? 'correct'
+                : 'target',
+          diatonicStep: sn.diatonicStep,
+          accidental: sn.accidental,
+          displayLabel: sn.solfege,
+        })),
+        clef: question.clef ?? 'treble',
+        staffMode: question.defaultPlayback === 'melodic' ? 'melodic' : 'harmonic',
+        caption: feedback ? question.answerTitle : question.presentationBadge,
+        hideLabels: !feedback,
+      };
+    }
+
     if (!feedback) {
       return {
         notes: [],
@@ -381,6 +403,29 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
             ? 'Revealed on the stave after answering'
             : 'Cevap sonrası dizekte görünür',
         hideLabels: true,
+      };
+    }
+
+    if (question.spelledNotes && question.spelledNotes.length > 0) {
+      return {
+        notes: question.spelledNotes.map((sn) => ({
+          midi: sn.midi,
+          state: playingNotes.includes(sn.midi)
+            ? 'playing'
+            : feedback.isCorrect
+              ? 'correct'
+              : 'target',
+          diatonicStep: sn.diatonicStep,
+          accidental: sn.accidental,
+          displayLabel: sn.solfege,
+        })),
+        clef: question.clef ?? 'treble',
+        staffMode:
+          question.defaultPlayback === 'melodic' || question.kind === 'scale'
+            ? 'melodic'
+            : 'harmonic',
+        caption: question.answerTitle,
+        hideLabels: false,
       };
     }
 
@@ -721,10 +766,11 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
   const isScale = question.kind === 'scale';
   const isDynamics = question.kind === 'dynamics_articulation';
   const isAbrsmTheory = question.kind === 'abrsm_theory';
+  const isVisualInterval = question.kind === 'interval' && Boolean(question.visualOnly);
   const isVisualExpression = isDynamics && Boolean(question.expressivePhrase?.visualOnly);
   const isClefRecognition = isNoteReading && Boolean(question.hideClefLabel);
   const canSkipQuestion =
-    (isNoteReading || isKeySignature || isVisualExpression || isAbrsmTheory) &&
+    (isNoteReading || isKeySignature || isVisualExpression || isVisualInterval || isAbrsmTheory) &&
     mode === 'practice' &&
     !feedback;
   const isConsonanceDissonance = question.kind === 'consonance_dissonance';
@@ -936,6 +982,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                     isConsonanceDissonance ||
                     isKeySignature ||
                     isVisualExpression ||
+                    isVisualInterval ||
                     isAbrsmTheory
                   }
                 />
@@ -1015,7 +1062,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                                   ? en
                                     ? 'Play Bar'
                                     : 'Ölçüyü Dinle'
-                                  : isVisualExpression || isAbrsmTheory
+                                  : isVisualExpression || isVisualInterval || isAbrsmTheory
                                     ? en
                                       ? 'Hear Example'
                                       : 'Örneği Dinle'
@@ -1043,7 +1090,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                   )}
                 </div>
 
-                {isNoteReading || isKeySignature || isDynamics || isAbrsmTheory ? null : isRhythm ||
+                {isNoteReading || isKeySignature || isDynamics || isVisualInterval || isAbrsmTheory ? null : isRhythm ||
                   isTimeSignature ||
                   isScale ? (
                 <button

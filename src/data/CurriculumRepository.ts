@@ -121,19 +121,19 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
     abrsmGrade: 2,
     numberLabel: 'Seviye 04',
     title: 'Temel Aralıklar',
-    subtitle: "12 tonda Büyük/Küçük 2'li ve 3'lü aralıkları melodik ve armonik tanıma",
+    subtitle: "12 tonda Büyük/Küçük 2'li ve 3'lü aralıkları dinleyerek ve dizek üzerinde okuyarak tanıma",
     category: 'basic_intervals',
     questionKind: 'interval',
     alwaysUnlocked: true,
     quickWorkshop: true,
-    topics: ["Küçük 2'li", "Büyük 2'li", "Küçük 3'lü", "Büyük 3'lü", '12 Kromatik Kök'],
-    miyoIntroTitle: 'Miyo ile İşitme: İkililer ve Üçlüler',
+    topics: ["Küçük 2'li", "Büyük 2'li", "Küçük 3'lü", "Büyük 3'lü", 'İşitme & Dizek'],
+    miyoIntroTitle: 'Miyo ile Aralıklar: İkililer ve Üçlüler',
     miyoIntroLines: [
-      "Şimdi aralıkları tam adlarıyla tanımaya geçiyoruz! 12 kromatik sesin tamamı üzerinden Küçük/Büyük 2'li ve Küçük/Büyük 3'lü aralıkları çalışacağız.",
+      "Şimdi aralıkları tam adlarıyla hem dinleyerek hem de dizek üzerinde okuyarak tanımaya geçiyoruz! Küçük/Büyük 2'li ve 3'lü aralıkları çalışacağız.",
       "Küçük 2'li gergin ve çok yakın, Büyük 3'lü parlak ve neşeli, Küçük 3'lü ise daha hüzünlü tınlar.",
-      "İstediğin zaman Yavaş/Melodik ya da Armonik düğmeleriyle aralığı tekrar dinleyebilirsin."
+      "Dinleme sorularında Yavaş/Melodik ya da Armonik düğmelerini kullanabilir, dizek sorularında ise iki nota arasındaki çizgi/aralık ve değiştiricileri sayabilirsin."
     ],
-    miyoFocusTip: "Armonik (aynı anda) duyduğunda iki sesin sürtünmesine dikkat et; 2'liler birbirine yaslanır, 3'lüler daha sıcak kaynaşır.",
+    miyoFocusTip: "Armonik duyduğunda iki sesin sürtünmesine dikkat et; dizekte okurken hem harf sayısını (2'li/3'lü) hem yarım ses mesafesini kontrol et.",
     examQuestionCount: 20,
     examPassThreshold: 0.8,
   },
@@ -142,17 +142,17 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
     abrsmGrade: 2,
     numberLabel: 'Seviye 05',
     title: "4'lü ve 5'li Aralıklar",
-    subtitle: "2'li ve 3'lülere ek olarak Tam 4'lü, Triton (Aug4/Dim5) ve Tam 5'li aralıkları",
+    subtitle: "Tam 4'lü, Triton (Aug4/Dim5) ve Tam 5'li aralıkları dinleyerek ve dizek üzerinde okuyarak tanıma",
     category: 'perfect_intervals',
     questionKind: 'interval',
-    topics: ["Tam 4'lü", "Artık 4'lü (Triton)", "Tam 5'li", "2'li & 3'lü Ayrımı"],
+    topics: ["Tam 4'lü", "Artık 4'lü (Triton)", "Tam 5'li", 'İşitme & Dizek'],
     miyoIntroTitle: "Güçlü Temeller: 4'lü ve 5'li Aralıklar",
     miyoIntroLines: [
-      "Harika ilerliyorsun! Şimdi 2'li ve 3'lülere ek olarak 4'lü, Triton ve 5'li aralıkları kulağımıza yerleştiriyoruz.",
+      "Harika ilerliyorsun! Şimdi 2'li ve 3'lülere ek olarak 4'lü, Triton ve 5'li aralıkları hem kulaktan hem dizekten tanıyoruz.",
       "Tam 4'lü marş gibi kararlı, Tam 5'li boş ve güçlü, Artık 4'lü (Triton) ise gizemli bir gerilim taşır.",
       "Önceki 2'li ve 3'lü aralıklar da karşılaştırma için arada karşına çıkacak; özellikle Büyük 3'lü ile Tam 4'lü farkına dikkat et."
     ],
-    miyoFocusTip: "Tam 4'lü ile Tam 5'liyi ayırırken 'Yavaş/Melodik Çal' tuşuyla ilk sesten ikinci sese zihninde yürüyerek mesafeyi ölçebilirsin.",
+    miyoFocusTip: "Tam 4'lü ile Tam 5'liyi ayırırken dinleme sorularında 'Yavaş/Melodik Çal' tuşunu kullan; dizek sorularında alttaki notadan yukarıya 4 veya 5 adım say.",
     examQuestionCount: 20,
     examPassThreshold: 0.8,
   },
@@ -161,10 +161,10 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
     abrsmGrade: 2,
     numberLabel: 'Seviye 06',
     title: "Geniş Aralıklar (6'lı, 7'li, 8'li)",
-    subtitle: "12 tonda Küçük/Büyük 6'lı, Küçük/Büyük 7'li ve Oktav (8'li) aralıkları",
+    subtitle: "Küçük/Büyük 6'lı, Küçük/Büyük 7'li ve Oktav (8'li) aralıkları dinleyerek ve dizek üzerinde okuyarak tanıma",
     category: 'wide_intervals',
     questionKind: 'interval',
-    topics: ["Küçük 6'lı", "Büyük 6'lı", "Küçük 7'li", "Büyük 7'li", "Oktav (8'li)"],
+    topics: ["Küçük 6'lı", "Büyük 6'lı", "Küçük 7'li", "Büyük 7'li", "Oktav · Dizek"],
     miyoIntroTitle: "Geniş Ufuklar: 6'lı, 7'li ve Oktav",
     miyoIntroLines: [
       "Şimdi aralık mesafelerini iyice genişletiyoruz! Bu bölümde 6'lılar, 7'liler ve Oktav (8'li) üzerine odaklanacağız.",
@@ -1093,36 +1093,36 @@ const EN_LEVEL_OVERRIDES: Record<
   4: {
     numberLabel: 'Level 04',
     title: 'Basic Intervals',
-    subtitle: 'Recognise Minor/Major 2nds and 3rds melodically and harmonically across all 12 keys',
-    topics: ['Minor 2nd', 'Major 2nd', 'Minor 3rd', 'Major 3rd', 'All 12 Roots'],
-    miyoIntroTitle: 'Ear Training with Miyo: 2nds & 3rds',
+    subtitle: 'Recognise Minor/Major 2nds and 3rds by ear and visually on Treble & Bass staves',
+    topics: ['Minor 2nd', 'Major 2nd', 'Minor 3rd', 'Major 3rd', 'Ear & Stave'],
+    miyoIntroTitle: 'Intervals with Miyo: 2nds & 3rds',
     miyoIntroLines: [
-      'Now let’s name intervals accurately! You’ll train Minor/Major 2nds and Minor/Major 3rds starting on all 12 chromatic pitches.',
+      'Now let’s name intervals accurately both by ear and by reading them directly on the stave!',
       'A Minor 2nd feels tight and tense, a Major 3rd sounds bright and open, and a Minor 3rd carries a warm, expressive melancholy.',
-      'Use the Slow/Melodic or Harmonic buttons anytime to re-examine the sound.',
+      'Use Slow/Melodic or Harmonic playback on ear questions, and count lines, spaces, and accidentals on visual stave questions.',
     ],
     miyoFocusTip:
-      'When played harmonically, listen for friction: 2nds lean right against each other, while 3rds blend warmly.',
+      'Listen for harmonic blend on ear questions, and count both the diatonic number and semitones when reading intervals on the stave.',
   },
   5: {
     numberLabel: 'Level 05',
     title: '4ths, Tritone & 5ths',
-    subtitle: 'Perfect 4th, Tritone (Aug 4th / Dim 5th), and Perfect 5th alongside 2nds & 3rds',
-    topics: ['Perfect 4th', 'Tritone (Aug4/Dim5)', 'Perfect 5th', '2nd & 3rd Contrast'],
+    subtitle: 'Perfect 4th, Tritone (Aug 4th / Dim 5th), and Perfect 5th by ear and on the stave',
+    topics: ['Perfect 4th', 'Tritone (Aug4/Dim5)', 'Perfect 5th', 'Ear & Stave'],
     miyoIntroTitle: 'Strong Pillars: 4ths, Tritone & 5ths',
     miyoIntroLines: [
-      'Great progress! Next we add the Perfect 4th, Tritone, and Perfect 5th on top of your 2nds and 3rds.',
+      'Great progress! Next we add the Perfect 4th, Tritone, and Perfect 5th both by ear and visually on Treble & Bass staves.',
       'A Perfect 4th feels bold like a fanfare, a Perfect 5th rings wide and hollow, and the Tritone carries unmistakable suspense.',
       'Earlier 2nds and 3rds still appear for comparison — pay special attention to the leap from Major 3rd to Perfect 4th.',
     ],
     miyoFocusTip:
-      'To separate a Perfect 4th from a Perfect 5th, tap “Slow / Melodic” and mentally step up the scale between the two pitches.',
+      'On ear questions tap “Slow / Melodic” to measure the leap; on stave questions count the lines & spaces and verify accidentals.',
   },
   6: {
     numberLabel: 'Level 06',
     title: 'Wide Intervals (6ths, 7ths & Octave)',
-    subtitle: 'Minor/Major 6ths, Minor/Major 7ths, and Perfect Octave across all 12 keys',
-    topics: ['Minor 6th', 'Major 6th', 'Minor 7th', 'Major 7th', 'Octave (P8)'],
+    subtitle: 'Minor/Major 6ths, Minor/Major 7ths, and Perfect Octave by ear and on the stave',
+    topics: ['Minor 6th', 'Major 6th', 'Minor 7th', 'Major 7th', 'Octave · Stave'],
     miyoIntroTitle: 'Wide Horizons: 6ths, 7ths & Octave',
     miyoIntroLines: [
       'Let’s stretch your ear across wide leaps! Here we focus on 6ths, 7ths, and the Perfect Octave.',
@@ -1627,11 +1627,11 @@ export class CurriculumRepository {
       case 3:
         return this.generateConsonanceDissonanceQuestion(questionIndex, lang);
       case 4:
-        return this.generateIntervalQuestion(4, 1, previousAnswerId, lang);
+        return this.generateIntervalQuestion(4, 1, questionIndex, previousAnswerId, lang);
       case 5:
-        return this.generateIntervalQuestion(5, 2, previousAnswerId, lang);
+        return this.generateIntervalQuestion(5, 2, questionIndex, previousAnswerId, lang);
       case 6:
-        return this.generateIntervalQuestion(6, 3, previousAnswerId, lang);
+        return this.generateIntervalQuestion(6, 3, questionIndex, previousAnswerId, lang);
       case 7:
         return generateKeySignatureQuestion(questionIndex, previousAnswerId, lang);
       case 8:
@@ -2217,9 +2217,77 @@ export class CurriculumRepository {
     };
   }
 
+  private buildSpelledIntervalPair(
+    clef: 'treble' | 'bass',
+    intervalId: string,
+    semitones: number,
+    lang: Language
+  ): [SpelledStaffNote, SpelledStaffNote] {
+    const diatonicOffsetMap: Record<string, number> = {
+      m2: 1,
+      M2: 1,
+      m3: 2,
+      M3: 2,
+      P4: 3,
+      TT: 3, // Spelled as Augmented 4th (matching primary label "Artık 4'lü (Triton)")
+      P5: 4,
+      m6: 5,
+      M6: 5,
+      m7: 6,
+      M7: 6,
+      P8: 7,
+    };
+    const diatonicOffset = diatonicOffsetMap[intervalId] ?? 2;
+    const minLowerStep = -2;
+    const maxLowerStep = Math.max(1, 10 - diatonicOffset);
+
+    const candidates: Array<[SpelledStaffNote, SpelledStaffNote]> = [];
+    const rootAccidentals: StaffAccidental[] = [null, 'flat', 'sharp'];
+
+    for (let lowerStep = minLowerStep; lowerStep <= maxLowerStep; lowerStep++) {
+      for (const lowerAcc of rootAccidentals) {
+        const lowerPlain = buildSpelledStaffNote(clef, lowerStep, null, lang);
+        if (lowerAcc === 'sharp' && isNoSharpLetter(lowerPlain.solfege)) continue;
+        if (lowerAcc === 'flat' && isNoFlatLetter(lowerPlain.solfege)) continue;
+
+        const lower = buildSpelledStaffNote(clef, lowerStep, lowerAcc, lang);
+        const upperStep = lowerStep + diatonicOffset;
+        const upperNatural = buildSpelledStaffNote(clef, upperStep, null, lang);
+        const delta = lower.midi + semitones - upperNatural.midi;
+
+        if (delta !== -1 && delta !== 0 && delta !== 1) continue;
+        const upperAcc: StaffAccidental = delta === 1 ? 'sharp' : delta === -1 ? 'flat' : null;
+        if (upperAcc === 'sharp' && isNoSharpLetter(upperNatural.solfege)) continue;
+        if (upperAcc === 'flat' && isNoFlatLetter(upperNatural.solfege)) continue;
+        // Avoid awkward mixed sharp + flat on the same interval
+        if ((lowerAcc === 'sharp' && upperAcc === 'flat') || (lowerAcc === 'flat' && upperAcc === 'sharp')) {
+          continue;
+        }
+
+        const upper = buildSpelledStaffNote(clef, upperStep, upperAcc, lang);
+        candidates.push([lower, upper]);
+      }
+    }
+
+    if (candidates.length > 0) {
+      return pickRandom(candidates);
+    }
+
+    // Guaranteed fallback from C
+    const fallbackLower = buildSpelledStaffNote(clef, clef === 'treble' ? -2 : 3, null, lang);
+    const fallbackUpper = buildSpelledStaffNote(
+      clef,
+      (clef === 'treble' ? -2 : 3) + diatonicOffset,
+      null,
+      lang
+    );
+    return [fallbackLower, fallbackUpper];
+  }
+
   private generateIntervalQuestion(
     levelId: 4 | 5 | 6,
     intervalTier: 1 | 2 | 3,
+    questionIndex = 0,
     previousAnswerId?: string,
     lang: Language = getLanguage()
   ): EarQuestion {
@@ -2242,35 +2310,12 @@ export class CurriculumRepository {
       : samplingPool;
     const spec = pickRandom(filtered.length > 0 ? filtered : samplingPool);
 
-    const rootMidi = randomInt(60, 71);
-    const upperMidi = rootMidi + spec.semitones;
-
-    const modeRoll = Math.random();
-    let defaultPlayback: PlaybackStyle = 'melodic';
-    let notes = [rootMidi, upperMidi];
-    let presentationBadge = en ? 'Melodic Ascending' : 'Melodik Çıkıcı';
-
-    if (modeRoll < 0.42) {
-      defaultPlayback = 'melodic';
-      notes = [rootMidi, upperMidi];
-      presentationBadge = en ? 'Melodic Ascending' : 'Melodik Çıkıcı';
-    } else if (modeRoll < 0.65) {
-      defaultPlayback = 'melodic';
-      notes = [upperMidi, rootMidi];
-      presentationBadge = en ? 'Melodic Descending' : 'Melodik İnici';
-    } else {
-      defaultPlayback = 'harmonic';
-      notes = [rootMidi, upperMidi];
-      presentationBadge = en ? 'Harmonic (Simultaneous)' : 'Armonik (Aynı Anda)';
-    }
-
     const options: AnswerOption[] = optionPool.map((item) => ({
       id: item.id,
       label: item.label,
       sublabel: item.shortLabel,
     }));
 
-    const noteNames = `${midiToSolfege(notes[0], true, lang)} – ${midiToSolfege(notes[1], true, lang)}`;
     const category =
       intervalTier === 1
         ? 'basic_intervals'
@@ -2278,11 +2323,98 @@ export class CurriculumRepository {
           ? 'perfect_intervals'
           : 'wide_intervals';
 
+    // Interleave visual stave-reading intervals (questionIndex % 3 === 1) with ear intervals (% 3 === 0) and theory (% 3 === 2)
+    const isVisualStaveInterval = questionIndex % 3 === 1;
+
+    if (isVisualStaveInterval) {
+      const clef: 'treble' | 'bass' = Math.random() < 0.58 ? 'treble' : 'bass';
+      const [lowerSpelled, upperSpelled] = this.buildSpelledIntervalPair(
+        clef,
+        spec.id,
+        spec.semitones,
+        lang
+      );
+      const isHarmonicDisplay = Math.random() < 0.48;
+      const defaultPlayback: PlaybackStyle = isHarmonicDisplay ? 'harmonic' : 'melodic';
+      const spelledNotes = [lowerSpelled, upperSpelled];
+      const notes = [lowerSpelled.midi, upperSpelled.midi];
+      const clefTitle = getClefDisplayName(clef, lang);
+      const layoutLabel = isHarmonicDisplay
+        ? en
+          ? 'Harmonic Stave'
+          : 'Armonik Dizek'
+        : en
+          ? 'Melodic Stave'
+          : 'Melodik Dizek';
+      const presentationBadge = `${clefTitle} · ${layoutLabel}`;
+      const noteNames = `${lowerSpelled.fullName} – ${upperSpelled.fullName}`;
+
+      return {
+        id: `q-l${levelId}-vis-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        levelId,
+        kind: 'interval',
+        category,
+        visualOnly: true,
+        clef,
+        spelledNotes,
+        prompt: en
+          ? 'Identify the interval shown on the stave'
+          : 'Dizekte gösterilen aralığı seç',
+        notes,
+        defaultPlayback,
+        options,
+        correctOptionId: spec.id,
+        answerTitle: spec.label,
+        theoryDetail: en
+          ? `${noteNames} · ${spec.semitones} ${spec.semitones === 1 ? 'semitone' : 'semitones'} · ${presentationBadge}`
+          : `${noteNames} · ${spec.semitones} yarım ton · ${presentationBadge}`,
+        miyoHintText: en
+          ? `On the stave, ${noteNames} spans ${spec.semitones} ${spec.semitones === 1 ? 'semitone' : 'semitones'} — a ${spec.label}. ${spec.characterTip}`
+          : `Dizekteki ${noteNames} notaları arasında ${spec.semitones} yarım ton vardır: ${spec.label}. ${spec.characterTip}`,
+        rootLabel: lowerSpelled.fullName,
+        presentationBadge,
+      };
+    }
+
+    const [lowerSpelled, upperSpelled] = this.buildSpelledIntervalPair(
+      'treble',
+      spec.id,
+      spec.semitones,
+      lang
+    );
+
+    const modeRoll = Math.random();
+    let defaultPlayback: PlaybackStyle = 'melodic';
+    let spelledNotes = [lowerSpelled, upperSpelled];
+    let notes = [lowerSpelled.midi, upperSpelled.midi];
+    let presentationBadge = en ? 'Melodic Ascending' : 'Melodik Çıkıcı';
+
+    if (modeRoll < 0.42) {
+      defaultPlayback = 'melodic';
+      spelledNotes = [lowerSpelled, upperSpelled];
+      notes = [lowerSpelled.midi, upperSpelled.midi];
+      presentationBadge = en ? 'Melodic Ascending' : 'Melodik Çıkıcı';
+    } else if (modeRoll < 0.65) {
+      defaultPlayback = 'melodic';
+      spelledNotes = [upperSpelled, lowerSpelled];
+      notes = [upperSpelled.midi, lowerSpelled.midi];
+      presentationBadge = en ? 'Melodic Descending' : 'Melodik İnici';
+    } else {
+      defaultPlayback = 'harmonic';
+      spelledNotes = [lowerSpelled, upperSpelled];
+      notes = [lowerSpelled.midi, upperSpelled.midi];
+      presentationBadge = en ? 'Harmonic (Simultaneous)' : 'Armonik (Aynı Anda)';
+    }
+
+    const noteNames = `${spelledNotes[0].fullName} – ${spelledNotes[1].fullName}`;
+
     return {
       id: `q-l${levelId}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       levelId,
       kind: 'interval',
       category,
+      clef: 'treble',
+      spelledNotes,
       prompt: en ? 'Identify the interval you hear' : 'Duyduğun aralığı seç',
       notes,
       defaultPlayback,
@@ -2295,7 +2427,7 @@ export class CurriculumRepository {
       miyoHintText: en
         ? `That interval was a ${spec.label} (${noteNames}). ${spec.characterTip}`
         : `Bu aralık ${spec.label} idi (${noteNames}). ${spec.characterTip}`,
-      rootLabel: midiToSolfege(rootMidi, true, lang),
+      rootLabel: lowerSpelled.fullName,
       presentationBadge,
     };
   }

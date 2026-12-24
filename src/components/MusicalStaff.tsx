@@ -116,7 +116,8 @@ export const MusicalStaff: React.FC<MusicalStaffProps> = ({
       const leftBound = keySigCount > 0 ? Math.min(180, 96 + keySigCount * 14) : 92;
       const rightBound = 300;
       const maxSpan = rightBound - leftBound;
-      const span = Math.min(maxSpan, (sortedNotes.length - 1) * 44);
+      const perStep = sortedNotes.length === 2 ? 72 : 44;
+      const span = Math.min(maxSpan, (sortedNotes.length - 1) * perStep);
       const centerX = (leftBound + rightBound) / 2;
       const startX = centerX - span / 2;
       x = startX + (idx * span) / (sortedNotes.length - 1);
@@ -411,8 +412,22 @@ export const MusicalStaff: React.FC<MusicalStaffProps> = ({
           {/* Notes + Ledger lines + Accidentals */}
           {renderedNotes.map((n, i) => {
             const colors = getNoteColors(n.state);
-            const accidentalX = n.x - 19;
             const accGlyph = getAccidentalGlyph(n.pos.accidental);
+            // In harmonic stacks, always place accidentals to the left of the leftmost column (186)
+            // and stagger left if an earlier accidental is vertically close to avoid overlap.
+            let accidentalX = mode === 'harmonic' ? 167 : n.x - 19;
+            if (mode === 'harmonic' && accGlyph) {
+              const closeEarlierAcc = renderedNotes
+                .slice(0, i)
+                .some(
+                  (prev) =>
+                    Boolean(getAccidentalGlyph(prev.pos.accidental)) &&
+                    Math.abs(prev.pos.diatonicStep - n.pos.diatonicStep) <= 4
+                );
+              if (closeEarlierAcc) {
+                accidentalX -= 13;
+              }
+            }
             return (
               <g key={`${n.midi}-${n.pos.diatonicStep}-${i}`} style={{ transition: 'all 180ms ease-out' }}>
                 {/* Ledger Lines */}

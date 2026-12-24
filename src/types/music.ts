@@ -188,6 +188,10 @@ export interface EarQuestion {
   /** Hides the clef name in the staff header until answered (used for clef recognition questions) */
   hideClefLabel?: boolean;
   spelledNote?: SpelledStaffNote;
+  /** Optional array of accurately spelled staff notes (e.g., visual/revealed intervals on Treble or Bass stave) */
+  spelledNotes?: SpelledStaffNote[];
+  /** When true, question is answered visually from the stave without auto-playing audio */
+  visualOnly?: boolean;
   /** Chord progression array for cadences */
   progression?: number[][];
   /** Roman numeral labels for cadences */

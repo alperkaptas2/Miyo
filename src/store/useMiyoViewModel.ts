@@ -117,6 +117,11 @@ function getQuestionPromptBubble(q: EarQuestion, lang: Language = getLanguage())
       ? 'Look at the two notes on the stave and listen closely! Pick Consonance if they blend smoothly, or Dissonance if you hear tension.'
       : 'Dizekteki iki notaya bak ve tınıyı dinle! Sesler dingin ve uyumluysa Konsonans, sürtünmeli ve gerilimliyse Disonans seç.';
   }
+  if (q.kind === 'interval' && q.visualOnly) {
+    return en
+      ? `Look closely at the two notes in ${getClefDisplayName(q.clef ?? 'treble', lang)} — count the lines, spaces, and accidentals to name the interval! Tap “Hear Example” anytime if you’d like to listen.`
+      : `${getClefDisplayName(q.clef ?? 'treble', lang)} üzerindeki iki notaya ve değiştiricilere dikkatlice bakıp aralığı seç! İstersen ‘Örneği Dinle’ ile tınısını da duyabilirsin.`;
+  }
   if (q.kind === 'dictation') {
     const first = midiToSolfege(q.notes[0], true, lang);
     const isBass = q.clef === 'bass';
@@ -811,6 +816,7 @@ export function useMiyoViewModel() {
         q.kind === 'time_signature' ||
         q.kind === 'key_signature' ||
         q.kind === 'abrsm_theory' ||
+        (q.kind === 'interval' && Boolean(q.visualOnly)) ||
         (q.kind === 'dynamics_articulation' && Boolean(q.expressivePhrase?.visualOnly));
       if (autoPlay && !skipAutoPlay) {
         autoPlayTimerRef.current = window.setTimeout(() => {
