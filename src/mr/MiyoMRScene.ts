@@ -2844,6 +2844,23 @@ export class MiyoMRScene {
           ? 'Look at the musical expression symbol on the easel and tap the matching term! Tap Listen anytime to hear the example.'
           : 'Dizekteki dinamik veya artikülasyon sembolüne bakıp doğru terime dokun! İstersen Dinle’ye basıp örneği duyabilirsin.'
       );
+    } else if (q.kind === 'abrsm_theory') {
+      this.setClefVisual(q.clef ?? 'treble');
+      if (q.spelledNote) {
+        this.renderSpelledNoteOnStaff(q.spelledNote.diatonicStep, q.spelledNote.accidental);
+      } else if (q.keySignature) {
+        this.renderKeySignatureOnStaff(
+          q.clef === 'bass' ? 'bass' : 'treble',
+          q.keySignature.accidentals,
+          q.keySignature.count
+        );
+      } else if (q.visualBadgeSymbol) {
+        this.renderExpressionBadgeOnStaff(q.visualBadgeSymbol, 0xe2c07d);
+      }
+      this.choiceDeckGroup.visible = true;
+      this.buildChoicePadsForQuestion(q);
+      const speechPrompt = q.statementText ? `${q.prompt} ${q.statementText}` : q.prompt;
+      this.setMiyoFeedback('talking', speechPrompt);
     } else if (
       q.kind === 'interval' ||
       q.kind === 'chord' ||

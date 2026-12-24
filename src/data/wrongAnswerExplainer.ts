@@ -349,6 +349,12 @@ export function buildWrongChoiceExplanation(
     }
   }
 
+  if (question.kind === 'abrsm_theory') {
+    return en
+      ? `You chose “${chosenLabel}”, but the correct answer is ${question.answerTitle}. ${question.miyoHintText}`
+      : `Sen “${chosenLabel}” seçtin; doğru cevap ${question.answerTitle}. ${question.miyoHintText}`;
+  }
+
   return en
     ? `You chose ${chosenLabel}; the answer is ${question.answerTitle}. ${question.miyoHintText}`
     : `Sen ${chosenLabel} seçtin; doğrusu ${question.answerTitle}. ${question.miyoHintText}`;

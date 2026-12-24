@@ -1,9 +1,12 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
   ArrowRight,
   Award,
+  BookOpen,
   CheckCircle2,
+  EyeOff,
   GraduationCap,
   HelpCircle,
   Layers,
@@ -12,6 +15,7 @@ import {
   SkipForward,
   Trash2,
   Volume2,
+  X,
 } from 'lucide-react';
 import { InteractiveDictationStaff } from '../components/InteractiveDictationStaff';
 import { MiyoCatMascot } from '../components/MiyoCatMascot';
@@ -20,6 +24,11 @@ import { RhythmMeasureNotation } from '../components/RhythmMeasureNotation';
 import { RhythmEvaluationResult, RhythmTapStage } from '../components/RhythmTapStage';
 import { TrebleClefIcon } from '../components/TrebleClefIcon';
 import { VirtualPiano } from '../components/VirtualPiano';
+import {
+  getLevelTheoryGuide,
+  setShowTheoryGuides,
+  useShowTheoryGuides,
+} from '../data/abrsmLessonGuides';
 import { formatPercent, useLanguage } from '../i18n';
 import { AnswerFeedback } from '../store/useMiyoViewModel';
 import {
@@ -117,6 +126,9 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
 }) => {
   const lang = useLanguage();
   const en = lang === 'en';
+  const showTheoryGuides = useShowTheoryGuides();
+  const [guideModalOpen, setGuideModalOpen] = useState(false);
+  const levelGuide = useMemo(() => getLevelTheoryGuide(level.id, lang), [level.id, lang]);
 
   // Keyboard ergonomics: Space replays sound (except in Rhythm), A/B/C/D picks options, Enter advances
   useEffect(() => {
@@ -192,6 +204,34 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
       }
 
       // Clef recognition question (shows the clef cleanly on the 5-line staff without a note)
+      return {
+        notes: [],
+        clef: question.clef ?? 'treble',
+        staffMode: 'harmonic',
+        caption: feedback ? question.answerTitle : question.presentationBadge,
+        hideLabels: true,
+      };
+    }
+
+    if (question.kind === 'abrsm_theory') {
+      if (question.spelledNote) {
+        const sn = question.spelledNote;
+        return {
+          notes: [
+            {
+              midi: sn.midi,
+              state: !feedback ? 'selected' : feedback.isCorrect ? 'correct' : 'target',
+              diatonicStep: sn.diatonicStep,
+              accidental: sn.accidental,
+              displayLabel: sn.solfege,
+            },
+          ],
+          clef: sn.clef,
+          staffMode: 'harmonic',
+          caption: feedback ? question.answerTitle : question.presentationBadge,
+          hideLabels: !feedback,
+        };
+      }
       return {
         notes: [],
         clef: question.clef ?? 'treble',
@@ -509,7 +549,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
     );
   }
 
-  // 2. MIYO LEVEL INTRODUCTION VIEW
+  // 2. MIYO LEVEL INTRODUCTION & PRE-LESSON THEORY GUIDE VIEW
   if (showLevelIntro) {
     return (
       <div className="flex-1 min-h-0 max-w-4xl w-full mx-auto flex flex-col gap-3 overflow-hidden">
@@ -550,71 +590,107 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
         </div>
 
         <div className="flex-1 min-h-0 card-atelier rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-7 flex flex-col gap-4 sm:gap-5 overflow-y-auto">
-          <div className="space-y-1.5 shrink-0">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-[#94A3B8]">
-              <span className="font-mono text-[#E2C07D] font-semibold">{level.numberLabel}</span>
-              <span aria-hidden="true" className="text-[#475569]">·</span>
-              <span>
-                {mode === 'exam'
-                  ? en
-                    ? `Level Exam (${formatPercent(80, lang)} to Pass)`
-                    : `Bölüm Sonu Testi (${formatPercent(80, lang)} Baraj)`
-                  : en
-                    ? 'Guided Practice'
-                    : 'Rehberli Pratik'}
-              </span>
+          <div className="flex flex-wrap items-start justify-between gap-3 shrink-0">
+            <div className="space-y-1.5 min-w-0">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-[#94A3B8]">
+                <span className="px-2 py-0.5 rounded-md bg-[#E2C07D]/16 border border-[#E2C07D]/35 font-mono text-[#F2DCAC] font-semibold">
+                  {en ? `Grade ${level.abrsmGrade}` : `${level.abrsmGrade}. Kademe`}
+                </span>
+                <span className="font-mono text-[#E2C07D] font-semibold">{level.numberLabel}</span>
+                <span aria-hidden="true" className="text-[#475569]">·</span>
+                <span>
+                  {mode === 'exam'
+                    ? en
+                      ? `Level Exam (${formatPercent(80, lang)} to Pass)`
+                      : `Bölüm Sonu Testi (${formatPercent(80, lang)} Baraj)`
+                    : en
+                      ? 'Guided Practice'
+                      : 'Rehberli Pratik'}
+                </span>
+              </div>
+              <h1 className="font-editorial text-xl sm:text-2xl md:text-3xl font-semibold text-[#F8F6F1] leading-snug">
+                {levelGuide.title}
+              </h1>
+              <p className="text-xs text-[#94A3B8]">{levelGuide.subtitle}</p>
             </div>
-            <h1 className="font-editorial text-xl sm:text-2xl md:text-3xl font-semibold text-[#F8F6F1] leading-snug">
-              {level.miyoIntroTitle}
-            </h1>
+
+            <button
+              type="button"
+              onClick={() => {
+                setShowTheoryGuides(false);
+                onBeginFromIntro();
+              }}
+              className="btn-surface min-h-[34px] px-3 py-1.5 rounded-xl text-[11px] sm:text-xs text-[#CBD5E1] hover:text-[#F8F6F1] hover:border-[#E2C07D]/40 inline-flex items-center gap-1.5 shrink-0"
+            >
+              <EyeOff className="w-3.5 h-3.5 text-[#E2C07D]" />
+              <span>
+                {en
+                  ? 'I know this — Hide future guides'
+                  : 'Konuyu biliyorum — Anlatımları kapat'}
+              </span>
+            </button>
+          </div>
+
+          {/* Concise ABRSM Pre-Topic Mini-Lesson Cards */}
+          <div className="shrink-0 grid grid-cols-1 md:grid-cols-2 gap-3">
+            {levelGuide.cards.map((card, idx) => (
+              <div
+                key={card.heading}
+                className={`rounded-2xl bg-[#0A0F1A]/80 border border-white/10 p-3.5 sm:p-4 space-y-2 ${
+                  levelGuide.cards.length === 1 || (levelGuide.cards.length === 3 && idx === 2)
+                    ? 'md:col-span-2'
+                    : ''
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-xs sm:text-sm font-semibold text-[#F2DCAC]">
+                    {card.heading}
+                  </h2>
+                  {card.symbol && (
+                    <span className="text-[11px] font-mono px-2 py-0.5 rounded-md bg-[#E2C07D]/12 border border-[#E2C07D]/25 text-[#E2C07D] shrink-0">
+                      {card.symbol}
+                    </span>
+                  )}
+                </div>
+                <ul className="space-y-1.5 text-xs sm:text-[13px] text-[#CBD5E1] leading-relaxed">
+                  {card.bullets.map((b) => (
+                    <li key={b} className="flex items-start gap-2">
+                      <span className="text-[#E2C07D] mt-0.5 shrink-0">•</span>
+                      <span>{b}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+
+          <div className="shrink-0 rounded-xl bg-[#E2C07D]/10 border border-[#E2C07D]/30 px-3.5 py-2.5 text-xs sm:text-sm text-[#F2DCAC] leading-relaxed">
+            {levelGuide.quickRule}
           </div>
 
           <MiyoCatMascot
             mood="talking"
             speech={level.miyoIntroLines.join(' ')}
-            size="md"
+            size="sm"
             layout="horizontal"
-            accentLabel={en ? 'Level Overview' : 'Bölüm Açıklaması'}
+            accentLabel={en ? 'Miyo’s Coach Note' : 'Miyo’nun Notu'}
+            compact
           />
 
-          <div className="divider-hairline shrink-0" />
-
-          <div className="shrink-0 grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
-            <div className="space-y-1.5">
-              <div className="text-xs sm:text-sm font-semibold text-[#E2C07D]">
-                {en ? 'What to Focus On' : 'Bu Bölümde Neye Dikkat Etmeli?'}
-              </div>
-              <p className="text-xs sm:text-sm text-[#CBD5E1] leading-relaxed">
-                {level.miyoFocusTip}
-              </p>
-            </div>
-            <div className="space-y-1.5">
-              <div className="text-xs sm:text-sm font-semibold text-[#CBD5E1]">
-                {en ? 'Topics Covered' : 'Kapsanan Kavramlar'}
-              </div>
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
-                {level.topics.map((t, i) => (
-                  <React.Fragment key={t}>
-                    {i > 0 && (
-                      <span aria-hidden="true" className="text-[#475569]">·</span>
-                    )}
-                    <span className="text-[#F8F6F1]/90">{t}</span>
-                  </React.Fragment>
-                ))}
-              </div>
-            </div>
-          </div>
-
           <div className="shrink-0 mt-auto pt-3 border-t border-white/8 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="text-xs text-[#94A3B8] leading-relaxed">
-              {mode === 'exam'
-                ? en
-                  ? `Score at least ${Math.ceil(level.examQuestionCount * level.examPassThreshold)} out of ${level.examQuestionCount} on the exam to complete this level and unlock the next one.`
-                  : `${level.examQuestionCount} soruluk sınavda en az ${Math.ceil(level.examQuestionCount * level.examPassThreshold)} doğru yaparak bölümü başarıyla tamamlayabilirsin.`
-                : en
-                  ? 'Practice as much as you like, and jump into the Level Exam whenever you feel ready.'
-                  : 'Sınırsız pratik yapabilir, istediğin an Bölüm Sonu Testine geçebilirsin.'}
-            </div>
+            <label className="inline-flex items-center gap-2.5 text-xs text-[#CBD5E1] cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={showTheoryGuides}
+                onChange={(e) => setShowTheoryGuides(e.target.checked)}
+                className="w-4 h-4 rounded accent-[#E2C07D]"
+              />
+              <span>
+                {en
+                  ? 'Show short theory guides before lessons (can be turned off anytime)'
+                  : 'Ders öncesi kısa konu anlatımlarını göster (istediğin zaman kapatabilirsin)'}
+              </span>
+            </label>
             <button
               type="button"
               onClick={onBeginFromIntro}
@@ -625,15 +701,9 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                   ? en
                     ? 'Start Exam'
                     : 'Testi Başlat'
-                  : level.questionKind === 'note_reading' ||
-                      level.questionKind === 'key_signature' ||
-                      level.questionKind === 'dynamics_articulation'
-                    ? en
-                      ? 'Start Reading'
-                      : 'Okumaya Başla'
-                    : en
-                      ? 'Start Listening'
-                      : 'Dinlemeye Başla'}
+                  : en
+                    ? 'Start Questions'
+                    : 'Sorulara Başla'}
               </span>
               <ArrowRight className="w-4 h-4" />
             </button>
@@ -650,10 +720,13 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
   const isKeySignature = question.kind === 'key_signature';
   const isScale = question.kind === 'scale';
   const isDynamics = question.kind === 'dynamics_articulation';
+  const isAbrsmTheory = question.kind === 'abrsm_theory';
   const isVisualExpression = isDynamics && Boolean(question.expressivePhrase?.visualOnly);
   const isClefRecognition = isNoteReading && Boolean(question.hideClefLabel);
   const canSkipQuestion =
-    (isNoteReading || isKeySignature || isVisualExpression) && mode === 'practice' && !feedback;
+    (isNoteReading || isKeySignature || isVisualExpression || isAbrsmTheory) &&
+    mode === 'practice' &&
+    !feedback;
   const isConsonanceDissonance = question.kind === 'consonance_dissonance';
   const isMultiNote = question.kind === 'multi_note';
   const isDictation = question.kind === 'dictation';
@@ -662,6 +735,9 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
   const canRetryQuestion = (isRhythm || isTimeSignature) && mode === 'practice' && Boolean(feedback);
   const targetNoteCount = question.targetNoteCount ?? 2;
   const examTotal = level.examQuestionCount;
+  const hasLongOptionText = Boolean(
+    isAbrsmTheory && question.options?.some((o) => o.label.length > 26)
+  );
 
   const pianoCorrectNotes =
     feedback && isMultiNote
@@ -732,10 +808,20 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
           )}
         </div>
 
+        <button
+          type="button"
+          onClick={() => setGuideModalOpen(true)}
+          aria-label={en ? 'Open short theory guide' : 'Kısa konu özetini aç'}
+          className="btn-surface min-h-[34px] px-2.5 py-1 rounded-xl text-xs text-[#CBD5E1] hover:text-[#F2DCAC] hover:border-[#E2C07D]/35 inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+        >
+          <BookOpen className="w-3.5 h-3.5 text-[#E2C07D]" />
+          <span className="hidden sm:inline">{en ? 'Guide' : 'Özet'}</span>
+        </button>
+
         {mode === 'practice' && (
           <button
             type="button"
-            onClick={() => onStartMode(level.id, 'exam', false)}
+            onClick={() => onStartMode(level.id, 'exam', true)}
             className="btn-gold-ghost min-h-[34px] px-2.5 py-1 rounded-xl text-xs inline-flex items-center gap-1 whitespace-nowrap shrink-0"
           >
             <GraduationCap className="w-3.5 h-3.5" />
@@ -785,40 +871,75 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                 </div>
               )}
 
-            {/* Read-Only Pitch Staff Monitor */}
-            {!isDictation && !isRhythm && !isTimeSignature && (
-              <MusicalStaff
-                notes={staffData.notes}
-                clef={staffData.clef}
-                hideClefLabel={Boolean(question.hideClefLabel) && !feedback}
-                keySignature={question.keySignature}
-                expressionMark={
-                  isDynamics && question.expressivePhrase && (isVisualExpression || feedback)
-                    ? {
-                        id: question.expressivePhrase.markingId,
-                        symbol: question.expressivePhrase.symbol,
-                      }
-                    : undefined
-                }
-                emptyHint={
-                  isClefRecognition
-                    ? en
-                      ? 'Identify the clef on the stave'
-                      : 'Dizekteki anahtarı seç'
-                    : isKeySignature
-                      ? en
-                        ? 'Read the key signature'
-                        : 'Donanıma bakıp tonu seç'
-                      : undefined
-                }
-                mode={staffData.staffMode}
-                caption={staffData.caption}
-                hideNoteLabels={staffData.hideLabels}
-                prominent={
-                  isNoteReading || isConsonanceDissonance || isKeySignature || isVisualExpression
-                }
-              />
+            {/* ABRSM Theory Card (Grade 1–5 Sample Paper Style) */}
+            {isAbrsmTheory && (
+              <div className="rounded-2xl bg-[#0A0F1A]/90 border border-[#E2C07D]/28 p-3.5 sm:p-4 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10.5px] font-mono font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#E2C07D]/16 border border-[#E2C07D]/35 text-[#F2DCAC]">
+                    {en
+                      ? `Grade ${question.abrsmGrade ?? level.abrsmGrade}`
+                      : `${question.abrsmGrade ?? level.abrsmGrade}. Kademe`}
+                  </span>
+                  <span className="text-[11px] font-mono text-[#94A3B8] truncate">
+                    {question.abrsmSection ?? question.presentationBadge}
+                  </span>
+                </div>
+
+                {question.visualBadgeSymbol && (
+                  <div className="rounded-xl bg-[#111827]/90 border border-white/8 py-3 px-4 text-center font-editorial text-xl sm:text-2xl font-semibold text-[#F2DCAC] tracking-wide">
+                    {question.visualBadgeSymbol}
+                  </div>
+                )}
+
+                {question.statementText && (
+                  <p className="rounded-xl bg-[#111827]/75 border border-white/8 p-3 text-sm sm:text-base font-medium text-[#F8F6F1] leading-relaxed">
+                    {question.statementText}
+                  </p>
+                )}
+              </div>
             )}
+
+            {/* Read-Only Pitch Staff Monitor */}
+            {!isDictation &&
+              !isRhythm &&
+              !isTimeSignature &&
+              (!isAbrsmTheory || Boolean(question.spelledNote) || Boolean(question.keySignature)) && (
+                <MusicalStaff
+                  notes={staffData.notes}
+                  clef={staffData.clef}
+                  hideClefLabel={Boolean(question.hideClefLabel) && !feedback}
+                  keySignature={question.keySignature}
+                  expressionMark={
+                    isDynamics && question.expressivePhrase && (isVisualExpression || feedback)
+                      ? {
+                          id: question.expressivePhrase.markingId,
+                          symbol: question.expressivePhrase.symbol,
+                        }
+                      : undefined
+                  }
+                  emptyHint={
+                    isClefRecognition
+                      ? en
+                        ? 'Identify the clef on the stave'
+                        : 'Dizekteki anahtarı seç'
+                      : isKeySignature
+                        ? en
+                          ? 'Read the key signature'
+                          : 'Donanıma bakıp tonu seç'
+                        : undefined
+                  }
+                  mode={staffData.staffMode}
+                  caption={staffData.caption}
+                  hideNoteLabels={staffData.hideLabels}
+                  prominent={
+                    isNoteReading ||
+                    isConsonanceDissonance ||
+                    isKeySignature ||
+                    isVisualExpression ||
+                    isAbrsmTheory
+                  }
+                />
+              )}
 
             {/* Engraved Measure Staff in Top Section for Time-Signature (always) & Rhythm Repetition (revealed on right/wrong answer) */}
             {isTimeSignature && question.timeSignatureData && (
@@ -857,65 +978,74 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
             )}
 
             {/* Audio Playback & Practice-Only Skip Controls */}
-            <div className="shrink-0 landscape:mt-auto space-y-1.5">
-              <div className={canSkipQuestion ? 'grid grid-cols-2 gap-1.5' : ''}>
-                <button
-                  type="button"
-                  onClick={() => onPlayQuestion(question, 'default')}
-                  className="btn-gold w-full min-h-[clamp(2.25rem,5vh,2.75rem)] px-3 py-1.5 rounded-xl text-[clamp(0.76rem,1.75vh,0.9rem)] flex items-center justify-center gap-1.5 whitespace-nowrap"
+            {(!isAbrsmTheory || question.notes.length > 0 || canSkipQuestion) && (
+              <div className="shrink-0 landscape:mt-auto space-y-1.5">
+                <div
+                  className={
+                    canSkipQuestion && (!isAbrsmTheory || question.notes.length > 0)
+                      ? 'grid grid-cols-2 gap-1.5'
+                      : ''
+                  }
                 >
-                  <Volume2 className="w-4 h-4 shrink-0" />
-                  <span className="truncate">
-                    {isPlayingAudio
-                      ? en
-                        ? 'Playing...'
-                        : 'Çalınıyor...'
-                      : isClefRecognition
-                        ? en
-                          ? 'Reference Pitch'
-                          : 'Referans Sesi'
-                        : isKeySignature
+                  {(!isAbrsmTheory || question.notes.length > 0) && (
+                    <button
+                      type="button"
+                      onClick={() => onPlayQuestion(question, 'default')}
+                      className="btn-gold w-full min-h-[clamp(2.25rem,5vh,2.75rem)] px-3 py-1.5 rounded-xl text-[clamp(0.76rem,1.75vh,0.9rem)] flex items-center justify-center gap-1.5 whitespace-nowrap"
+                    >
+                      <Volume2 className="w-4 h-4 shrink-0" />
+                      <span className="truncate">
+                        {isPlayingAudio
                           ? en
-                            ? 'Play Tonic'
-                            : 'Tonik Dinle'
-                          : isNoteReading
+                            ? 'Playing...'
+                            : 'Çalınıyor...'
+                          : isClefRecognition
                             ? en
-                              ? 'Play Note'
-                              : 'Notayı Dinle'
-                            : isTimeSignature
+                              ? 'Reference Pitch'
+                              : 'Referans Sesi'
+                            : isKeySignature
                               ? en
-                                ? 'Play Bar'
-                                : 'Ölçüyü Dinle'
-                              : isVisualExpression
+                                ? 'Play Tonic'
+                                : 'Tonik Dinle'
+                              : isNoteReading
                                 ? en
-                                  ? 'Hear Example'
-                                  : 'Örneği Dinle'
-                                : en
-                                  ? 'Play Again'
-                                  : 'Tekrar Dinle'}
-                  </span>
-                  {!isRhythm && !canSkipQuestion && (
-                    <span className="text-[11px] font-mono opacity-75 hidden sm:inline landscape:hidden">
-                      {en ? '(Space)' : '(Boşluk)'}
-                    </span>
+                                  ? 'Play Note'
+                                  : 'Notayı Dinle'
+                                : isTimeSignature
+                                  ? en
+                                    ? 'Play Bar'
+                                    : 'Ölçüyü Dinle'
+                                  : isVisualExpression || isAbrsmTheory
+                                    ? en
+                                      ? 'Hear Example'
+                                      : 'Örneği Dinle'
+                                    : en
+                                      ? 'Play Again'
+                                      : 'Tekrar Dinle'}
+                      </span>
+                      {!isRhythm && !canSkipQuestion && (
+                        <span className="text-[11px] font-mono opacity-75 hidden sm:inline landscape:hidden">
+                          {en ? '(Space)' : '(Boşluk)'}
+                        </span>
+                      )}
+                    </button>
                   )}
-                </button>
 
-                {canSkipQuestion && (
-                  <button
-                    type="button"
-                    onClick={onSkipQuestion}
-                    className="btn-surface w-full min-h-[clamp(2.25rem,5vh,2.75rem)] px-3 py-1.5 rounded-xl text-[clamp(0.76rem,1.75vh,0.88rem)] text-[#CBD5E1] hover:text-[#F8F6F1] hover:border-[#E2C07D]/40 flex items-center justify-center gap-1.5 whitespace-nowrap"
-                  >
-                    <SkipForward className="w-4 h-4 text-[#E2C07D] shrink-0" />
-                    <span className="truncate">{en ? 'Skip Question' : 'Bu Soruyu Atla'}</span>
-                  </button>
-                )}
-              </div>
+                  {canSkipQuestion && (
+                    <button
+                      type="button"
+                      onClick={onSkipQuestion}
+                      className="btn-surface w-full min-h-[clamp(2.25rem,5vh,2.75rem)] px-3 py-1.5 rounded-xl text-[clamp(0.76rem,1.75vh,0.88rem)] text-[#CBD5E1] hover:text-[#F8F6F1] hover:border-[#E2C07D]/40 flex items-center justify-center gap-1.5 whitespace-nowrap"
+                    >
+                      <SkipForward className="w-4 h-4 text-[#E2C07D] shrink-0" />
+                      <span className="truncate">{en ? 'Skip Question' : 'Bu Soruyu Atla'}</span>
+                    </button>
+                  )}
+                </div>
 
-              {isNoteReading || isKeySignature || isDynamics ? null : isRhythm ||
-                isTimeSignature ||
-                isScale ? (
+                {isNoteReading || isKeySignature || isDynamics || isAbrsmTheory ? null : isRhythm ||
+                  isTimeSignature ||
+                  isScale ? (
                 <button
                   type="button"
                   onClick={() => onPlayQuestion(question, 'slow_melodic')}
@@ -975,30 +1105,31 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                 </div>
               )}
 
-              {isMultiNote && (
-                <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1 border-t border-[#F8F6F1]/8">
-                  <span className="text-[11px] text-[#94A3B8]">
-                    {en ? 'Reference:' : 'Referans:'}
-                  </span>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => onPlayReferencePitch(60)}
-                      className="btn-surface min-h-[30px] px-2 py-0.5 rounded-lg text-[11px] font-mono text-[#CBD5E1]"
-                    >
-                      {en ? 'C4' : 'Do4'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onPlayReferencePitch(69)}
-                      className="btn-gold-ghost min-h-[30px] px-2 py-0.5 rounded-lg text-[11px] font-mono"
-                    >
-                      {en ? 'A4 (440)' : 'La4 (440)'}
-                    </button>
+                {isMultiNote && (
+                  <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1 border-t border-[#F8F6F1]/8">
+                    <span className="text-[11px] text-[#94A3B8]">
+                      {en ? 'Reference:' : 'Referans:'}
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => onPlayReferencePitch(60)}
+                        className="btn-surface min-h-[30px] px-2 py-0.5 rounded-lg text-[11px] font-mono text-[#CBD5E1]"
+                      >
+                        {en ? 'C4' : 'Do4'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onPlayReferencePitch(69)}
+                        className="btn-gold-ghost min-h-[30px] px-2 py-0.5 rounded-lg text-[11px] font-mono"
+                      >
+                        {en ? 'A4 (440)' : 'La4 (440)'}
+                      </button>
+                    </div>
                   </div>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
@@ -1016,11 +1147,15 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
               )}
             </div>
 
-            {/* Compact Multiple Choice Options Grid (2-col in portrait & landscape, 3-col for time signatures) */}
+            {/* Compact Multiple Choice Options Grid */}
             {!isMultiNote && !isDictation && !isRhythm && question.options && (
               <div
                 className={`shrink-0 grid gap-2 sm:gap-2.5 landscape:my-auto ${
-                  isTimeSignature ? 'grid-cols-3' : 'grid-cols-2'
+                  isTimeSignature
+                    ? 'grid-cols-3'
+                    : hasLongOptionText
+                      ? 'grid-cols-1'
+                      : 'grid-cols-2'
                 }`}
               >
                 {question.options.map((opt) => {
@@ -1048,7 +1183,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                       type="button"
                       disabled={Boolean(feedback)}
                       onClick={() => onSelectOption(opt.id)}
-                      className={`m3-card-press min-h-[clamp(2.75rem,6.4vh,3.75rem)] rounded-xl sm:rounded-2xl border px-2.5 sm:px-3 py-[clamp(0.35rem,0.9vh,0.65rem)] text-left flex items-center justify-between gap-1.5 sm:gap-2.5 ${cardClasses}`}
+                      className={`m3-card-press min-h-[clamp(2.75rem,6.4vh,3.75rem)] rounded-xl sm:rounded-2xl border px-2.5 sm:px-3 py-[clamp(0.4rem,1vh,0.7rem)] text-left flex items-center justify-between gap-1.5 sm:gap-2.5 ${cardClasses}`}
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         {opt.letter && (
@@ -1065,11 +1200,19 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                           </span>
                         )}
                         <div className="min-w-0">
-                          <div className="text-[clamp(0.76rem,1.75vh,0.92rem)] font-semibold leading-tight truncate">
+                          <div
+                            className={`text-[clamp(0.76rem,1.75vh,0.92rem)] font-semibold leading-snug ${
+                              isAbrsmTheory ? 'whitespace-normal' : 'truncate'
+                            }`}
+                          >
                             {opt.label}
                           </div>
                           {opt.sublabel && (
-                            <div className="text-[clamp(0.625rem,1.35vh,0.72rem)] font-mono text-[#94A3B8] mt-0.5 truncate">
+                            <div
+                              className={`text-[clamp(0.625rem,1.35vh,0.72rem)] font-mono text-[#94A3B8] mt-0.5 ${
+                                isAbrsmTheory ? 'whitespace-normal' : 'truncate'
+                              }`}
+                            >
                               {opt.sublabel}
                             </div>
                           )}
@@ -1251,6 +1394,98 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
           </div>
         </div>
       </div>
+
+      {/* On-Demand Short Theory Guide Modal (Accessible Anytime Mid-Session) */}
+      {guideModalOpen &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-[#04060B]/80 backdrop-blur-sm sm:p-4"
+            role="dialog"
+            aria-modal="true"
+            onClick={() => setGuideModalOpen(false)}
+          >
+            <div
+              className="animate-sheet-up w-full sm:max-w-2xl max-h-[86dvh] overflow-y-auto bg-[#111622]/96 border-t sm:border border-white/12 rounded-t-[26px] sm:rounded-[26px] p-5 sm:p-6 space-y-4 shadow-[0_-18px_48px_rgba(2,4,10,0.92)]"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="text-xs font-mono text-[#E2C07D] font-semibold">
+                    {en ? `Grade ${level.abrsmGrade}` : `${level.abrsmGrade}. Kademe`} · {level.numberLabel}
+                  </div>
+                  <h3 className="font-editorial text-lg sm:text-xl font-semibold text-[#F8F6F1] mt-0.5">
+                    {levelGuide.title}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setGuideModalOpen(false)}
+                  aria-label={en ? 'Close' : 'Kapat'}
+                  className="min-h-[38px] min-w-[38px] rounded-full bg-[#181F2E] border border-white/10 text-[#CBD5E1] flex items-center justify-center shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="space-y-2.5">
+                {levelGuide.cards.map((card) => (
+                  <div
+                    key={card.heading}
+                    className="rounded-2xl bg-[#0A0F1A]/85 border border-white/10 p-3.5 space-y-1.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="text-xs sm:text-sm font-semibold text-[#F2DCAC]">
+                        {card.heading}
+                      </div>
+                      {card.symbol && (
+                        <span className="text-[11px] font-mono px-2 py-0.5 rounded-md bg-[#E2C07D]/12 border border-[#E2C07D]/25 text-[#E2C07D]">
+                          {card.symbol}
+                        </span>
+                      )}
+                    </div>
+                    <ul className="space-y-1 text-xs sm:text-[13px] text-[#CBD5E1] leading-relaxed">
+                      {card.bullets.map((b) => (
+                        <li key={b} className="flex items-start gap-2">
+                          <span className="text-[#E2C07D] mt-0.5 shrink-0">•</span>
+                          <span>{b}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+
+              <div className="rounded-xl bg-[#E2C07D]/10 border border-[#E2C07D]/30 px-3.5 py-2.5 text-xs text-[#F2DCAC]">
+                {levelGuide.quickRule}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/8">
+                <label className="inline-flex items-center gap-2 text-xs text-[#CBD5E1] cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={showTheoryGuides}
+                    onChange={(e) => setShowTheoryGuides(e.target.checked)}
+                    className="w-4 h-4 rounded accent-[#E2C07D]"
+                  />
+                  <span>
+                    {en
+                      ? 'Auto-open guide before each lesson'
+                      : 'Konu başında anlatımı otomatik aç'}
+                  </span>
+                </label>
+
+                <button
+                  type="button"
+                  onClick={() => setGuideModalOpen(false)}
+                  className="btn-gold min-h-[38px] px-4 py-1.5 rounded-xl text-xs sm:text-sm"
+                >
+                  {en ? 'Back to Question' : 'Soruya Dön'}
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

@@ -57,6 +57,8 @@ export function getClefDisplayName(clef: ClefType, lang: Language = getLanguage(
 
 export type StaffAccidental = 'sharp' | 'flat' | 'natural' | null;
 
+export type AbrsmGrade = 1 | 2 | 3 | 4 | 5;
+
 export type QuestionKind =
   | 'note_reading'
   | 'consonance_dissonance'
@@ -70,7 +72,8 @@ export type QuestionKind =
   | 'key_signature'
   | 'scale'
   | 'dynamics_articulation'
-  | 'progression';
+  | 'progression'
+  | 'abrsm_theory';
 
 export type PlaybackStyle = 'melodic' | 'harmonic' | 'progression' | 'rhythm' | 'expressive';
 
@@ -230,10 +233,19 @@ export interface EarQuestion {
   rootLabel: string;
   /** Sub-detail such as Sol Anahtarı / Fa Anahtarı / Melodik Çıkıcı / Armonik / 1. Çevrim */
   presentationBadge: string;
+  /** Optional ABRSM Music Theory grade tag (Grade 1–5) */
+  abrsmGrade?: AbrsmGrade;
+  /** Optional ABRSM syllabus section badge */
+  abrsmSection?: string;
+  /** Optional exam statement (e.g., TRUE/FALSE quote or Music-in-Context prompt) */
+  statementText?: string;
+  /** Optional prominent musical symbol/formula displayed on theory cards */
+  visualBadgeSymbol?: string;
 }
 
 export interface LevelDefinition {
   id: LevelId;
+  abrsmGrade: AbrsmGrade;
   numberLabel: string;
   title: string;
   subtitle: string;

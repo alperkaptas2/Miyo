@@ -11,6 +11,7 @@ import {
   buildWrongMultiNoteExplanation,
   buildWrongRhythmExplanation,
 } from '../data/wrongAnswerExplainer';
+import { getShowTheoryGuides } from '../data/abrsmLessonGuides';
 import {
   auth,
   createCloudStudentProfile,
@@ -96,6 +97,11 @@ function getHomeGreetingSpeech(lang: Language, profileName?: string | null): str
 
 function getQuestionPromptBubble(q: EarQuestion, lang: Language = getLanguage()): string {
   const en = lang === 'en';
+  if (q.kind === 'abrsm_theory') {
+    return en
+      ? `Grade ${q.abrsmGrade ?? 1} Theory Check: Read the question carefully and choose the best answer!`
+      : `${q.abrsmGrade ?? 1}. Kademe Teori Sorusu: İfadeyi dikkatle oku ve doğru seçeneği işaretle!`;
+  }
   if (q.kind === 'note_reading') {
     if (q.hideClefLabel) {
       return en
@@ -749,6 +755,9 @@ export function useMiyoViewModel() {
           noteDurationSec: 1.05,
           onHighlight: (midis) => setPlayingNotes(midis),
         });
+      } else if (question.kind === 'abrsm_theory' && question.notes.length === 0) {
+        setIsPlayingAudio(false);
+        return;
       } else if (
         question.kind === 'dictation' ||
         mode === 'slow_melodic' ||
@@ -801,6 +810,7 @@ export function useMiyoViewModel() {
         q.kind === 'note_reading' ||
         q.kind === 'time_signature' ||
         q.kind === 'key_signature' ||
+        q.kind === 'abrsm_theory' ||
         (q.kind === 'dynamics_articulation' && Boolean(q.expressivePhrase?.visualOnly));
       if (autoPlay && !skipAutoPlay) {
         autoPlayTimerRef.current = window.setTimeout(() => {
@@ -853,7 +863,7 @@ export function useMiyoViewModel() {
   }, [activeLevelId, activeTab, currentQuestion, examSummary, feedback, lang, loadNewQuestion, questionIndex, showLevelIntro]);
 
   const startLevel = useCallback(
-    (levelId: LevelId, mode: ExerciseMode, skipIntro = false) => {
+    (levelId: LevelId, mode: ExerciseMode, skipIntro?: boolean) => {
       const levelDef = curriculumRepository.getLevel(levelId);
       if (!hasOwnerTestUnlock && !levelDef.alwaysUnlocked && levelId > progress.unlockedLevel) return;
 
@@ -876,7 +886,9 @@ export function useMiyoViewModel() {
       setDictationNotes([]);
       setActiveTab('exercise');
 
-      if (skipIntro) {
+      const shouldSkipIntro = skipIntro !== undefined ? skipIntro : !getShowTheoryGuides();
+
+      if (shouldSkipIntro) {
         setShowLevelIntro(false);
         loadNewQuestion(levelId, 0, undefined, true);
       } else {
@@ -912,7 +924,7 @@ export function useMiyoViewModel() {
 
       if (tab === 'exercise') {
         if (!currentQuestion && !showLevelIntro) {
-          startLevel(activeLevelId, exerciseMode, false);
+          startLevel(activeLevelId, exerciseMode);
         } else if (showLevelIntro) {
           const activeDef = curriculumRepository.getLevel(activeLevelId, getLanguage());
           setMiyoMood('talking');

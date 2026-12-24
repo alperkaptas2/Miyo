@@ -23,6 +23,7 @@ import {
   generateProgressionQuestion,
   generateScaleQuestion,
 } from './advancedCurriculum';
+import { generateAbrsmTheoryQuestion } from './abrsmTheoryBank';
 
 export interface IntervalSpec {
   id: string;
@@ -54,9 +55,10 @@ export interface CadenceSpec {
 export const LEVEL_DEFINITIONS: LevelDefinition[] = [
   {
     id: 1,
+    abrsmGrade: 1,
     numberLabel: 'Seviye 01',
-    title: 'Nota Okuma ve Tanıma',
-    subtitle: 'Sol ve Fa anahtarında farklı oktavlarda, diyez, bemol, natürel ve ek çizgili notalar',
+    title: 'Nota Okuma ve Temel Teori',
+    subtitle: 'Dizek, Sol ve Fa anahtarı, farklı oktavlar, diyez/bemol/natürel, ek çizgiler ve 1. Kademe perde soruları',
     category: 'note_reading',
     questionKind: 'note_reading',
     alwaysUnlocked: true,
@@ -74,9 +76,10 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
   },
   {
     id: 2,
+    abrsmGrade: 1,
     numberLabel: 'Seviye 02',
-    title: 'Ritim Tekrarı ve Ölçü Sayısı',
-    subtitle: '2/4, 3/4, 4/4 ölçü sayısı bulma (1’likten 16’lığa, noktalı notalar, üçlemeler) ve canlı tartım tekrarı',
+    title: 'Ritim, Nota Değerleri ve Ölçü Sayısı',
+    subtitle: '2/4, 3/4, 4/4 ölçü sayısı, nota değerleri (birlikten otuzikiliğe, noktalı & üçlemeler), canlı tartım ve ritim teorisi soruları',
     category: 'rhythm',
     questionKind: 'rhythm',
     alwaysUnlocked: true,
@@ -94,9 +97,10 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
   },
   {
     id: 3,
+    abrsmGrade: 1,
     numberLabel: 'Seviye 03',
-    title: 'Konsonans ve Disonans',
-    subtitle: 'Dizekteki iki notayı görerek ve dinleyerek uyumlu (konsonans) veya uyumsuz (disonans) tınıyı ayırt etme',
+    title: 'Konsonans, Disonans ve Temel Aralıklar',
+    subtitle: 'Dizekteki iki notayı görerek ve dinleyerek uyumlu/uyumsuz tınıyı ayırt etme ve temel aralık/üçlü soruları',
     category: 'consonance_dissonance',
     questionKind: 'consonance_dissonance',
     alwaysUnlocked: true,
@@ -114,6 +118,7 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
   },
   {
     id: 4,
+    abrsmGrade: 2,
     numberLabel: 'Seviye 04',
     title: 'Temel Aralıklar',
     subtitle: "12 tonda Büyük/Küçük 2'li ve 3'lü aralıkları melodik ve armonik tanıma",
@@ -134,6 +139,7 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
   },
   {
     id: 5,
+    abrsmGrade: 2,
     numberLabel: 'Seviye 05',
     title: "4'lü ve 5'li Aralıklar",
     subtitle: "2'li ve 3'lülere ek olarak Tam 4'lü, Triton (Aug4/Dim5) ve Tam 5'li aralıkları",
@@ -152,6 +158,7 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
   },
   {
     id: 6,
+    abrsmGrade: 2,
     numberLabel: 'Seviye 06',
     title: "Geniş Aralıklar (6'lı, 7'li, 8'li)",
     subtitle: "12 tonda Küçük/Büyük 6'lı, Küçük/Büyük 7'li ve Oktav (8'li) aralıkları",
@@ -170,6 +177,7 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
   },
   {
     id: 7,
+    abrsmGrade: 3,
     numberLabel: 'Seviye 07',
     title: 'Donanım ve Ton Bulma',
     subtitle: 'Beşliler Çemberi: 0–7 diyez ve bemol donanımlarından kolaydan zora Majör ve ilgili Minör tonu okuma',
@@ -188,6 +196,7 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
   },
   {
     id: 8,
+    abrsmGrade: 3,
     numberLabel: 'Seviye 08',
     title: 'Gamlar',
     subtitle: 'Majör, Doğal/Armonik/Melodik Minör, Majör & Minör Pentatonik ve Tam Ton gamlarını kulaktan tanıma',
@@ -206,12 +215,13 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
   },
   {
     id: 9,
+    abrsmGrade: 3,
     numberLabel: 'Seviye 09',
-    title: 'Modlar (Kilise Modları)',
-    subtitle: 'İyonian, Dorian, Phrygian, Lydian, Mixolydian, Aeolian ve Locrian kilise modlarını tanıma',
+    title: 'Modlar ve Bileşik Ölçü Teorisi',
+    subtitle: 'Ionian, Dorian, Phrygian, Lydian, Mixolydian, Aeolian ve Locrian kilise modları ile bileşik/aksak ölçü soruları',
     category: 'modes',
     questionKind: 'scale',
-    topics: ['İyonian · Lydian · Mixolydian', 'Dorian · Aeolian', 'Phrygian · Locrian', '7 Kilise Modu'],
+    topics: ['Ionian · Lydian · Mixolydian', 'Dorian · Aeolian', 'Phrygian · Locrian', 'Bileşik & Aksak Ölçüler'],
     miyoIntroTitle: 'Modal Renkler: 7 Kilise Modu',
     miyoIntroLines: [
       'Şimdi gamların ötesine geçip her biri benzersiz bir karakter taşıyan 7 kilise modunu keşfediyoruz!',
@@ -224,6 +234,7 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
   },
   {
     id: 10,
+    abrsmGrade: 3,
     numberLabel: 'Seviye 10',
     title: 'Çoklu Ses İşitme',
     subtitle: 'Konservatuvar hazırlık: Aynı anda çalınan 2 ve 3 sesi piyano ve dizekte bulma',
@@ -242,6 +253,7 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
   },
   {
     id: 11,
+    abrsmGrade: 3,
     numberLabel: 'Seviye 11',
     title: 'Ezgi Diktesi (Dizeğe Yazma)',
     subtitle: 'Duyduğun melodik cümleyi etkileşimli Sol Anahtarlı Dizek üzerine tek tek işaretle',
@@ -260,6 +272,7 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
   },
   {
     id: 12,
+    abrsmGrade: 4,
     numberLabel: 'Seviye 12',
     title: 'Dört Anahtar: Okuma ve Tanıma',
     subtitle: 'Sol, Alto Do (3. çizgi), Tenor Do (4. çizgi) ve Fa anahtarlarını tanıma ve farklı anahtarlarda nota okuma',
@@ -278,6 +291,7 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
   },
   {
     id: 13,
+    abrsmGrade: 4,
     numberLabel: 'Seviye 13',
     title: 'Akor Tanıma ve Çevrimler',
     subtitle: 'Kök durum ve çevrimlerde Majör, Minör, Eksik, Artık ve Yedili akorlar',
@@ -296,6 +310,7 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
   },
   {
     id: 14,
+    abrsmGrade: 5,
     numberLabel: 'Seviye 14',
     title: 'Kadanslar ve İleri İşitme',
     subtitle: 'I–IV–V–I yürüyüşleriyle Tam, Yarım, Plagal ve Kırık Kadans çözümleme',
@@ -314,12 +329,13 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
   },
   {
     id: 15,
+    abrsmGrade: 4,
     numberLabel: 'Seviye 15',
-    title: 'Dinamik ve Artikülasyon',
-    subtitle: 'Dizekteki Staccato, Legato, Crescendo, Diminuendo, Aksan, Piano, Forte ve Fermata işaretlerini tanıma',
+    title: 'Terimler, İşaretler, Süslemeler ve Orkestra',
+    subtitle: '1–5. Kademe dinamikler, artikülasyonlar, İtalyanca terimler, süslemeler, orkestra çalgıları ve insan sesleri',
     category: 'dynamics_articulation',
     questionKind: 'dynamics_articulation',
-    topics: ['Staccato & Legato', 'Crescendo & Diminuendo', 'Piano (p) · Forte (f)', 'Aksan & Fermata (𝄐)'],
+    topics: ['Dinamik & Artikülasyon', 'Müzik Terimleri (1–5)', 'Süslemeler (Tril/Grup)', 'Orkestra & Sesler'],
     miyoIntroTitle: 'Müzikal İfade: Dizekte Dinamikler ve Artikülasyon',
     miyoIntroLines: [
       'Müzik yalnızca doğru notalardan ibaret değildir; ona ruh veren şey dizekteki dinamik ve artikülasyon işaretleridir!',
@@ -332,6 +348,7 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
   },
   {
     id: 16,
+    abrsmGrade: 5,
     numberLabel: 'Seviye 16',
     title: 'Fa Anahtarı & İleri Dikte',
     subtitle: 'Bas bölgesinde 5–6 notalık uzun ezgileri Fa Anahtarlı etkileşimli dizeğe yazma',
@@ -350,6 +367,7 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
   },
   {
     id: 17,
+    abrsmGrade: 5,
     numberLabel: 'Seviye 17',
     title: 'Dört Sesli Çoklu İşitme',
     subtitle: 'Konservatuvar 2. aşama: Aynı anda çalınan 4 sesi (7’li, 6’lı, çevrim) piyano tuşlarından ayıklama',
@@ -368,6 +386,7 @@ export const LEVEL_DEFINITIONS: LevelDefinition[] = [
   },
   {
     id: 18,
+    abrsmGrade: 5,
     numberLabel: 'Seviye 18',
     title: 'Akor Yürüyüşleri (Armonik Dizilim)',
     subtitle: 'Majör ve Minör tonlarda 4 akorluk tam yürüyüşleri (I–V–vi–IV, ii–V–I–vi, i–VII–VI–V) çözümleme',
@@ -854,8 +873,8 @@ export function buildCadenceProgression(tonicMidi: number, spec: CadenceSpec): n
 
 /**
  * CurriculumRepository
- * Generates conservatory-calibrated ear training questions across all 5 levels
- * covering all 12 chromatic pitch classes.
+ * Generates conservatory-calibrated ear training & ABRSM Grade 1–5 theory questions
+ * across all 18 progressive levels covering all 12 chromatic pitch classes.
  */
 export interface ConsonanceDissonanceSpec {
   id: string;
@@ -1227,9 +1246,9 @@ const EN_LEVEL_OVERRIDES: Record<
   },
   15: {
     numberLabel: 'Level 15',
-    title: 'Dynamics & Articulation',
-    subtitle: 'Recognise Staccato, Legato, Crescendo, Diminuendo, Accent, Piano (p), Forte (f) & Pause (Fermata) markings on the stave',
-    topics: ['Staccato & Legato', 'Crescendo & Diminuendo', 'Piano (p) · Forte (f)', 'Accent & Pause (𝄐)'],
+    title: 'Terms, Signs, Ornaments & Orchestra',
+    subtitle: 'Grade 1–5 dynamics, articulation, Italian terms, ornaments, orchestral instruments & voice ranges',
+    topics: ['Dynamics & Articulation', 'Music Terms (G1–G5)', 'Ornaments (Trill/Turn)', 'Orchestra & Voices'],
     miyoIntroTitle: 'Musical Expression: Reading Dynamics & Articulation',
     miyoIntroLines: [
       'Great musicianship lives in phrasing and nuance! In this level you’ll recognise engraved dynamic and articulation markings directly on the stave.',
@@ -1591,6 +1610,12 @@ export class CurriculumRepository {
     previousAnswerId?: string,
     lang: Language = getLanguage()
   ): EarQuestion {
+    // Weave authentic ABRSM Grade 1–5 theory sample-paper questions into every third turn on theory-aligned levels
+    if (questionIndex % 3 === 2) {
+      const abrsmQuestion = generateAbrsmTheoryQuestion(levelId, lang);
+      if (abrsmQuestion) return abrsmQuestion;
+    }
+
     switch (levelId) {
       case 1:
         return this.generateNoteReadingQuestion(previousAnswerId, lang);

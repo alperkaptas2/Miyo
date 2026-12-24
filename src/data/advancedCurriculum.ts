@@ -547,7 +547,7 @@ export const MODE_LIBRARY: ScaleSpec[] = [
     group: 'mode',
     family: 'major',
     intervals: [0, 2, 4, 5, 7, 9, 11, 12],
-    labelTr: 'İyonian Modu',
+    labelTr: 'Ionian Modu',
     labelEn: 'Ionian Mode',
     formula: '1 · 2 · 3 · 4 · 5 · 6 · 7',
     tipTr: 'Majör gam ile aynı yapıdadır; 4. derece tam ve 7. derece yeden ses olarak parlak tınlar.',
@@ -759,10 +759,10 @@ export const DYNAMICS_ARTICULATION_LIBRARY: ExpressiveMarkingSpec[] = [
     symbol: '•',
     labelTr: 'Staccato',
     labelEn: 'Staccato',
-    sublabelTr: 'Kısa ve kesik çalım',
-    sublabelEn: 'Short, detached notes',
+    sublabelTr: 'Ayrık, kısa çalım (detached)',
+    sublabelEn: 'Detached, short notes',
     tipTr: 'Notalar birbirinden ayrık, kısa ve hafif sıçrayarak çalınır (nota başının altında/üstünde nokta).',
-    tipEn: 'Notes are crisp, short, and cleanly separated (dot above or below the notehead).',
+    tipEn: 'Notes are played detached and short (a dot above or below the notehead).',
     buildEvents: (root) =>
       [0, 2, 4, 5, 7, 4].map((iv, i) => ({
         midi: root + iv,
@@ -829,12 +829,12 @@ export const DYNAMICS_ARTICULATION_LIBRARY: ExpressiveMarkingSpec[] = [
   {
     id: 'accent',
     symbol: '>',
-    labelTr: 'Aksan (Marcato / sfz)',
-    labelEn: 'Accent (Marcato / sfz)',
-    sublabelTr: 'Tek notada ani vurgu',
-    sublabelEn: 'Sudden emphasis on a note',
-    tipTr: 'Sakin akışın ortasında belirli bir nota keskin ve güçlü bir vurguyla öne çıkar.',
-    tipEn: 'One specific note leaps out with a sudden sharp attack amid a calmer phrase.',
+    labelTr: 'Aksan (> · Vurgu)',
+    labelEn: 'Accent (> · Emphasis)',
+    sublabelTr: 'Tek notada belirgin vurgu',
+    sublabelEn: 'Clear emphasis on a note',
+    tipTr: 'Nota başının üstüne veya altına konulan “>” aksan işareti, o notanın belirgin vurguyla çalınmasını ister (sf = ani ve zorlayıcı vurgu).',
+    tipEn: 'An accent mark (“>”) above or below a notehead gives that note clear emphasis (distinct from sf, meaning forced, accented).',
     buildEvents: (root) => {
       const vels = [0.34, 0.34, 0.98, 0.34, 0.34];
       return [0, 2, 7, 4, 0].map((iv, i) => ({
